@@ -786,7 +786,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='20';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='21';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -1942,15 +1942,17 @@ function icsDate(v){var m=String(v||'').match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})
  if(m[4]&&m[7]){var d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5]));return dstr(d);}return m[1]+'-'+m[2]+'-'+m[3];}
 window.lomdimIcs=function(txt){
  if(txt===null){S.ics.err=1;save();if(VIEW==='src')render();return;}
- var ev=icsParse(txt),n=0;S.ics.err=0;S.ics.last=Date.now();
+ S.ics.raw=String(txt).slice(0,300000);S.ics.rawN=0;
+ var ev=icsParse(txt),n=0;S.ics.err=0;S.ics.last=Date.now();S.ics.found=ev.length;
  ev.forEach(function(e){
   var uid=e.UID||e.SUMMARY,due=icsDate(e.DTSTART);if(!uid||!due||due<addD(today(),-1))return;
+  S.ics.rawN++;
   var title=(e.SUMMARY||'').replace(/\s*(is due|יש להגיש|מועד הגשה)\s*$/i,'').trim(),subj=(e.CATEGORIES||'').trim();
   var have=S.ics.seen[uid];
   if(have){var h=hwById(have);if(h&&!h.done&&h.due!==due)h.due=due;return;}
   var id='m'+Date.now()+'_'+(n++);S.hw.push({id:id,t:title.slice(0,120),subj:subj,due:due,done:false,src:'moodle'});S.ics.seen[uid]=id;
  });
- save();if(n)toast('נוספו '+n+' משימות מהמודל');if(!L&&!T)render();
+ save();toast(n?'נוספו '+n+' משימות מהמודל':'הורד יומן עם '+ev.length+' אירועים, 0 חדשים רלוונטיים');if(!L&&!T)render();
 };
 function icsSync(force){if(!NB||!NB.fetchAsync||!S.ics.url)return;if(!force&&Date.now()-S.ics.last<30*60000)return;NB.fetchAsync(S.ics.url,'lomdimIcs');}
 
@@ -2108,7 +2110,8 @@ function viewSrc(){
   '<div class="card"><b>2. קבוצות וואטסאפ לאיסוף</b>'+wa+'</div>'+
   '<div class="card"><b>3. יומן המודל</b><p class="muted small">במודל: יומן ← ״ייצוא יומן״ ← אירועים: הכול, תקופה: ימים אחרונים ובאים ← ״קבלת כתובת URL של היומן״. מעתיקים את הכתובת ומדביקים כאן. המטלות ייכנסו לבד עם תאריכי ההגשה.</p>'+
   '<input id="ics-u" dir="ltr" placeholder="https://moodle.mashov.info/alehlod/calendar/export_execute.php?..." value="'+esc(S.ics.url)+'"><div class="r2b" style="margin-top:8px"><button class="btn" data-act="icssave">שמירה וסנכרון</button><button class="btn ghost" data-act="icsnow">סנכרון עכשיו</button></div>'+
-  (S.ics.err?'<p class="bad small">לא הצלחתי להוריד את היומן. בדוק שהכתובת הועתקה במלואה.</p>':S.ics.last?'<p class="muted small">סונכרן '+ago(S.ics.last)+'</p>':'')+'</div>'+
+  (S.ics.err?'<p class="bad small">לא הצלחתי להוריד את היומן. בדוק שהכתובת הועתקה במלואה.</p>':S.ics.last?'<p class="muted small">סונכרן '+ago(S.ics.last)+(S.ics.found!=null?' · '+S.ics.found+' אירועים ביומן · '+(S.ics.rawN||0)+' רלוונטיים':'')+'</p>':'')+
+  (S.ics.last?'<div class="r2b" style="margin-top:4px"><button class="btn ghost" data-act="icsraw">שמירת קובץ לבדיקה</button></div>':'')+'</div>'+
   '<div class="card"><b>4. תזכורות</b><label class="chk"><input type="checkbox" id="r-on"'+(S.rset.on?' checked':'')+'> תזכורת לפני הגשה</label>'+
   '<div class="r2"><label>בערב (מה להגשה מחר)<input type="time" id="r-eve" value="'+S.rset.eve+'"></label><label>בבוקר (מה להגשה היום)<input type="time" id="r-morn" value="'+S.rset.morn+'"></label></div><button class="btn ghost" data-act="rsave">שמירת התזכורות</button></div>';
 }
@@ -2173,6 +2176,7 @@ var ACT={
  hwcal:function(i,el){var h=hwById(el.dataset.id);if(h&&NB)NB.addToCalendar(h.t,h.due,(h.subj?h.subj+' · ':'')+'מרכז הלימוד');},
  icssave:function(){var u=($('#ics-u').value||'').trim();if(u&&!/^https:\/\/[a-z0-9.-]*mashov\.info\//i.test(u)){toast('הכתובת צריכה להתחיל ב־https://moodle.mashov.info');return;}S.ics.url=u;S.ics.last=0;save();if(u){icsSync(true);toast('מסנכרן...');}else render();},
  icsnow:function(){icsSync(true);toast('מסנכרן...');},
+ icsraw:function(){if(!S.ics.raw){toast('אין עדיין מידע');return;}var f=NB?NB.saveBackup('moodle-'+today()+'.ics',S.ics.raw):'';toast(f?'נשמר ב-'+f:'השמירה נכשלה');},
  shlogin:function(){NB.shLogin();},
  shkeys:function(){S.sh.keys=$('#sh-k').value;S.sh.grp=[].slice.call(document.querySelectorAll('.sh-g:checked')).map(function(x){return x.value;});shToCal();NB.shKeys(JSON.stringify(shKeys()));save();render();toast('נשמר');},
  shsync:function(){if(SHBUSY)return;SHBUSY=1;NB.shSync('lomdimShSync');render();},
