@@ -762,7 +762,7 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 .card>b{display:block;margin-bottom:4px}
 .card{margin-bottom:10px}
 .gcr{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:6px 0;border-bottom:1px solid #0001}
-.shl{margin-top:10px;max-height:340px;overflow:auto}.shv{margin:8px 0}.shv p{margin:3px 0;font-size:13px;line-height:1.4}#sh-k{width:100%;margin-top:4px}
+.shl{margin-top:10px;max-height:340px;overflow:auto}.shv{margin:8px 0}.shv p{margin:3px 0;font-size:13px;line-height:1.4}#sh-k{width:100%;margin-top:4px}.shg{margin:10px 0}.shg summary{cursor:pointer;padding:6px 0}.shc{display:block;padding:7px 2px;font-size:14px;border-bottom:1px solid rgba(128,128,128,.15)}.shc input{width:20px;height:20px;vertical-align:middle;margin-left:6px}
 </style>
 
 <div id="app"></div>
@@ -786,7 +786,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='15';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='16';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -1990,20 +1990,69 @@ function gcCard(){
 /* ---------- Shahaf ---------- */
 var SHERR={expired:'החיבור פג. צריך להתחבר שוב',no_school:'החשבון לא משויך לבית ספר שעובד עם שחף',no_class:'לא מצאתי את הכיתה שלך',no_classes:'לא הצלחתי לקבל את רשימת הכיתות',no_answer:'אין תשובה משחף. בדוק אינטרנט',no_token:'הכניסה לא הושלמה',error:'שגיאה בחיבור'};
 function shInfo(){try{return JSON.parse(NB.shInfo());}catch(e){return {on:false};}}
-function shKeys(){return String(S.sh.keys||'').split(/[,،\n]/).map(function(x){return x.trim();}).filter(function(x){return x.length>1;});}
+function shKeys(){return String(S.sh.keys||'').split(/[,،\n]/).map(function(x){return x.trim();}).filter(function(x){return x.length>1;}).concat((S.sh.grp||[]).map(function(k){return k.split('|')[1];}));}
 function shMine(){var k=shKeys();return (S.sh.rows||[]).filter(function(r){return !k.length||k.some(function(x){return r.txt.indexOf(x)>=0;});});}
+/* Shahaf exams/events: parsed from the raw answer into {d,s,e,t,who,room,x}; groups from the timetable. */
+var HMON=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+function shNorm(s){return String(s||'').replace(/[\s'"״׳\-]/g,'');}
+function shParse(raw){
+ var o;try{o=JSON.parse(raw);}catch(e){return null;}
+ var bell={},grp={},items=[],now=new Date();
+ function txt(a){return (a||[]).map(function(x){return String(x&&x.t||'').trim();});}
+ function split(a){var g=[],c=[];a.forEach(function(t){if(!t){if(c.length)g.push(c);c=[];}else c.push(t);});if(c.length)g.push(c);return g;}
+ (o.views||[]).forEach(function(v){
+  var h=v.h||v.t||'',ex=h.indexOf('מבחנ')>=0,evn=h.indexOf('אירוע')>=0,tt=h.indexOf('מערכת שעות')>=0;
+  (v.d||[]).forEach(function(b){(b.r||[]).forEach(function(r){
+   var hh=txt(r.h),ii=txt(r.i);
+   if(tt){var n=+hh[0];if(n&&/^\d\d:\d\d$/.test(hh[1]||'')&&!bell[n])bell[n]={s:hh[1],e:hh[2]&&hh[2]!=='00:00'?hh[2]:''};
+    var c=[];ii.forEach(function(t){if(!t)return;c.push(t);if(/^חדר/.test(t)){if(c.length>=2&&!/^(חדר|לכיתות|לקבוצה)/.test(c[1])&&c[0].indexOf('ביטול')<0){var k=c[0]+'|'+c[1];grp[k]={sub:c[0],tch:c[1]};}c=[];}});return;}
+   if(!ex&&!evn)return;
+   var day=+hh[1],mi=HMON.indexOf(hh[2]);if(!day||mi<0)return;
+   var y=now.getFullYear();if(mi<now.getMonth()-3)y++;else if(mi>now.getMonth()+8)y--;
+   var d=y+'-'+String(mi+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+   split(ii).forEach(function(g){
+    var who=g.filter(function(t){return /^לתלמידי|^לכיתות/.test(t);})[0]||'',hr=g.filter(function(t){return /^שעור/.test(t);})[0]||'';
+    var room=(g.filter(function(t){return /^חדר/.test(t);})[0]||'').replace(/^חדר:?\s*/,'');
+    var p=(hr.match(/\d+/g)||[]).map(Number);
+    items.push({d:d,t:g[0].trim(),hr:hr,who:who.replace(/^לתלמידי\s*/,''),all:/^לכיתות/.test(who),room:room,x:ex?'exam':'ev',p1:p[0]||0,p2:p[p.length-1]||0});
+   });
+  });});
+ });
+ items.forEach(function(it){var a=bell[it.p1],z=bell[it.p2];it.s=a?a.s:'08:15';it.e=z?z.e:'';});
+ return {items:items,grp:Object.keys(grp).sort().map(function(k){return grp[k];})};
+}
+function shIsMine(it){
+ if(it.all)return true;var g=S.sh.grp||[];if(!g.length)return false;
+ var w=shNorm(it.who);return g.some(function(k){var p=k.split('|');return w.indexOf(shNorm(p[1]))>=0&&w.indexOf(shNorm(p[0]))>=0;});
+}
+/* Exams/events of my groups go straight into the app calendar (replaced on every check). */
+function shToCal(){
+ var px=S.sh.px;if(!px)return;var t=addD(today(),-1);
+ S.events=S.events.filter(function(e){return String(e.id).indexOf('sh_')!==0;});
+ px.items.forEach(function(it){if(it.d<t||!shIsMine(it))return;
+  S.events.push({id:'sh_'+it.x+'_'+it.d+'_'+shNorm(it.t+it.who).slice(0,40),t:(it.x==='exam'&&it.t.indexOf('מבחן')<0?'מבחן ב':'')+it.t,d:it.d,s:it.s,e:it.e,room:it.room,type:it.x,course:'',src:'sh'});});
+}
+function shRefresh(){if(!NB||!NB.shRaw)return;var r=shParse(NB.shRaw()||'');if(r){S.sh.px=r;shToCal();}}
 window.lomdimShSync=function(){SHBUSY=0;takeNative();if(VIEW==='src'&&!L&&!T)render();};
 var SHBUSY=0;
 function shAuto(){if(!NB||!NB.shInfo||SHBUSY)return;var i=shInfo();if(i.on&&Date.now()-(i.last||0)>30*60000){SHBUSY=1;NB.shSync('lomdimShSync');}}
 function shCard(){
  if(!NB||!NB.shInfo)return '';var i=shInfo();
  if(!i.on)return '<div class="card"><b>שחף – שינויים, מבחנים ואירועים</b><p class="muted small">מתחברים פעם אחת עם הזדהות משרד החינוך, בדף הכניסה של שחף עצמו. אחר כך האפליקציה בודקת לבד כל שעה (6:00–22:00), וגם מיד כשמגיעה התראה משחף. ההתראה של שחף תוסתר, ותקבל רק את מה שקשור אליך.</p><button class="btn" data-act="shlogin">התחברות לשחף</button></div>';
- var rows=shMine(),by={};rows.forEach(function(r){(by[r.v]=by[r.v]||[]).push(r);});
+ if(!S.sh.px)shRefresh();var px=S.sh.px||{items:[],grp:[]},G=S.sh.grp||[],t0=today();
+ var rows=shMine().filter(function(r){return /שינוי|הודעות/.test(r.v);}),by={};rows.forEach(function(r){(by[r.v]=by[r.v]||[]).push(r);});
+ function li(it){return '<p><b>'+esc(dayLabel(it.d))+'</b> · '+esc(it.t)+' <span class="muted">'+esc(it.s)+(it.room?' · חדר '+esc(it.room):'')+'</span></p>';}
+ var my=px.items.filter(function(it){return it.d>=t0&&shIsMine(it);}),mx=my.filter(function(i){return i.x==='exam';}),me=my.filter(function(i){return i.x!=='exam';});
+ var exl='<div class="shv"><b>📝 המבחנים שלי</b>'+(G.length?(mx.length?mx.map(li).join(''):'<p class="muted">אין מבחנים קרובים.</p>'):'<p class="muted">סמן למטה את הקבוצות שלך, ואז יופיעו כאן המבחנים שלך.</p>')+'</div>'+
+  '<div class="shv"><b>🎉 אירועים</b>'+(me.length?me.map(li).join(''):'<p class="muted">אין אירועים קרובים.</p>')+'</div>';
+ var gp=px.grp.length?'<details class="shg"'+(G.length?'':' open')+'><summary><b>הקבוצות שלי</b> ('+G.length+' מסומנות)</summary><p class="muted small">סמן כל מקצוע שאתה לומד, עם המורה שלך, ולחץ "שמירה". המבחנים שלהם ייכנסו ללוח השנה לבד.</p>'+
+  px.grp.map(function(g){var k=g.sub+'|'+g.tch;return '<label class="shc"><input type="checkbox" class="sh-g" value="'+esc(k)+'"'+(G.indexOf(k)>=0?' checked':'')+'> '+esc(g.sub)+' <span class="muted">– '+esc(g.tch)+'</span></label>';}).join('')+'</details>':'';
  var list=Object.keys(by).map(function(v){return '<div class="shv"><b>'+esc(v||'כללי')+'</b>'+by[v].slice(0,15).map(function(r){return '<p>'+(r.tab?'<span class="muted">'+esc(r.tab)+' · </span>':'')+esc(r.txt)+'</p>';}).join('')+'</div>';}).join('');
  return '<div class="card"><b>שחף – '+esc(i.cls||S.sh.cls||'')+'</b><p class="muted small">'+(i.err?'<span class="bad">'+esc(SHERR[i.err]||i.err)+'</span>':i.last?'נבדק '+ago(i.last):'')+'</p>'+
-  '<label class="small">המורים והמקצועות שלי (מופרדים בפסיק). רק שורות שמזכירות אותם ייחשבו "שלך":<textarea id="sh-k" rows="2" placeholder="לדוגמה: אבוביץ, פילר, ביוטכנולוגיה">'+esc(S.sh.keys||'')+'</textarea></label>'+
+  '<div class="shl">'+exl+'</div>'+gp+
+  '<label class="small">מילים נוספות לסינון השינויים (לא חובה, מופרדות בפסיק):<textarea id="sh-k" rows="1">'+esc(S.sh.keys||'')+'</textarea></label>'+
   '<div class="r2b" style="margin-top:8px"><button class="btn" data-act="shkeys">שמירה</button><button class="btn ghost" data-act="shsync">'+(SHBUSY?'בודק...':'בדיקה עכשיו')+'</button></div>'+
-  (list?'<div class="shl">'+list+'</div>':'<p class="muted small">עוד אין מידע להצגה.</p>')+
+  (list?'<div class="shl"><b>🔄 שינויים והודעות</b>'+list+'</div>':'<p class="muted small">אין שינויים שקשורים אליך.</p>')+
   '<div class="r2b" style="margin-top:8px"><button class="btn ghost" data-act="shraw">שמירת קובץ לבדיקה</button>'+(i.err==='expired'?'<button class="btn" data-act="shlogin">התחברות מחדש</button>':'<button class="btn ghost" data-act="shout">ניתוק</button>')+'</div></div>';
 }
 
@@ -2038,7 +2087,7 @@ function takeNative(){
  a.forEach(function(ev){
   if(ev.k==='hw'){var h=hwById(ev.id);if(h)xp+=hwSet(h,!!ev.ok);}
   else if(ev.k==='inbox'){inbAdd(ev.it);}
-  else if(ev.k==='sh'){S.sh.rows=(ev.rows||[]).slice(0,400);S.sh.cls=ev.cls||S.sh.cls;S.sh.at=Date.now();}
+  else if(ev.k==='sh'){S.sh.rows=(ev.rows||[]).slice(0,400);S.sh.cls=ev.cls||S.sh.cls;S.sh.at=Date.now();shRefresh();}
   else if(ev.k==='shlogin'){toast(ev.r?(SHERR[ev.r]||'שגיאה: '+ev.r):'שחף מחובר!');if(!ev.r)VIEW='src';}
   else if(ev.k==='gc'){var g=gcMerge(ev.data);if(g)toast('נוספו '+g+' משימות מקלאסרום');}
   else if(ev.k==='hwadd'){if(ev.t&&!hwById(ev.id))S.hw.push({id:ev.id,t:String(ev.t).slice(0,120),subj:ev.s||'',due:ev.d||'',done:false});}
@@ -2081,7 +2130,7 @@ var ACT={
  icssave:function(){var u=($('#ics-u').value||'').trim();if(u&&!/^https:\/\/[a-z0-9.-]*mashov\.info\//i.test(u)){toast('הכתובת צריכה להתחיל ב־https://moodle.mashov.info');return;}S.ics.url=u;S.ics.last=0;save();if(u){icsSync(true);toast('מסנכרן...');}else render();},
  icsnow:function(){icsSync(true);toast('מסנכרן...');},
  shlogin:function(){NB.shLogin();},
- shkeys:function(){S.sh.keys=$('#sh-k').value;NB.shKeys(JSON.stringify(shKeys()));save();render();toast('נשמר');},
+ shkeys:function(){S.sh.keys=$('#sh-k').value;S.sh.grp=[].slice.call(document.querySelectorAll('.sh-g:checked')).map(function(x){return x.value;});shToCal();NB.shKeys(JSON.stringify(shKeys()));save();render();toast('נשמר');},
  shsync:function(){if(SHBUSY)return;SHBUSY=1;NB.shSync('lomdimShSync');render();},
  shout:function(){if(!confirm('לנתק את שחף?'))return;NB.shLogout();S.sh={rows:[],keys:S.sh.keys,cls:'',at:0};save();render();},
  shraw:function(){var r=NB.shRaw();if(!r){toast('אין עדיין מידע');return;}var f=NB.saveBackup('shahaf-'+today()+'.json',r);toast(f?'נשמר ב-'+f:'השמירה נכשלה');},
