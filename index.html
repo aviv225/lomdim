@@ -762,6 +762,7 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 .card>b{display:block;margin-bottom:4px}
 .card{margin-bottom:10px}
 .gcr{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:6px 0;border-bottom:1px solid #0001}
+.shl{margin-top:10px;max-height:340px;overflow:auto}.shv{margin:8px 0}.shv p{margin:3px 0;font-size:13px;line-height:1.4}#sh-k{width:100%;margin-top:4px}
 </style>
 
 <div id="app"></div>
@@ -785,8 +786,8 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='13';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
-function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
+var NB=window.Android||null,APPV='14';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
 var PUSHT=0;function pushNative(){if(!NB)return;clearTimeout(PUSHT);PUSHT=setTimeout(function(){try{NB.saveState(JSON.stringify(S));NB.setWidgetData(JSON.stringify(widgetData()));}catch(e){}},250);}
@@ -1986,12 +1987,32 @@ function gcCard(){
   '<input id="gc-u" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec"><div class="r2b" style="margin-top:8px"><button class="btn" data-act="gcpair">'+(GCBUSY?'מתחבר...':'חיבור חשבון')+'</button>'+(a.length?'<button class="btn ghost" data-act="gcsync">סנכרון עכשיו</button>':'')+'</div></div>';
 }
 
+/* ---------- Shahaf ---------- */
+var SHERR={expired:'החיבור פג. צריך להתחבר שוב',no_school:'החשבון לא משויך לבית ספר שעובד עם שחף',no_class:'לא מצאתי את הכיתה שלך',no_classes:'לא הצלחתי לקבל את רשימת הכיתות',no_answer:'אין תשובה משחף. בדוק אינטרנט',no_token:'הכניסה לא הושלמה',error:'שגיאה בחיבור'};
+function shInfo(){try{return JSON.parse(NB.shInfo());}catch(e){return {on:false};}}
+function shKeys(){return String(S.sh.keys||'').split(/[,،\n]/).map(function(x){return x.trim();}).filter(function(x){return x.length>1;});}
+function shMine(){var k=shKeys();return (S.sh.rows||[]).filter(function(r){return !k.length||k.some(function(x){return r.txt.indexOf(x)>=0;});});}
+window.lomdimShSync=function(){SHBUSY=0;takeNative();if(VIEW==='src'&&!L&&!T)render();};
+var SHBUSY=0;
+function shAuto(){if(!NB||!NB.shInfo||SHBUSY)return;var i=shInfo();if(i.on&&Date.now()-(i.last||0)>30*60000){SHBUSY=1;NB.shSync('lomdimShSync');}}
+function shCard(){
+ if(!NB||!NB.shInfo)return '';var i=shInfo();
+ if(!i.on)return '<div class="card"><b>שחף – שינויים, מבחנים ואירועים</b><p class="muted small">מתחברים פעם אחת עם הזדהות משרד החינוך, בדף הכניסה של שחף עצמו. אחר כך האפליקציה בודקת לבד כל שעה (6:00–22:00), וגם מיד כשמגיעה התראה משחף. ההתראה של שחף תוסתר, ותקבל רק את מה שקשור אליך.</p><button class="btn" data-act="shlogin">התחברות לשחף</button></div>';
+ var rows=shMine(),by={};rows.forEach(function(r){(by[r.v]=by[r.v]||[]).push(r);});
+ var list=Object.keys(by).map(function(v){return '<div class="shv"><b>'+esc(v||'כללי')+'</b>'+by[v].slice(0,15).map(function(r){return '<p>'+(r.tab?'<span class="muted">'+esc(r.tab)+' · </span>':'')+esc(r.txt)+'</p>';}).join('')+'</div>';}).join('');
+ return '<div class="card"><b>שחף – '+esc(i.cls||S.sh.cls||'')+'</b><p class="muted small">'+(i.err?'<span class="bad">'+esc(SHERR[i.err]||i.err)+'</span>':i.last?'נבדק '+ago(i.last):'')+'</p>'+
+  '<label class="small">המורים והמקצועות שלי (מופרדים בפסיק). רק שורות שמזכירות אותם ייחשבו "שלך":<textarea id="sh-k" rows="2" placeholder="לדוגמה: אבוביץ, פילר, ביוטכנולוגיה">'+esc(S.sh.keys||'')+'</textarea></label>'+
+  '<div class="r2b" style="margin-top:8px"><button class="btn" data-act="shkeys">שמירה</button><button class="btn ghost" data-act="shsync">'+(SHBUSY?'בודק...':'בדיקה עכשיו')+'</button></div>'+
+  (list?'<div class="shl">'+list+'</div>':'<p class="muted small">עוד אין מידע להצגה.</p>')+
+  '<div class="r2b" style="margin-top:8px"><button class="btn ghost" data-act="shraw">שמירת קובץ לבדיקה</button>'+(i.err==='expired'?'<button class="btn" data-act="shlogin">התחברות מחדש</button>':'<button class="btn ghost" data-act="shout">ניתוק</button>')+'</div></div>';
+}
+
 /* ---------- sources & reminders screen ---------- */
 function viewSrc(){
  var acc=NB&&NB.notifAccess?NB.notifAccess():false,seen=[],sel=[];
  try{seen=JSON.parse(NB.waSeen());sel=JSON.parse(NB.waGroups());}catch(e){}
  var wa=seen.length?seen.map(function(g){return '<label class="chk"><input type="checkbox" data-wa="'+esc(g)+'"'+(sel.indexOf(g)>=0?' checked':'')+'> '+esc(g)+'</label>';}).join(''):'<p class="muted small">עוד לא הגיעו הודעות מקבוצות. אחרי שתגיע הודעה מקבוצה, היא תופיע כאן ותוכל לסמן אותה.</p>';
- return topbar('מקורות ותזכורות')+gcCard()+
+ return topbar('מקורות ותזכורות')+shCard()+gcCard()+
   '<div class="card"><b>1. קריאת התראות</b><p class="muted small">האפליקציה קוראת התראות מקלאסרום (שני החשבונות), משוב, מודל וקבוצות הוואטסאפ שתבחר, ומכניסה אותן ל"חדש מהמקורות". צ׳אטים פרטיים בוואטסאפ לא נאספים אף פעם, ושום דבר לא יוצא מהטלפון.</p>'+
   (NB?(acc?'<p class="okline">✓ מופעל</p>':'<button class="btn" data-act="ph" data-k="listener">הפעלה: ״גישה להתראות״ ← מרכז הלימוד</button>'):'<p class="muted small">זמין רק באפליקציה בטלפון.</p>')+'</div>'+
   '<div class="card"><b>2. קבוצות וואטסאפ לאיסוף</b>'+wa+'</div>'+
@@ -2017,6 +2038,8 @@ function takeNative(){
  a.forEach(function(ev){
   if(ev.k==='hw'){var h=hwById(ev.id);if(h)xp+=hwSet(h,!!ev.ok);}
   else if(ev.k==='inbox'){inbAdd(ev.it);}
+  else if(ev.k==='sh'){S.sh.rows=(ev.rows||[]).slice(0,400);S.sh.cls=ev.cls||S.sh.cls;S.sh.at=Date.now();}
+  else if(ev.k==='shlogin'){toast(ev.r?(SHERR[ev.r]||'שגיאה: '+ev.r):'שחף מחובר!');if(!ev.r)VIEW='src';}
   else if(ev.k==='gc'){var g=gcMerge(ev.data);if(g)toast('נוספו '+g+' משימות מקלאסרום');}
   else if(ev.k==='hwadd'){if(ev.t&&!hwById(ev.id))S.hw.push({id:ev.id,t:String(ev.t).slice(0,120),subj:ev.s||'',due:ev.d||'',done:false});}
   else if(ev.k==='tstart'){TM.mode=ev.mode||'focus';TM.end=+ev.end;TM.run=TM.end>Date.now();TM.left=TM.run?null:tdur(TM.mode);}
@@ -2026,7 +2049,7 @@ function takeNative(){
  if(xp)toast('סימנת '+xp+' משימות מהווידג׳ט. +'+(xp*5)+' נקודות');
  save();if(!L&&!T)render();
 }
-window.lomdimResume=function(){takeNative();icsSync(false);gcAuto();if(VIEW==='src'&&!L&&!T)render();};
+window.lomdimResume=function(){takeNative();icsSync(false);gcAuto();shAuto();if(VIEW==='src'&&!L&&!T)render();};
 window.lomdimOpen=function(v){if(L||T)return;VIEW=v;render();window.scrollTo(0,0);};
 window.appBack=function(){
  if(L||T){if(!appBack.arm||Date.now()-appBack.arm>2500){appBack.arm=Date.now();toast('לחיצה נוספת על חזרה תצא מהשיעור');return true;}L=null;T=null;VIEW='course';render();return true;}
@@ -2057,6 +2080,11 @@ var ACT={
  hwcal:function(i,el){var h=hwById(el.dataset.id);if(h&&NB)NB.addToCalendar(h.t,h.due,(h.subj?h.subj+' · ':'')+'מרכז הלימוד');},
  icssave:function(){var u=($('#ics-u').value||'').trim();if(u&&!/^https:\/\/[a-z0-9.-]*mashov\.info\//i.test(u)){toast('הכתובת צריכה להתחיל ב־https://moodle.mashov.info');return;}S.ics.url=u;S.ics.last=0;save();if(u){icsSync(true);toast('מסנכרן...');}else render();},
  icsnow:function(){icsSync(true);toast('מסנכרן...');},
+ shlogin:function(){NB.shLogin();},
+ shkeys:function(){S.sh.keys=$('#sh-k').value;NB.shKeys(JSON.stringify(shKeys()));save();render();toast('נשמר');},
+ shsync:function(){if(SHBUSY)return;SHBUSY=1;NB.shSync('lomdimShSync');render();},
+ shout:function(){if(!confirm('לנתק את שחף?'))return;NB.shLogout();S.sh={rows:[],keys:S.sh.keys,cls:'',at:0};save();render();},
+ shraw:function(){var r=NB.shRaw();if(!r){toast('אין עדיין מידע');return;}var f=NB.saveBackup('shahaf-'+today()+'.json',r);toast(f?'נשמר ב-'+f:'השמירה נכשלה');},
  gcpair:function(){var u=($('#gc-u').value||'').trim();if(!u){toast('הדבק את כתובת הסקריפט');return;}if(GCBUSY)return;GCBUSY=1;NB.gcPair(u,'lomdimGcPair');render();},
  gcsync:function(){if(GCBUSY)return;GCBUSY=1;NB.gcSync('lomdimGcSync');toast('מסנכרן את קלאסרום...');},
  gcrm:function(i,el){if(!confirm('לנתק את החשבון הזה?'))return;NB.gcRemove(+el.dataset.i);render();},
