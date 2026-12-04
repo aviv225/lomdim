@@ -1545,7 +1545,7 @@ function viewProfile(){
   (NB?'<div class="sec"><span>הגדרות הטלפון (שיאומי)</span></div><p class="muted small">כדי שהטיימר והווידג׳טים יעבדו גם כשהאפליקציה סגורה, עברו פעם אחת על שלושת הכפתורים:</p>'+
   '<button class="btn ghost" data-act="ph" data-k="auto">1. הפעלה אוטומטית (Autostart) ← להדליק</button><button class="btn ghost" data-act="ph" data-k="bat">2. חיסכון בסוללה ← ללא הגבלות</button><button class="btn ghost" data-act="ph" data-k="notif">3. התראות ← לאפשר</button>'+
   '<p class="muted small">להוספת וידג׳ט: לחיצה ארוכה על מסך הבית ← וידג׳טים ← מרכז הלימוד.</p>':'')+
-  '<p class="muted small" style="text-align:center">גרסת תוכן '+APPV+(NB?' · גרסת אפליקציה '+NB.versionCode():'')+'</p>'+
+  '<p class="muted small" style="text-align:center">גרסת תוכן '+APPV+(NB?' · גרסת אפליקציה '+NB.versionCode()+(NB.webSource?' · מקור: '+esc(NB.webSource()):''):'')+'</p>'+
   '<div class="reset"><button class="link" id="rst" data-act="reset">איפוס כל ההתקדמות בשיעורים</button></div>';
 }
 var LOCKI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
