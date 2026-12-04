@@ -1,0 +1,115 @@
+/**
+ * מרכז הלימוד – שולח מקלאסרום של בית הספר
+ * רץ בחשבון בית הספר. פעם בשעה אוסף מטלות, הודעות וחומרים ושולח אותם לגשר שבחשבון ה-Gmail.
+ * אין צורך לשנות כאן כלום. מריצים פעם אחת את setup.
+ */
+var GMAIL_BRIDGE = 'https://script.google.com/macros/s/AKfycbzkpBPfSV3BPYYMvWlxDJ8907ksYE82J6IHGcQ6joVLvxNAAmr-YNM_yj0aPtV7Hd4/exec';
+
+/** פעם אחת: מתחבר לגשר, מפעיל שליחה כל שעה ושולח עכשיו. */
+function setup() {
+  var props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('PUSH_KEY')) {
+    var r = UrlFetchApp.fetch(GMAIL_BRIDGE + '?spair=1', { muteHttpExceptions: true });
+    var o = JSON.parse(r.getContentText() || '{}');
+    if (!o.key) throw new Error('החיבור לגשר נכשל: ' + (o.error || r.getResponseCode()));
+    props.setProperty('PUSH_KEY', o.key);
+  }
+  ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('push').timeBased().everyHours(1).create();
+  push();
+}
+
+/** אוסף ושולח לגשר (רץ אוטומטית כל שעה). */
+function push() {
+  var key = PropertiesService.getScriptProperties().getProperty('PUSH_KEY');
+  if (!key) throw new Error('צריך להריץ קודם את setup');
+  var d = collect_();
+  var r = UrlFetchApp.fetch(GMAIL_BRIDGE, {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true, followRedirects: true,
+    payload: JSON.stringify({ k: key, data: d })
+  });
+  Logger.log('נשלח: קורסים ' + d.courses + ' | מטלות ' + d.work.length + ' | הודעות ' + d.ann.length + ' | חומרים ' + d.mat.length + ' | תשובה: ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 200));
+}
+
+/** להרצה ידנית מהעורך: מראה כמה נמצא, בלי לשלוח. */
+function test() {
+  var d = collect_();
+  Logger.log('קורסים: ' + d.courses + ' | מטלות: ' + d.work.length + ' | הודעות: ' + d.ann.length + ' | חומרים: ' + d.mat.length);
+}
+
+/** קריאה ישירה ל-Classroom. */
+function api_(path, q) {
+  var qs = Object.keys(q || {}).filter(function (k) { return q[k] != null; }).map(function (k) {
+    return k + '=' + encodeURIComponent(q[k]);
+  }).join('&');
+  var r = UrlFetchApp.fetch('https://classroom.googleapis.com/v1/' + path + (qs ? '?' + qs : ''), {
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true
+  });
+  if (r.getResponseCode() !== 200) throw new Error('HTTP ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 300));
+  return JSON.parse(r.getContentText());
+}
+
+function collect_() {
+  var since = Date.now() - 45 * 864e5;
+  var res = { acct: domain_(), t: Date.now(), courses: 0, work: [], ann: [], mat: [] };
+  var courses = list_(function (tok) {
+    return api_('courses', { studentId: 'me', courseStates: 'ACTIVE', pageSize: 50, pageToken: tok });
+  }, 'courses');
+  res.courses = courses.length;
+
+  courses.forEach(function (c) {
+    var subs = {};
+    try {
+      list_(function (tok) {
+        return api_('courses/' + c.id + '/courseWork/-/studentSubmissions', { userId: 'me', pageSize: 100, pageToken: tok });
+      }, 'studentSubmissions').forEach(function (s) { subs[s.courseWorkId] = s.state; });
+    } catch (e) {}
+
+    try {
+      (api_('courses/' + c.id + '/courseWork', { pageSize: 40, orderBy: 'updateTime desc' }).courseWork || []).forEach(function (w) {
+        res.work.push({
+          id: w.id, c: c.name, t: w.title || '', d: (w.description || '').slice(0, 600),
+          due: due_(w.dueDate, w.dueTime), st: subs[w.id] || '', url: w.alternateLink || '',
+          ct: w.creationTime || '', type: w.workType || ''
+        });
+      });
+    } catch (e) {}
+
+    try {
+      (api_('courses/' + c.id + '/announcements', { pageSize: 15 }).announcements || []).forEach(function (a) {
+        if (Date.parse(a.creationTime) > since)
+          res.ann.push({ id: a.id, c: c.name, x: (a.text || '').slice(0, 1500), ct: a.creationTime, url: a.alternateLink || '' });
+      });
+    } catch (e) {}
+
+    try {
+      (api_('courses/' + c.id + '/courseWorkMaterials', { pageSize: 15 }).courseWorkMaterial || []).forEach(function (m) {
+        if (Date.parse(m.creationTime) > since)
+          res.mat.push({ id: m.id, c: c.name, t: m.title || '', x: (m.description || '').slice(0, 600), ct: m.creationTime, url: m.alternateLink || '' });
+      });
+    } catch (e) {}
+  });
+  return res;
+}
+
+function list_(call, field) {
+  var all = [], tok;
+  do {
+    var r = call(tok) || {};
+    all = all.concat(r[field] || []);
+    tok = r.nextPageToken;
+  } while (tok && all.length < 500);
+  return all;
+}
+
+/** תאריך ההגשה של Classroom הוא בשעון UTC; מחזירים תאריך ושעה בשעון ישראל. */
+function due_(d, t) {
+  if (!d || !d.year) return '';
+  var dt = new Date(Date.UTC(d.year, d.month - 1, d.day, t && t.hours != null ? t.hours : 21, t && t.minutes != null ? t.minutes : 59));
+  return Utilities.formatDate(dt, 'Asia/Jerusalem', 'yyyy-MM-dd HH:mm');
+}
+
+function domain_() {
+  var e = Session.getEffectiveUser().getEmail() || '';
+  return e.split('@')[1] || '';
+}

@@ -1,24 +1,22 @@
 /**
- * מרכז הלימוד – גשר לקלאסרום
- * רץ בתוך חשבון Google שלך ומחזיר לאפליקציה בטלפון את המטלות, ההודעות והחומרים.
- * לחיבור חשבון בית הספר: מדביקים כאן את שני הערכים מ-Google Cloud (בחשבון ה-Gmail) ומריצים connectSchool.
+ * מרכז הלימוד – גשר לקלאסרום (חשבון ה-Gmail)
+ * מחזיר לאפליקציה בטלפון את המטלות, ההודעות והחומרים של חשבון זה,
+ * וגם את מה ששולח לכאן הסקריפט שבחשבון בית הספר (פעם בשעה).
+ * אין צורך לשנות כאן כלום.
  */
-var SCHOOL_CLIENT_ID = '';
-var SCHOOL_CLIENT_SECRET = '';
-var SCHOOL_SCOPES = [
-  'https://www.googleapis.com/auth/classroom.courses.readonly',
-  'https://www.googleapis.com/auth/classroom.coursework.me.readonly',
-  'https://www.googleapis.com/auth/classroom.announcements.readonly',
-  'https://www.googleapis.com/auth/classroom.courseworkmaterials.readonly'
-];
 
 function doGet(e) {
   var props = PropertiesService.getScriptProperties();
   var key = props.getProperty('KEY');
   var p = (e && e.parameter) || {};
 
-  // החזרה מדף ההתחברות של גוגל, אחרי שחשבון בית הספר אישר
-  if (p.code && p.state) return schoolCallback_(p.code, p.state);
+  // חיבור חד-פעמי של הסקריפט שבחשבון בית הספר
+  if (p.spair) {
+    if (props.getProperty('SPUSH_KEY')) return out_({ error: 'already_paired' });
+    var sk = Utilities.getUuid() + Utilities.getUuid();
+    props.setProperty('SPUSH_KEY', sk);
+    return out_({ key: sk });
+  }
 
   // חיבור ראשון: האפליקציה מקבלת מפתח פעם אחת בלבד. אחר כך אף אחד אחר לא יכול לקבל מפתח.
   if (p.pair) {
@@ -36,107 +34,51 @@ function doGet(e) {
   }
 }
 
+/** מקבל את הנתונים מהסקריפט שבחשבון בית הספר. */
+function doPost(e) {
+  var props = PropertiesService.getScriptProperties();
+  var o;
+  try { o = JSON.parse(e.postData.contents); } catch (err) { return out_({ error: 'bad_json' }); }
+  var sk = props.getProperty('SPUSH_KEY');
+  if (!sk || o.k !== sk || !o.data) return out_({ error: 'auth' });
+  var txt = JSON.stringify(o.data), n = Math.ceil(txt.length / 8000), old = +props.getProperty('SD_N') || 0, set = {};
+  for (var i = 0; i < n; i++) set['SD_' + i] = txt.slice(i * 8000, (i + 1) * 8000);
+  set.SD_N = String(n);
+  props.setProperties(set);
+  for (var j = n; j < old; j++) props.deleteProperty('SD_' + j);
+  return out_({ ok: 1, n: n });
+}
+
 /** להרצה ידנית מהעורך: מוודא שיש הרשאות ומראה כמה מטלות נמצאו. */
 function test() {
   var d = collect_();
-  Logger.log('קורסים: ' + d.courses + (d.school != null ? ' | קורסים בבית הספר: ' + d.school : '') + (d.schoolErr ? ' | שגיאה בבית הספר: ' + d.schoolErr : '') + ' | מטלות: ' + d.work.length + ' | הודעות: ' + d.ann.length + ' | חומרים: ' + d.mat.length);
+  Logger.log('קורסים: ' + d.courses + (d.school != null ? ' | קורסים בבית הספר: ' + d.school + ' (עודכן ' + new Date(d.schoolAt) + ')' : ' | בית הספר: עוד לא נשלח') + ' | מטלות: ' + d.work.length + ' | הודעות: ' + d.ann.length + ' | חומרים: ' + d.mat.length);
 }
 
 /** אם צריך לחבר טלפון מחדש: מריצים פעם אחת ואז מחברים שוב מהאפליקציה. */
-/** חשבון בית הספר: הרצה ראשונה מציגה את כתובת ההחזרה, הרצה שנייה (אחרי שהדבקת את שני הערכים למעלה) נותנת קישור. */
-function connectSchool() {
-  var url = ScriptApp.getService().getUrl().replace('/dev', '/exec');
-  if (!SCHOOL_CLIENT_ID || !SCHOOL_CLIENT_SECRET) {
-    Logger.log('כתובת ההחזרה להדבקה ב-Google Cloud:\n' + url);
-    return;
-  }
-  var state = Utilities.getUuid();
-  PropertiesService.getScriptProperties().setProperty('SCHOOL_STATE', state);
-  var link = 'https://accounts.google.com/o/oauth2/v2/auth?' + [
-    'client_id=' + encodeURIComponent(SCHOOL_CLIENT_ID),
-    'redirect_uri=' + encodeURIComponent(url),
-    'response_type=code', 'access_type=offline', 'prompt=consent',
-    'scope=' + encodeURIComponent(SCHOOL_SCOPES.join(' ')),
-    'state=' + state
-  ].join('&');
-  Logger.log('פותחים את הקישור הזה, בוחרים את חשבון בית הספר ומאשרים:\n' + link);
-}
-
-function schoolCallback_(code, state) {
-  var props = PropertiesService.getScriptProperties();
-  if (state !== props.getProperty('SCHOOL_STATE')) return HtmlService.createHtmlOutput('<h2 dir="rtl">הקישור לא תקף. הרץ שוב connectSchool.</h2>');
-  var r = UrlFetchApp.fetch('https://oauth2.googleapis.com/token', {
-    method: 'post', muteHttpExceptions: true,
-    payload: { code: code, client_id: SCHOOL_CLIENT_ID, client_secret: SCHOOL_CLIENT_SECRET,
-      redirect_uri: ScriptApp.getService().getUrl().replace('/dev', '/exec'), grant_type: 'authorization_code' }
-  });
-  var o = JSON.parse(r.getContentText() || '{}');
-  if (!o.refresh_token) return HtmlService.createHtmlOutput('<h2 dir="rtl">החיבור נכשל: ' + (o.error_description || o.error || r.getResponseCode()) + '</h2>');
-  props.setProperty('SCHOOL_RT', o.refresh_token);
-  props.deleteProperty('SCHOOL_STATE');
-  return HtmlService.createHtmlOutput('<h2 dir="rtl" style="font-family:sans-serif">✓ חשבון בית הספר מחובר. אפשר לסגור את הדף.</h2>');
-}
-
-function schoolToken_() {
-  var c = CacheService.getScriptCache(), t = c.get('SCHOOL_AT');
-  if (t) return t;
-  var rt = PropertiesService.getScriptProperties().getProperty('SCHOOL_RT');
-  if (!rt) return null;
-  var r = UrlFetchApp.fetch('https://oauth2.googleapis.com/token', {
-    method: 'post', muteHttpExceptions: true,
-    payload: { refresh_token: rt, client_id: SCHOOL_CLIENT_ID, client_secret: SCHOOL_CLIENT_SECRET, grant_type: 'refresh_token' }
-  });
-  var o = JSON.parse(r.getContentText() || '{}');
-  if (!o.access_token) throw new Error('school_token: ' + (o.error || r.getResponseCode()));
-  c.put('SCHOOL_AT', o.access_token, 3000);
-  return o.access_token;
-}
-
-function api_(tok, path, q) {
-  var qs = Object.keys(q || {}).filter(function (k) { return q[k] != null; }).map(function (k) {
-    return k + '=' + encodeURIComponent(q[k]);
-  }).join('&');
-  var r = UrlFetchApp.fetch('https://classroom.googleapis.com/v1/' + path + (qs ? '?' + qs : ''), {
-    headers: { Authorization: 'Bearer ' + tok }, muteHttpExceptions: true
-  });
-  if (r.getResponseCode() !== 200) throw new Error('HTTP ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 300));
-  return JSON.parse(r.getContentText());
-}
-
-/** אותו איסוף, דרך החיבור של חשבון בית הספר. */
-function collectSchool_(res, since) {
-  var tok = schoolToken_();
-  if (!tok) return;
-  var courses = list_(function (t) { return api_(tok, 'courses', { studentId: 'me', courseStates: 'ACTIVE', pageSize: 50, pageToken: t }); }, 'courses');
-  res.school = courses.length;
-  courses.forEach(function (c) {
-    var subs = {};
-    try {
-      list_(function (t) { return api_(tok, 'courses/' + c.id + '/courseWork/-/studentSubmissions', { userId: 'me', pageSize: 100, pageToken: t }); }, 'studentSubmissions')
-        .forEach(function (s) { subs[s.courseWorkId] = s.state; });
-    } catch (e) {}
-    try {
-      (api_(tok, 'courses/' + c.id + '/courseWork', { pageSize: 40, orderBy: 'updateTime desc' }).courseWork || []).forEach(function (w) {
-        res.work.push({ id: w.id, c: c.name, t: w.title || '', d: (w.description || '').slice(0, 600), due: due_(w.dueDate, w.dueTime),
-          st: subs[w.id] || '', url: w.alternateLink || '', ct: w.creationTime || '', type: w.workType || '', acct: 'school' });
-      });
-    } catch (e) {}
-    try {
-      (api_(tok, 'courses/' + c.id + '/announcements', { pageSize: 15 }).announcements || []).forEach(function (a) {
-        if (Date.parse(a.creationTime) > since) res.ann.push({ id: a.id, c: c.name, x: (a.text || '').slice(0, 1500), ct: a.creationTime, url: a.alternateLink || '', acct: 'school' });
-      });
-    } catch (e) {}
-    try {
-      (api_(tok, 'courses/' + c.id + '/courseWorkMaterials', { pageSize: 15 }).courseWorkMaterial || []).forEach(function (m) {
-        if (Date.parse(m.creationTime) > since) res.mat.push({ id: m.id, c: c.name, t: m.title || '', x: (m.description || '').slice(0, 600), ct: m.creationTime, url: m.alternateLink || '', acct: 'school' });
-      });
-    } catch (e) {}
-  });
-}
-
 function resetPairing() {
   PropertiesService.getScriptProperties().deleteProperty('KEY');
   Logger.log('אפשר לחבר מחדש מהאפליקציה');
+}
+
+/** אם צריך לחבר מחדש את הסקריפט של בית הספר. */
+function resetSchool() {
+  var props = PropertiesService.getScriptProperties();
+  ['SPUSH_KEY', 'SCHOOL_RT', 'SCHOOL_STATE', 'SCHOOL_EMAIL'].forEach(function (k) { props.deleteProperty(k); });
+  Logger.log('אפשר להריץ שוב setup בסקריפט של בית הספר');
+}
+
+/** הנתונים האחרונים שהגיעו מחשבון בית הספר. */
+function collectSchool_(res) {
+  var props = PropertiesService.getScriptProperties(), n = +props.getProperty('SD_N') || 0;
+  if (!n) return;
+  var txt = '';
+  for (var i = 0; i < n; i++) txt += props.getProperty('SD_' + i) || '';
+  var d = JSON.parse(txt);
+  res.school = d.courses; res.schoolAt = d.t;
+  (d.work || []).forEach(function (x) { x.acct = 'school'; res.work.push(x); });
+  (d.ann || []).forEach(function (x) { x.acct = 'school'; res.ann.push(x); });
+  (d.mat || []).forEach(function (x) { x.acct = 'school'; res.mat.push(x); });
 }
 
 function collect_() {
@@ -179,7 +121,7 @@ function collect_() {
       });
     } catch (e) {}
   });
-  try { collectSchool_(res, since); } catch (e) { res.schoolErr = String(e && e.message || e).slice(0, 200); }
+  try { collectSchool_(res); } catch (e) { res.schoolErr = String(e && e.message || e).slice(0, 200); }
   return res;
 }
 
