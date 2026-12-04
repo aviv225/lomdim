@@ -28,7 +28,7 @@ function doGet(e) {
 /** להרצה ידנית מהעורך: מוודא שיש הרשאות ומראה כמה מטלות נמצאו. */
 function test() {
   var d = collect_();
-  Logger.log('קורסים: ' + d.courses + ' | מטלות: ' + d.work.length + ' | הודעות: ' + d.ann.length + ' | חומרים: ' + d.mat.length);
+  Logger.log('יומני קורסים: ' + d.courses + ' | מטלות: ' + d.work.length + ' | הודעות: ' + d.ann.length + ' | חומרים: ' + d.mat.length);
 }
 
 /** אם צריך לחבר טלפון מחדש: מריצים פעם אחת ואז מחברים שוב מהאפליקציה. */
@@ -37,60 +37,43 @@ function resetPairing() {
   Logger.log('אפשר לחבר מחדש מהאפליקציה');
 }
 
-/** קריאה ישירה ל-Classroom בלי "שירותים" (עובד גם בחשבון בית ספר). */
-function api_(path, q) {
-  var qs = Object.keys(q || {}).filter(function (k) { return q[k] != null; }).map(function (k) {
-    var v = q[k];
-    return [].concat(v).map(function (x) { return k + '=' + encodeURIComponent(x); }).join('&');
-  }).join('&');
-  var r = UrlFetchApp.fetch('https://classroom.googleapis.com/v1/' + path + (qs ? '?' + qs : ''), {
-    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true
-  });
-  if (r.getResponseCode() !== 200) throw new Error('HTTP ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 200));
-  return JSON.parse(r.getContentText());
-}
-
+/**
+ * חשבון בית ספר: Google Cloud חסום, אז קוראים את מה שקלאסרום עצמו שם ביומן ובמייל.
+ * מטלות עם תאריך הגשה  ← היומנים של הקורסים בקלאסרום.
+ * הודעות, חומרים ומטלות חדשות ← המיילים של קלאסרום מהשבועיים האחרונים.
+ */
 function collect_() {
-  var since = Date.now() - 45 * 864e5;
-  var res = { acct: domain_(), t: Date.now(), courses: 0, work: [], ann: [], mat: [] };
-  var courses = list_(function (tok) {
-    return api_('courses', { studentId: 'me', courseStates: 'ACTIVE', pageSize: 50, pageToken: tok });
-  }, 'courses');
-  res.courses = courses.length;
-
-  courses.forEach(function (c) {
-    var subs = {};
-    try {
-      list_(function (tok) {
-        return api_('courses/' + c.id + '/courseWork/-/studentSubmissions', { userId: 'me', pageSize: 100, pageToken: tok });
-      }, 'studentSubmissions').forEach(function (s) { subs[s.courseWorkId] = s.state; });
-    } catch (e) {}
-
-    try {
-      (api_('courses/' + c.id + '/courseWork', { pageSize: 40, orderBy: 'updateTime desc' }).courseWork || []).forEach(function (w) {
-        res.work.push({
-          id: w.id, c: c.name, t: w.title || '', d: (w.description || '').slice(0, 600),
-          due: due_(w.dueDate, w.dueTime), st: subs[w.id] || '', url: w.alternateLink || '',
-          ct: w.creationTime || '', type: w.workType || ''
-        });
+  var res = { acct: domain_(), t: Date.now(), courses: 0, work: [], ann: [], mat: [], mode: 'school' };
+  var now = new Date(), from = new Date(now.getTime() - 7 * 864e5), to = new Date(now.getTime() + 75 * 864e5);
+  CalendarApp.getAllCalendars().forEach(function (cal) {
+    var id = cal.getId();
+    if (!/^classroom/i.test(id)) return;
+    res.courses++;
+    cal.getEvents(from, to).forEach(function (ev) {
+      var d = ev.isAllDayEvent() ? ev.getAllDayStartDate() : ev.getStartTime();
+      res.work.push({
+        id: 'cal' + ev.getId().replace(/@.*/, ''), c: cal.getName(), t: ev.getTitle() || '',
+        d: (ev.getDescription() || '').replace(/<[^>]+>/g, ' ').slice(0, 600),
+        due: Utilities.formatDate(d, 'Asia/Jerusalem', ev.isAllDayEvent() ? 'yyyy-MM-dd' : 'yyyy-MM-dd HH:mm'),
+        st: '', url: link_(ev.getDescription() || ''), ct: '', type: 'CAL'
       });
-    } catch (e) {}
-
-    try {
-      (api_('courses/' + c.id + '/announcements', { pageSize: 15 }).announcements || []).forEach(function (a) {
-        if (Date.parse(a.creationTime) > since)
-          res.ann.push({ id: a.id, c: c.name, x: (a.text || '').slice(0, 1500), ct: a.creationTime, url: a.alternateLink || '' });
-      });
-    } catch (e) {}
-
-    try {
-      (api_('courses/' + c.id + '/courseWorkMaterials', { pageSize: 15 }).courseWorkMaterial || []).forEach(function (m) {
-        if (Date.parse(m.creationTime) > since)
-          res.mat.push({ id: m.id, c: c.name, t: m.title || '', x: (m.description || '').slice(0, 600), ct: m.creationTime, url: m.alternateLink || '' });
-      });
-    } catch (e) {}
+    });
+  });
+  GmailApp.search('from:classroom.google.com newer_than:14d', 0, 40).forEach(function (th) {
+    var m = th.getMessages()[0];
+    var body = m.getPlainBody() || '';
+    res.ann.push({
+      id: 'mail' + m.getId(), c: (m.getSubject() || '').replace(/\s+/g, ' ').slice(0, 200),
+      x: body.replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim().slice(0, 900),
+      ct: m.getDate().toISOString(), url: link_(body)
+    });
   });
   return res;
+}
+
+function link_(s) {
+  var m = String(s).match(/https:\/\/classroom\.google\.com\/[^\s"'<>)]+/);
+  return m ? m[0] : '';
 }
 
 function list_(call, field) {
