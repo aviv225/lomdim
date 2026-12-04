@@ -1,0 +1,119 @@
+/**
+ * מרכז הלימוד – גשר לקלאסרום
+ * רץ בתוך חשבון Google שלך ומחזיר לאפליקציה בטלפון את המטלות, ההודעות והחומרים.
+ * אין צורך לשנות כאן כלום.
+ */
+
+function doGet(e) {
+  var props = PropertiesService.getScriptProperties();
+  var key = props.getProperty('KEY');
+  var p = (e && e.parameter) || {};
+
+  // חיבור ראשון: האפליקציה מקבלת מפתח פעם אחת בלבד. אחר כך אף אחד אחר לא יכול לקבל מפתח.
+  if (p.pair) {
+    if (key) return out_({ error: 'already_paired' });
+    key = Utilities.getUuid() + Utilities.getUuid();
+    props.setProperty('KEY', key);
+    return out_({ key: key, acct: domain_() });
+  }
+  if (!key || p.k !== key) return out_({ error: 'auth' });
+
+  try {
+    return out_(collect_());
+  } catch (err) {
+    return out_({ error: 'classroom', msg: String(err && err.message || err).slice(0, 300) });
+  }
+}
+
+/** להרצה ידנית מהעורך: מוודא שיש הרשאות ומראה כמה מטלות נמצאו. */
+function test() {
+  var d = collect_();
+  Logger.log('קורסים: ' + d.courses + ' | מטלות: ' + d.work.length + ' | הודעות: ' + d.ann.length + ' | חומרים: ' + d.mat.length);
+}
+
+/** אם צריך לחבר טלפון מחדש: מריצים פעם אחת ואז מחברים שוב מהאפליקציה. */
+function resetPairing() {
+  PropertiesService.getScriptProperties().deleteProperty('KEY');
+  Logger.log('אפשר לחבר מחדש מהאפליקציה');
+}
+
+/** קריאה ישירה ל-Classroom בלי "שירותים" (לחשבון בית ספר שמחובר לפרויקט של ה-Gmail). */
+function api_(path, q) {
+  var qs = Object.keys(q || {}).filter(function (k) { return q[k] != null; }).map(function (k) {
+    return k + '=' + encodeURIComponent(q[k]);
+  }).join('&');
+  var r = UrlFetchApp.fetch('https://classroom.googleapis.com/v1/' + path + (qs ? '?' + qs : ''), {
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true
+  });
+  if (r.getResponseCode() !== 200) throw new Error('HTTP ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 300));
+  return JSON.parse(r.getContentText());
+}
+
+function collect_() {
+  var since = Date.now() - 45 * 864e5;
+  var res = { acct: domain_(), t: Date.now(), courses: 0, work: [], ann: [], mat: [] };
+  var courses = list_(function (tok) {
+    return api_('courses', { studentId: 'me', courseStates: 'ACTIVE', pageSize: 50, pageToken: tok });
+  }, 'courses');
+  res.courses = courses.length;
+
+  courses.forEach(function (c) {
+    var subs = {};
+    try {
+      list_(function (tok) {
+        return api_('courses/' + c.id + '/courseWork/-/studentSubmissions', { userId: 'me', pageSize: 100, pageToken: tok });
+      }, 'studentSubmissions').forEach(function (s) { subs[s.courseWorkId] = s.state; });
+    } catch (e) {}
+
+    try {
+      (api_('courses/' + c.id + '/courseWork', { pageSize: 40, orderBy: 'updateTime desc' }).courseWork || []).forEach(function (w) {
+        res.work.push({
+          id: w.id, c: c.name, t: w.title || '', d: (w.description || '').slice(0, 600),
+          due: due_(w.dueDate, w.dueTime), st: subs[w.id] || '', url: w.alternateLink || '',
+          ct: w.creationTime || '', type: w.workType || ''
+        });
+      });
+    } catch (e) {}
+
+    try {
+      (api_('courses/' + c.id + '/announcements', { pageSize: 15 }).announcements || []).forEach(function (a) {
+        if (Date.parse(a.creationTime) > since)
+          res.ann.push({ id: a.id, c: c.name, x: (a.text || '').slice(0, 1500), ct: a.creationTime, url: a.alternateLink || '' });
+      });
+    } catch (e) {}
+
+    try {
+      (api_('courses/' + c.id + '/courseWorkMaterials', { pageSize: 15 }).courseWorkMaterial || []).forEach(function (m) {
+        if (Date.parse(m.creationTime) > since)
+          res.mat.push({ id: m.id, c: c.name, t: m.title || '', x: (m.description || '').slice(0, 600), ct: m.creationTime, url: m.alternateLink || '' });
+      });
+    } catch (e) {}
+  });
+  return res;
+}
+
+function list_(call, field) {
+  var all = [], tok;
+  do {
+    var r = call(tok) || {};
+    all = all.concat(r[field] || []);
+    tok = r.nextPageToken;
+  } while (tok && all.length < 500);
+  return all;
+}
+
+/** תאריך ההגשה של Classroom הוא בשעון UTC; מחזירים תאריך ושעה בשעון ישראל. */
+function due_(d, t) {
+  if (!d || !d.year) return '';
+  var dt = new Date(Date.UTC(d.year, d.month - 1, d.day, t && t.hours != null ? t.hours : 21, t && t.minutes != null ? t.minutes : 59));
+  return Utilities.formatDate(dt, 'Asia/Jerusalem', 'yyyy-MM-dd HH:mm');
+}
+
+function domain_() {
+  var e = Session.getEffectiveUser().getEmail() || '';
+  return e.split('@')[1] || '';
+}
+
+function out_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
