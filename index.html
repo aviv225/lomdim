@@ -786,7 +786,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='14';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='15';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -1961,8 +1961,8 @@ function gcMerge(d){
  d.work.forEach(function(w){
   var id='gc_'+w.id,due=String(w.due||'').slice(0,10),h=hwById(id),sub=w.st==='TURNED_IN'||w.st==='RETURNED';
   if(h){if(!h.done&&due&&h.due!==due)h.due=due;if(sub&&!h.done)hwSet(h,true);if(w.url)h.url=w.url;return;}
-  if(S.gcs[id]||sub)return;S.gcs[id]=1;
-  if(due&&due<t)return;if(!due&&String(w.ct).slice(0,10)<old)return;
+  S.gcw=S.gcw||{};if(S.gcw[id]||sub)return;S.gcw[id]=1;
+  if(due&&due<addD(t,-21))return;if(!due&&String(w.ct).slice(0,10)<old)return;
   S.hw.push({id:id,t:String(w.t||'מטלה').slice(0,120),subj:w.c||'',due:due,done:false,src:'classroom',url:w.url||''});n++;
  });
  var lim=Date.now()-14*864e5;
