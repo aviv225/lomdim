@@ -786,7 +786,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='18';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='19';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -2024,8 +2024,8 @@ function msCard(){
   (M.n?'<p class="small">שיעורי בית: '+M.n.hw+' · ציונים: '+M.n.g+' · הודעות: '+M.n.m+'</p><p class="muted small">שיעורי בית נכנסים למשימות, ציונים למסך הציונים, והודעות ל"חדש מהמקורות".</p>':'')+
   (bh?'<div class="shl"><div class="shv"><b>📋 אירועי התנהגות אחרונים</b>'+bh+'</div></div>':'')+
   '<div class="r2b" style="margin-top:8px"><button class="btn ghost" data-act="mssync">'+(MSBUSY?'בודק...':'בדיקה עכשיו')+'</button>'+(i.err==='expired'?'<button class="btn" data-act="mslogin">התחברות מחדש</button>':'<button class="btn ghost" data-act="msout">ניתוק</button>')+'</div>'+
-  '<hr style="opacity:.2;margin:12px 0"><b>מודל</b><p class="muted small">'+(S.ics.url?'מחובר. המטלות של מודל נכנסות למשימות.':'לוחצים על הכפתור. במשוב שנפתח, לוחצים על הקישור למודל. משם הכול יקרה לבד והמסך ייסגר.')+'</p>'+
-  '<div class="r2b"><button class="btn'+(S.ics.url?' ghost':'')+'" data-act="msmoodle">'+(S.ics.url?'חיבור מודל מחדש':'חיבור מודל דרך משוב')+'</button><button class="btn ghost" data-act="msraw">שמירת קובץ לבדיקה</button></div></div>';
+  '<hr style="opacity:.2;margin:12px 0"><b>מודל</b><p class="muted small">'+(S.ics.url?'מחובר. המטלות של מודל נכנסות למשימות.':'לוחצים על הכפתור ונכנסים למודל עם תעודת הזהות והסיסמה של משוב. משם הכול יקרה לבד והמסך ייסגר.')+'</p>'+
+  '<div class="r2b"><button class="btn'+(S.ics.url?' ghost':'')+'" data-act="msmoodle">'+(S.ics.url?'חיבור מודל מחדש':'חיבור מודל')+'</button><button class="btn ghost" data-act="msraw">שמירת קובץ לבדיקה</button></div></div>';
 }
 
 /* ---------- Shahaf ---------- */
