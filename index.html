@@ -1969,7 +1969,7 @@ function gcMerge(d){
  (d.ann||[]).concat(d.mat||[]).forEach(function(a){
   var id=(a.x!==undefined&&a.t!==undefined?'gcm_':'gca_')+a.id,ts=Date.parse(a.ct)||Date.now();
   if(S.gcs[id])return;S.gcs[id]=1;if(ts<lim)return;
-  inbAdd({id:id,src:'classroom',acct:acct,title:a.c+(a.t?' · '+a.t:''),text:a.x||'',t:ts});
+  inbAdd({id:id,src:'classroom',acct:a.acct||acct,title:a.c+(a.t?' · '+a.t:''),text:a.x||'',t:ts});
  });
  return n;
 }
