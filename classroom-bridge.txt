@@ -45,7 +45,7 @@ function test() {
 /** אם צריך לחבר טלפון מחדש: מריצים פעם אחת ואז מחברים שוב מהאפליקציה. */
 /** חשבון בית הספר: הרצה ראשונה מציגה את כתובת ההחזרה, הרצה שנייה (אחרי שהדבקת את שני הערכים למעלה) נותנת קישור. */
 function connectSchool() {
-  var url = ScriptApp.getService().getUrl().replace(//dev$/, '/exec');
+  var url = ScriptApp.getService().getUrl().replace('/dev', '/exec');
   if (!SCHOOL_CLIENT_ID || !SCHOOL_CLIENT_SECRET) {
     Logger.log('כתובת ההחזרה להדבקה ב-Google Cloud:\n' + url);
     return;
@@ -68,7 +68,7 @@ function schoolCallback_(code, state) {
   var r = UrlFetchApp.fetch('https://oauth2.googleapis.com/token', {
     method: 'post', muteHttpExceptions: true,
     payload: { code: code, client_id: SCHOOL_CLIENT_ID, client_secret: SCHOOL_CLIENT_SECRET,
-      redirect_uri: ScriptApp.getService().getUrl().replace(//dev$/, '/exec'), grant_type: 'authorization_code' }
+      redirect_uri: ScriptApp.getService().getUrl().replace('/dev', '/exec'), grant_type: 'authorization_code' }
   });
   var o = JSON.parse(r.getContentText() || '{}');
   if (!o.refresh_token) return HtmlService.createHtmlOutput('<h2 dir="rtl">החיבור נכשל: ' + (o.error_description || o.error || r.getResponseCode()) + '</h2>');
