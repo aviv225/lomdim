@@ -1,0 +1,99 @@
+/**
+ * מרכז הלימוד – גשר לדרייב (חשבון "אביב עם המספרים")
+ * מקבל מהאפליקציה קובץ (שם + תוכן) ושומר/מעדכן/מוחק אותו בתיקיית "Lomdim" בדרייב של החשבון הזה.
+ * אין צורך לשנות כאן כלום.
+ */
+
+var FOLDER_NAME = 'Lomdim';
+
+function doGet(e) {
+  var props = PropertiesService.getScriptProperties();
+  var key = props.getProperty('KEY');
+  var p = (e && e.parameter) || {};
+
+  // חיבור ראשון: האפליקציה מקבלת מפתח פעם אחת בלבד. אחר כך אף אחד אחר לא יכול לקבל מפתח.
+  if (p.pair) {
+    if (key) return out_({ error: 'already_paired' });
+    key = Utilities.getUuid() + Utilities.getUuid();
+    props.setProperty('KEY', key);
+    return out_({ key: key, acct: acct_() });
+  }
+  if (!key || p.k !== key) return out_({ error: 'auth' });
+
+  try {
+    if (p.op === 'delete') return out_(del_(p.id));
+    return out_({ error: 'bad_op' });
+  } catch (err) {
+    return out_({ error: 'drive', msg: String(err && err.message || err).slice(0, 300) });
+  }
+}
+
+/** העלאת/עדכון קובץ: {k, id, name, mime, data (base64)} */
+function doPost(e) {
+  var props = PropertiesService.getScriptProperties();
+  var key = props.getProperty('KEY');
+  var o;
+  try { o = JSON.parse(e.postData.contents); } catch (err) { return out_({ error: 'bad_json' }); }
+  if (!key || o.k !== key) return out_({ error: 'auth' });
+  try {
+    return out_(upload_(o));
+  } catch (err) {
+    return out_({ error: 'drive', msg: String(err && err.message || err).slice(0, 300) });
+  }
+}
+
+function folder_() {
+  var it = DriveApp.getFoldersByName(FOLDER_NAME);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER_NAME);
+}
+
+function upload_(o) {
+  var props = PropertiesService.getScriptProperties();
+  var map = JSON.parse(props.getProperty('FILEMAP') || '{}');
+  var bytes = Utilities.base64Decode(o.data);
+  var blob = Utilities.newBlob(bytes, o.mime || 'application/octet-stream', o.name || 'file');
+  var f = folder_();
+  var file = null;
+  if (map[o.id]) {
+    try { file = DriveApp.getFileById(map[o.id]); } catch (err) { file = null; }
+  }
+  if (file) {
+    file.setContent(blob.getDataAsString());
+    file.setName(o.name || file.getName());
+  } else {
+    file = f.createFile(blob);
+  }
+  map[o.id] = file.getId();
+  props.setProperty('FILEMAP', JSON.stringify(map));
+  return { ok: 1, id: file.getId(), url: file.getUrl() };
+}
+
+function del_(id) {
+  var props = PropertiesService.getScriptProperties();
+  var map = JSON.parse(props.getProperty('FILEMAP') || '{}');
+  if (map[id]) {
+    try { DriveApp.getFileById(map[id]).setTrashed(true); } catch (err) { }
+    delete map[id];
+    props.setProperty('FILEMAP', JSON.stringify(map));
+  }
+  return { ok: 1 };
+}
+
+/** להרצה ידנית מהעורך: מוודא שיש הרשאה לדרייב ומראה את שם התיקייה. */
+function test() {
+  Logger.log('תיקייה: ' + folder_().getName());
+}
+
+/** אם צריך לחבר טלפון מחדש: מריצים פעם אחת ואז מחברים שוב מהאפליקציה. */
+function resetPairing() {
+  PropertiesService.getScriptProperties().deleteProperty('KEY');
+  Logger.log('אפשר לחבר מחדש מהאפליקציה');
+}
+
+function acct_() {
+  return Session.getEffectiveUser().getEmail() || '';
+}
+
+function out_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
