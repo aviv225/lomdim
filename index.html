@@ -1075,7 +1075,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='35';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='36';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -1984,14 +1984,19 @@ function viewCal(){
  var ev=allEvents().filter(function(e){return e.d===ds;}).map(function(e){return '<button class="tchip'+(e.type==='exam'?' ex':'')+'" data-act="exd" data-id="'+esc(e.id)+'">'+(e.type==='exam'?'מבחן: ':'')+esc(exSubj(e))+' · '+e.s+'</button>';}).join('');
  var body=arr.length?arr.map(function(x){var m=mins(x.s,x.e),live=!hol&&isT&&x.s<=now&&now<x.e,cls=live?' live':'';
   var tm='<div class="tt"><span>התחלה:</span><b>'+x.s+'</b><span>סיום:</span><b>'+x.e+'</b></div>';
-  if(x.kind==='break')return '<div class="tb brk'+cls+'" style="flex:'+m+' 1 0"><span>הפסקה של '+m+' דקות</span></div>';
-  if(x.kind==='free')return '<div class="tb free'+cls+'" style="flex:'+m+' 1 0">'+tm+'<div class="tx"><b>'+(m>45?'שעות חופשיות':'שעה חופשית')+'</b></div></div>';
+  if(x.kind==='break')return m<=5?'':'<div class="tb brk'+cls+'" data-u=".32"><span>הפסקה של '+m+' דקות</span></div>';
+  if(x.kind==='free')return '<div class="tb free'+cls+'" data-u="'+(m>50?1.85*Math.round(m/45)/2:1)+'">'+tm+'<div class="tx"><b>'+(m>45?'שעות חופשיות':'שעה חופשית')+'</b></div></div>';
   var dbl=x.parts&&x.parts.length>1;
-  return '<div class="tb'+cls+(dbl?' dbl':'')+(x.st==='canceled'?' cx':'')+(x.st==='extra'?' xt':'')+'" style="flex:'+m+' 1 0;--c:'+bgOf(x.col)+';--fg:'+fgOf(x.col)+'">'+tm+'<div class="tx"><div class="r1"><b>'+esc(x.name)+'</b>'+(x.room?'<span class="rm'+(x.nr?' nr':'')+'">'+(x.nr?'חדר חדש: ':'')+esc(x.room)+'</span>':'')+'</div>'+
+  return '<div class="tb'+cls+(dbl?' dbl':'')+(x.st==='canceled'?' cx':'')+(x.st==='extra'?' xt':'')+'" data-u="'+(dbl?1.85*x.parts.length/2:1)+'" style=--c:'+bgOf(x.col)+';--fg:'+fgOf(x.col)+'">'+tm+'<div class="tx"><div class="r1"><b>'+esc(x.name)+'</b>'+(x.room?'<span class="rm'+(x.nr?' nr':'')+'">'+(x.nr?'חדר חדש: ':'')+esc(x.room)+'</span>':'')+'</div>'+
    (x.tch?'<div class="r2">'+esc(x.tch)+'</div>':'')+'</div>'+(x.st?'<span class="stb">'+STL[x.st]+(x.sub&&x.st==='substitute'?': '+esc(x.sub):'')+'</span>':'')+'</div>';}).join(''):'<p class="muted" style="margin:auto">אין לימודים ביום '+DAYN[WKD]+'.</p>';
  return topbar('מערכת שעות')+wn+'<div class="modes ttd wkt">'+tabs+'</div>'+(hol0&&!hol?'<div class="holbar"><span>'+(/חנוכה/.test(hol0.n)?'🕎 ':'🌴 ')+esc(hol0.n)+': זו המערכת הרגילה, אין לימודים בפועל</span><button class="link" data-act="holhide" data-d="'+ds+'">הסתרה</button></div>':'')+(ev?'<div class="tchips">'+ev+'</div>':'')+'<div class="ttw'+(hol?' hol':'')+'" id="ttw">'+body+(hol?holHTML(hol,ds):'')+'</div>';
 }
-function fitTT(){var w=document.getElementById('ttw');if(!w)return;var nv=document.querySelector('.nav'),nh=nv?nv.getBoundingClientRect().height+22:90;w.style.height=Math.max(420,window.innerHeight-w.getBoundingClientRect().top-window.scrollY-nh)+'px';}
+function fitTT(){var w=document.getElementById('ttw');if(!w)return;var nv=document.querySelector('.nav'),nh=nv?nv.getBoundingClientRect().height+22:90;
+ var H=window.innerHeight-w.getBoundingClientRect().top-window.scrollY-nh,its=[].slice.call(w.children).filter(function(e){return e.dataset&&e.dataset.u;}),gap=3*(w.children.length-1);
+ var U=its.reduce(function(a,e){return a+(+e.dataset.u);},0);if(!U){w.style.height=Math.max(300,H)+'px';return;}
+ var unit=Math.max(46,Math.min(80,(H-gap)/U));
+ its.forEach(function(e){e.style.flex='none';e.style.height=Math.max(e.classList.contains('brk')?15:0,Math.round(unit*e.dataset.u))+'px';e.style.minHeight='0';});
+ w.style.height='auto';}
 window.addEventListener('resize',fitTT);
 /* ---------- exams & grades ---------- */
 var GCI=0,GTN={x:'מבחנים',q:'בחנים',t:'מטלות'};
