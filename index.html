@@ -1334,19 +1334,19 @@ var TABI={
 };
 function nav(){
  var on=VIEW==='course'||VIEW==='newc'?'courses':VIEW==='grades'?'profile':VIEW==='tt'?'cal':VIEW==='src'?'profile':VIEW==='room'?'home':VIEW;
- var T=[['home','בית'],['hw','משימות'],['courses','קורסים'],['focus','פוקוס'],['cal','יומן'],['profile','פרופיל']];
+ var T=[['home','בית'],['hw','משימות'],['courses','קורסים'],['cal','יומן'],['profile','פרופיל']];
  return '<nav class="nav" aria-label="ניווט ראשי"><div class="in">'+T.map(function(t){return '<button class="'+(on===t[0]?'on':'')+'" data-act="tab" data-t="'+t[0]+'"'+(on===t[0]?' aria-current="page"':'')+'>'+TABI[t[0]]+'<span>'+t[1]+'</span></button>';}).join('')+'</div></nav>';
 }
 function topbar(title){
  var dxp=S.days[today()]||0;
- return '<div class="top"><div class="brand">'+esc(title)+'</div><div class="chips"><div class="chip" title="רצף ימים">'+FLAME+'<span>'+curStreak()+'</span></div><div class="chip" title="נקודות היום">'+BOLT+'<span>'+dxp+'</span></div><button class="snd" data-act="snd" aria-label="'+(S.sound?'השתקת צלילים':'הפעלת צלילים')+'">'+spk(S.sound)+'</button></div></div>';
+ return '<div class="top"><div class="brand">'+esc(title)+'</div><div class="chips"><button class="snd" data-act="snd" aria-label="'+(S.sound?'השתקת צלילים':'הפעלת צלילים')+'">'+spk(S.sound)+'</button></div></div>';
 }
 function render(){
  L=null;T=null;
  if(!CAL.sel)CAL.sel=today();
  var h;
  if(VIEW==='course')return courseHome();
- if(VIEW==='focus')h=viewFocus();else if(VIEW==='room')h=viewRoom();else if(VIEW==='courses')h=viewCourses();else if(VIEW==='cal')h=viewCal();else if(VIEW==='grades')h=viewGrades();else if(VIEW==='profile')h=viewProfile();else if(VIEW==='newc')h=viewNew();else if(VIEW==='hw')h=viewHW();else if(VIEW==='tt')h=viewTT();else if(VIEW==='src')h=viewSrc();else h=viewDash();
+ if(VIEW==='courses')h=viewCourses();else if(VIEW==='cal')h=viewCal();else if(VIEW==='grades')h=viewGrades();else if(VIEW==='profile')h=viewProfile();else if(VIEW==='newc')h=viewNew();else if(VIEW==='hw')h=viewHW();else if(VIEW==='tt')h=viewTT();else if(VIEW==='src')h=viewSrc();else h=viewDash();
  app.innerHTML='<div class="wrap hasnav">'+h+'</div>'+nav();
 }
 
@@ -1475,11 +1475,8 @@ function viewDash(){
  var tl=Object.keys(COURSES).map(function(id){var c=COURSES[id];return '<button class="tile2" style="--c:'+c.color+'" data-act="course" data-c="'+id+'"><span class="ci">'+ico(c.icon)+'</span><b>'+esc(c.name)+'</b><span class="s">'+cmast(id)+'% מוכנות</span></button>';}).join('');
  return topbar(greet())+
   (SHELLUPD?'<button class="upd" data-act="shellupd">יש עדכון לאפליקציה עצמה. לחצו להורדה</button>':'')+'<div class="say hero"><img class="mascot" src="'+mas('talk')+'" alt="הדמות של האפליקציה"><div class="bubble">'+esc(msg)+'</div></div>'+ex+hwBlock()+
-  '<div class="goal"><div><b>יעד יומי</b><span>'+(dxp>=GOAL?'הושג! כל הכבוד':Math.min(dxp,GOAL)+' / '+GOAL+' נקודות')+'</span></div><div class="gbar"><i style="width:'+Math.min(100,dxp)+'%"></i><span class="chest">'+(dxp>=GOAL?'🎉':'🎁')+'</span></div></div>'+
   '<div class="sec"><span>היום במערכת</span><button class="link" data-act="tab" data-t="cal">ליומן המלא</button></div>'+tt+
-  '<div class="sec"><span>הקורסים שלי</span><button class="link" data-act="tab" data-t="courses">הכול</button></div><div class="tiles">'+tl+'</div>'+
-  '<div class="sec"><span>החדר שלך</span><button class="link" data-act="tab" data-t="room">לחנות</button></div><div class="rmini" data-act="tab" data-t="room" role="button" tabindex="0" aria-label="לחדר ולחנות">'+roomHTML()+'</div>'+
-  '<p class="muted small" style="text-align:center;margin-top:8px">יש לך ⚡ '+bal()+' נקודות לקנייה</p>';
+  '<div class="sec"><span>הקורסים שלי</span><button class="link" data-act="tab" data-t="courses">הכול</button></div><div class="tiles">'+tl+'</div>';
 }
 function viewCourses(){
  var ne=nextExam();
@@ -1534,10 +1531,8 @@ function weekBars(){
 function viewProfile(){
  var st=0;for(var k in S.stars)st+=S.stars[k];
  var anyMax=Object.keys(S.stars).some(function(k){return S.stars[k]>=3;}),ready=Object.keys(COURSES).some(function(id){return cmast(id)>=80;});
- var B=[['🎯','שיעור ראשון',S.lessons>=1],['🔟','10 שיעורים',S.lessons>=10],['🔥','רצף 3 ימים',curStreak()>=3],['⚡','200 נקודות',S.xp>=200],['⭐','3 כוכבים',anyMax],['🏆','מוכן למבחן',ready],['📊','ציון ראשון',S.grades.length>0],['🗓️','אירוע ביומן',S.events.length>0],['🧪','מקצוע משלי',S.custom.length>0]];
+ var B=[['🎯','שיעור ראשון',S.lessons>=1],['🔟','10 שיעורים',S.lessons>=10],['⭐','3 כוכבים',anyMax],['🏆','מוכן למבחן',ready],['📊','ציון ראשון',S.grades.length>0],['🗓️','אירוע ביומן',S.events.length>0],['🧪','מקצוע משלי',S.custom.length>0]];
  return topbar('פרופיל והתקדמות')+'<div class="say hero"><img class="mascot" src="'+mas('happy')+'" alt=""><div class="bubble">'+(S.lessons?'סיימת '+S.lessons+' שיעורים. כל הכבוד!':'עוד לא התחלנו. שיעור אחד קצר וזה מתחיל.')+'</div></div>'+
-  '<div class="gsum"><div><b>'+S.xp+'</b><span>נקודות</span></div><div><b>'+curStreak()+'</b><span>רצף ימים</span></div><div><b>'+st+'</b><span>כוכבים</span></div></div>'+
-  '<div class="sec"><span>מפת פעילות</span><span class="muted small">16 שבועות</span></div>'+heatmap()+'<div class="sec"><span>נקודות השבוע</span></div>'+weekBars()+
   '<div class="sec"><span>ארון גביעים</span><span class="muted small">'+B.filter(function(b){return b[2];}).length+' / '+B.length+'</span></div><div class="bdg">'+B.map(function(b){return '<div class="'+(b[2]?'':'lock')+'"><b>'+b[0]+'</b>'+b[1]+'</div>';}).join('')+'</div>'+
   '<div class="sec"><span>ציונים</span></div><button class="btn ghost" data-act="tab" data-t="grades">הציונים שלי</button>'+
   '<div class="sec"><span>הגדרות</span></div><button class="btn ghost" data-act="snd">'+(S.sound?'השתקת צלילים':'הפעלת צלילים')+'</button>'+
@@ -1598,7 +1593,7 @@ function courseHome(){
  var cu=UNITS[cur]?cur:EXAM_UNITS[EXAM_UNITS.length-1],ci=EXAM_UNITS.indexOf(cu)+1;
  var ubar='<div class="ubar"><div><small>'+esc(C.name)+' · שלב '+ci+' מתוך '+EXAM_UNITS.length+'</small><b>'+esc(UNITS[cu].title)+'</b><div class="ubr"><i style="width:'+all+'%"></i></div><span class="ur">מוכנות למבחן '+all+'%</span></div><button data-act="go" data-k="'+cu+'" aria-label="הסבר על השלב">'+GUIDEI+'</button></div>';
  app.innerHTML='<div class="wrap hasnav">'+
-  '<div class="top"><div style="display:flex;gap:10px;align-items:center"><button class="back" data-act="tab" data-t="courses" aria-label="חזרה לקורסים">'+BACKI+'</button><div class="brand">'+esc(C.name)+'</div></div><div class="chips"><div class="chip" title="רצף ימים">'+FLAME+'<span>'+curStreak()+'</span></div><div class="chip" title="נקודות היום">'+BOLT+'<span>'+dxp+'</span></div></div></div>'+
+  '<div class="top"><div style="display:flex;gap:10px;align-items:center"><button class="back" data-act="tab" data-t="courses" aria-label="חזרה לקורסים">'+BACKI+'</button><div class="brand">'+esc(C.name)+'</div></div></div>'+
   ubar+'<div class="field">'+scenery(H)+'<div class="trail" style="height:'+H+'px"><svg class="tp" viewBox="0 0 360 '+H+'" preserveAspectRatio="none" aria-hidden="true">'+track+segs+'</svg>'+nodes+'</div></div>'+
   '<details class="why"><summary>למה זה עובד</summary><ul>'+
   '<li><b>שליפה מהזיכרון:</b> כל שאלה מחייבת אותך להיזכר, וזו אחת משיטות הלמידה היעילות ביותר במחקר.</li>'+
@@ -1813,10 +1808,9 @@ function dsStats(){
  app.innerHTML='<div class="wrap"><div class="end">'+(reduced()?'<img class="mascot hop" src="'+MASCOT+'" alt="">':'<div class="vfin"><video muted playsinline autoplay src="'+VID_F+'"></video></div>')+
   '<h1 class="lc">'+(d.stars===3?'מושלם! השיעור הושלם':'השיעור הושלם!')+'</h1>'+
   '<div class="big-stars">'+[1,2,3].map(function(n){return '<span class="bs" data-n="'+n+'">'+star(false,46)+'</span>';}).join('')+'</div>'+
-  '<div class="xrows"><div class="xr"><span>נקודות שיעור</span><b>⚡ '+d.lx+'</b></div>'+(d.cb?'<div class="xr"><span>בונוס רצף</span><b>⚡ '+d.cb+'</b></div>':'')+(d.bonus?'<div class="xr"><span>בונוס בלי טעויות</span><b>⚡ '+d.bonus+'</b></div>':'')+'</div>'+
-  '<div class="sc3"><div class="scx y"><span>סה״כ נקודות</span><b id="xpc" dir="ltr">+0</b></div><div class="scx g"><span>'+(d.acc>=90?'מדהים':d.acc>=70?'טוב':'דיוק')+'</span><b>'+d.acc+'%</b></div><div class="scx b"><span>'+(d.secs<300?'מהיר':'זמן')+'</span><b>'+mmss(d.secs)+'</b></div></div>'+
-  '<p class="muted">'+(d.acc<100?'השאלות שטעית בהן יחזרו בחזרה החכמה, וזה בדיוק מה שמחזק את הזיכרון.':'בלי טעויות! קיבלת בונוס של 20 נקודות.')+'</p>'+
-  '<button class="btn" data-act="ds2">קבלת נקודות</button>'+
+  '<div class="sc3"><div class="scx g"><span>'+(d.acc>=90?'מדהים':d.acc>=70?'טוב':'דיוק')+'</span><b>'+d.acc+'%</b></div><div class="scx b"><span>'+(d.secs<300?'מהיר':'זמן')+'</span><b>'+mmss(d.secs)+'</b></div></div>'+
+  '<p class="muted">'+(d.acc<100?'השאלות שטעית בהן יחזרו בחזרה החכמה, וזה בדיוק מה שמחזק את הזיכרון.':'בלי טעויות!')+'</p>'+
+  '<button class="btn" data-act="home">המשך</button>'+
   '<button class="btn ghost" data-act="again" data-k="'+d.kind+'">עוד סבב</button></div></div>';
  for(var n=1;n<=d.stars;n++)(function(n){setTimeout(function(){var el=document.querySelector('.bs[data-n="'+n+'"]');if(el){el.innerHTML=star(true,46);el.classList.add('in');sfx('star',n);}},1500+n*420);})(n);
  var total=d.total,cnt=0,step=Math.max(1,Math.ceil(total/24)),iv=setInterval(function(){cnt=Math.min(total,cnt+step);var e=document.getElementById('xpc');if(!e){clearInterval(iv);return;}e.textContent='+'+cnt;if(cnt>=total)clearInterval(iv);},45);
@@ -2015,6 +2009,17 @@ function msMerge(d){
   inbAdd({id:id,src:'mashov',title:(m.subject||mm.subject||'הודעה')+(mm.senderName?' · '+mm.senderName:''),text:m.body||'',t:ts});
  });
  S.ms.behave=(d.behave||[]).slice().sort(function(a,b){return String(b.lessonDate)<String(a.lessonDate)?-1:1;}).slice(0,30).map(function(b){return {d:String(b.lessonDate||'').slice(0,10),a:b.achvaName||'',s:b.subject||'',j:b.justification||''};});
+ if(d.tt&&d.tt.length&&d.bells&&d.bells.length){
+  var bl={},slot={},byName={},PAL=['#2563eb','#c9732a','#2fae4a','#ef8fa6','#8b5cf6','#0891b2','#d97706','#dc2626','#16a34a','#db2777'],pi=0,cm={},nt={};
+  d.bells.forEach(function(b){bl[b.lessonNumber]=b;});
+  for(var k in (S.tt||{}))(S.tt[k]||[]).forEach(function(x){slot[k+'|'+x.s]=x;byName[x.name]=x;});
+  d.tt.forEach(function(r){var t=r.timeTable||{},g=r.groupDetails||{},b=bl[t.lesson];if(!b||!t.day)return;
+   var dow=String(t.day-1),s=String(b.startTime).slice(0,5),nm=String(g.subjectName||g.groupName||'').replace(/''/g,'"'),o=byName[nm]||slot[dow+'|'+s]||{};
+   if(!cm[nm])cm[nm]=o.col||PAL[pi++%PAL.length];
+   (nt[dow]=nt[dow]||[]).push({s:s,e:String(b.endTime).slice(0,5),name:nm,room:t.roomNum||'',col:cm[nm],course:o.course||'',tch:((g.groupTeachers||[])[0]||{}).teacherName||''});});
+  for(var k2 in nt)nt[k2].sort(function(a,b){return a.s<b.s?-1:1;});
+  S.tt=nt;S.ms.ttAt=Date.now();
+ }
  S.ms.n={hw:(d.hw||[]).length,g:(d.grades||[]).length,m:(d.mail||[]).length};
  return n;
 }
@@ -2142,7 +2147,7 @@ function viewSrc(){
   '<div class="card"><b>1. קריאת התראות</b><p class="muted small">האפליקציה קוראת התראות מקלאסרום (שני החשבונות), משוב, מודל וקבוצות הוואטסאפ שתבחר, ומכניסה אותן ל"חדש מהמקורות". צ׳אטים פרטיים בוואטסאפ לא נאספים אף פעם, ושום דבר לא יוצא מהטלפון.</p>'+
   (NB?(acc?'<p class="okline">✓ מופעל</p>':'<button class="btn" data-act="ph" data-k="listener">הפעלה: ״גישה להתראות״ ← מרכז הלימוד</button>'):'<p class="muted small">זמין רק באפליקציה בטלפון.</p>')+'</div>'+
   '<div class="card"><b>2. קבוצות וואטסאפ לאיסוף</b>'+wa+'</div>'+
-  '<div class="card"><b>3. יומן המודל</b><p class="muted small">במודל: יומן ← ״ייצוא יומן״ ← אירועים: הכול, תקופה: ימים אחרונים ובאים ← ״קבלת כתובת URL של היומן״. מעתיקים את הכתובת ומדביקים כאן. המטלות ייכנסו לבד עם תאריכי ההגשה.</p>'+
+  '<div class="card"><b>3. יומן המודל</b>'+(S.ics.url?'<p class="muted small">זה החיבור של מודל מלמעלה. הכתובת התמלאה לבד כשחיברת את מודל, כאן רק רואים מתי סונכרן. אין צורך לעשות כאן כלום.</p>':'')+'<p class="muted small"'+(S.ics.url?' style="display:none"':'')+'>במודל: יומן ← ״ייצוא יומן״ ← אירועים: הכול, תקופה: ימים אחרונים ובאים ← ״קבלת כתובת URL של היומן״. מעתיקים את הכתובת ומדביקים כאן. המטלות ייכנסו לבד עם תאריכי ההגשה.</p>'+
   '<input id="ics-u" dir="ltr" placeholder="https://moodle.mashov.info/alehlod/calendar/export_execute.php?..." value="'+esc(S.ics.url)+'"><div class="r2b" style="margin-top:8px"><button class="btn" data-act="icssave">שמירה וסנכרון</button><button class="btn ghost" data-act="icsnow">סנכרון עכשיו</button></div>'+
   (S.ics.err?'<p class="bad small">לא הצלחתי להוריד את היומן. בדוק שהכתובת הועתקה במלואה.</p>':S.ics.last?'<p class="muted small">סונכרן '+ago(S.ics.last)+(S.ics.found!=null?' · '+S.ics.found+' אירועים ביומן · '+(S.ics.rawN||0)+' רלוונטיים':'')+'</p>':'')+
   (S.ics.last?'<div class="r2b" style="margin-top:4px"><button class="btn ghost" data-act="icsraw">שמירת קובץ לבדיקה</button></div>':'')+'</div>'+
@@ -2167,7 +2172,7 @@ function takeNative(){
   else if(ev.k==='inbox'){inbAdd(ev.it);}
   else if(ev.k==='sh'){S.sh.rows=(ev.rows||[]).slice(0,400);S.sh.cls=ev.cls||S.sh.cls;S.sh.at=Date.now();shRefresh();}
   else if(ev.k==='ms'){var mn=msMerge(ev.data);if(mn)toast('נוספו '+mn+' שיעורי בית ממשוב');}
-  else if(ev.k==='mslogin'){toast('משוב מחובר!');VIEW='src';}
+  else if(ev.k==='mslogin'){toast(ev.r?(MSERR[ev.r]||'שגיאה: '+ev.r):'משוב מחובר!');if(!ev.r)VIEW='src';}
   else if(ev.k==='mdl'){if(ev.url){S.ics.url=ev.url;S.ics.last=0;S.ics.err=0;toast('מודל מחובר!');setTimeout(function(){icsSync(true);},300);}}
   else if(ev.k==='shlogin'){toast(ev.r?(SHERR[ev.r]||'שגיאה: '+ev.r):'שחף מחובר!');if(!ev.r)VIEW='src';}
   else if(ev.k==='gc'){var g=gcMerge(ev.data);if(g)toast('נוספו '+g+' משימות מקלאסרום');}
