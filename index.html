@@ -463,6 +463,13 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 .it.exam{background:var(--bad-soft)}
 .it.live{box-shadow:0 0 0 3px var(--teal)}
 .it.past{opacity:.55}
+.it .tm{grid-template-columns:auto auto;column-gap:5px;align-items:baseline;min-width:96px}
+.it .tm span{font-size:11px}
+.it.free{background:transparent;border-style:dashed;border-inline-start-style:solid}
+.it.free .in b{color:var(--muted);font-weight:600}
+.it.brk{display:flex;justify-content:space-between;padding:3px 12px;min-height:0;border:1px dashed var(--line);border-radius:10px;background:transparent;font-size:12px;color:var(--muted);margin:-2px 18px 6px}
+.it.brk b{font-size:12.5px;color:var(--ink)}
+.it input[type=color]{flex:none;width:34px;height:34px;border:0;padding:0;background:none;border-radius:8px}
 .mini{background:var(--teal);color:var(--on-teal);border:0;border-radius:10px;padding:5px 10px;font:800 12px var(--f-body)}
 .mini.ghost{background:var(--surface2);color:var(--muted)}
 .wk{display:grid;grid-template-columns:auto repeat(7,1fr) auto;gap:4px;align-items:center;margin:8px 0 12px}
@@ -1300,14 +1307,30 @@ function hhmm(){var d=new Date();return String(d.getHours()).padStart(2,'0')+':'
 function fmtD(s){var d=pd(s);return 'יום '+DAYN[d.getDay()]+', '+d.getDate()+'.'+(d.getMonth()+1);}
 function dayLabel(s){return s===today()?'היום':s===addD(today(),1)?'מחר':fmtD(s);}
 function allEvents(){return S.events;}
-function lessonsOf(dow){return ((S.tt&&S.tt[dow])||[]).map(function(x){return {s:x.s,e:x.e,name:x.name,room:x.room||'',col:x.col||'#2563eb',course:x.course||'',kind:'lesson'};});}
+var BELLS=[['08:15','09:00'],['09:00','09:45'],['10:00','10:45'],['10:45','11:30'],['11:45','12:30'],['12:30','13:15'],['13:20','14:05'],['14:15','15:00'],['15:00','15:45']];
+function subjCol(n,d){return (S.colors&&S.colors[n])||d||'#2563eb';}
+function lessonsOf(dow){return ((S.tt&&S.tt[dow])||[]).map(function(x,i){return {s:x.s,e:x.e,name:x.name,room:x.room||'',tch:x.tch||'',col:subjCol(x.name,x.col),course:x.course||'',kind:'lesson',ti:i};});}
+function mins(a,b){var p=a.split(':'),q=b.split(':');return (+q[0]*60+ +q[1])-(+p[0]*60+ +p[1]);}
+/* full school day like Mashov: lessons + free periods + breaks (free periods only up to the last lesson) */
+function ttDay(dow){
+ var L=lessonsOf(dow);if(!L.length)return [];
+ var last=L.reduce(function(m,x){return x.e>m?x.e:m;},''),out=[],used={};
+ BELLS.forEach(function(b){if(b[1]>last)return;var hit=L.filter(function(x){return x.s<b[1]&&x.e>b[0];});
+  if(hit.length)hit.forEach(function(x){if(!used[x.ti]){used[x.ti]=1;out.push(x);}});else out.push({s:b[0],e:b[1],name:'שעה חופשית',kind:'free',col:'#cbd5e1'});});
+ L.forEach(function(x){if(!used[x.ti])out.push(x);});
+ out.sort(function(a,b){return a.s<b.s?-1:a.s>b.s?1:0;});
+ var res=[];out.forEach(function(x,i){var p=out[i-1];if(p&&p.e<x.s)res.push({s:p.e,e:x.s,name:'הפסקה',kind:'break',col:'#94a3b8'});res.push(x);});
+ return res;
+}
 function dayItems(ds){
- var arr=lessonsOf(pd(ds).getDay()).concat(allEvents().filter(function(e){return e.d===ds;}).map(function(e){return {s:e.s,e:e.e||'',name:e.t,room:e.room||'',col:e.type==='exam'?'#d6393f':'#2563eb',course:e.course||'',kind:e.type||'ev',id:e.id,mine:true};}));
+ var arr=ttDay(pd(ds).getDay()).concat(allEvents().filter(function(e){return e.d===ds;}).map(function(e){return {s:e.s,e:e.e||'',name:e.t,room:e.room||'',col:e.type==='exam'?'#d6393f':'#2563eb',course:e.course||'',kind:e.type||'ev',id:e.id,mine:true};}));
  return arr.sort(function(a,b){return a.s<b.s?-1:a.s>b.s?1:0;});
 }
 function itemHTML(it,ds){
  var now=hhmm(),isT=ds===today(),live=isT&&it.s<=now&&it.e&&now<it.e,past=ds<today()||(isT&&it.e&&now>=it.e);
- return '<div class="it'+(it.kind==='exam'?' exam':'')+(live?' live':'')+(past?' past':'')+'" style="--c:'+it.col+'"><div class="tm"><b>'+it.s+'</b><span>'+(it.e||'')+'</span></div><div class="in"><b>'+esc(it.name)+'</b><span>'+(it.room?'חדר '+esc(it.room):'')+(it.kind==='exam'?(it.room?' · ':'')+'מבחן':'')+(live?' · עכשיו':'')+'</span></div>'+
+ if(it.kind==='break')return '<div class="it brk'+(live?' live':'')+(past?' past':'')+'"><b>הפסקה</b><span>מתחיל '+it.s+' · נגמר '+it.e+' · '+mins(it.s,it.e)+' דק\'</span></div>';
+ var sub=[];if(it.tch)sub.push(esc(it.tch));if(it.room)sub.push('חדר: '+esc(it.room));if(it.kind==='exam')sub.push('מבחן');if(live)sub.push('עכשיו');
+ return '<div class="it'+(it.kind==='exam'?' exam':'')+(it.kind==='free'?' free':'')+(live?' live':'')+(past?' past':'')+'" style="--c:'+it.col+'"><div class="tm"><span>מתחיל</span><b>'+it.s+'</b><span>נגמר</span><b>'+(it.e||'')+'</b></div><div class="in"><b>'+esc(it.name)+'</b><span>'+sub.join(' | ')+'</span></div>'+
   (it.course&&COURSES[it.course]?'<button class="mini" data-act="course" data-c="'+it.course+'">לתרגול</button>':'')+
   (it.mine?'<button class="mini ghost" data-act="evdel" data-id="'+it.id+'">מחק</button>':'')+'</div>';
 }
@@ -1870,15 +1893,19 @@ function viewHW(){
 }
 
 /* ---------- timetable editor (data stays on the phone) ---------- */
+window.ttColor=function(n,v){S.colors=S.colors||{};S.colors[n]=v;save();var y=window.scrollY;render();window.scrollTo(0,y);};
 var TTD=Math.min(5,new Date().getDay()===6?0:new Date().getDay());
 var TTCOL=['#c9732a','#2fae4a','#ef8fa6','#c869cf','#7ab8e0','#7fd68a','#a42a2a','#d6283f','#8c8c8c','#7a2fd6','#d8c800','#f2803f','#e020d8','#d9708f'];
 function viewTT(){
  var tabs='';for(var i=0;i<6;i++)tabs+='<button class="'+(TTD===i?'on':'')+'" data-act="ttday" data-d="'+i+'">'+DAYN[i]+'</button>';
- var arr=(S.tt&&S.tt[TTD])||[];
+ var arr=ttDay(TTD),ds=dstr(new Date(Date.now()+((TTD-new Date().getDay()+7)%7)*864e5));
+ var subs={};for(var d0 in (S.tt||{}))(S.tt[d0]||[]).forEach(function(x){if(!subs[x.name])subs[x.name]=subjCol(x.name,x.col);});
+ var cols=Object.keys(subs).map(function(n){return '<label class="it" style="--c:'+subs[n]+'"><input type="color" value="'+subs[n]+'" onchange="ttColor(this.dataset.n,this.value)" data-n="'+esc(n)+'"><div class="in"><b>'+esc(n)+'</b></div></label>';}).join('');
  var co='<option value="">ללא קורס</option>'+Object.keys(COURSES).map(function(id){return '<option value="'+id+'">'+esc(COURSES[id].name)+'</option>';}).join('');
  var dl='<datalist id="tt-dl">'+subjList().map(function(x){return '<option value="'+esc(x)+'">';}).join('')+'</datalist>';
  return topbar('מערכת השעות')+'<div class="modes ttd">'+tabs+'</div>'+
-  (arr.length?arr.map(function(x,k){return '<div class="it" style="--c:'+(x.col||'#2563eb')+'"><div class="tm"><b>'+x.s+'</b><span>'+x.e+'</span></div><div class="in"><b>'+esc(x.name)+'</b><span>'+(x.room?'חדר '+esc(x.room):'')+'</span></div><button class="mini ghost" data-act="ttdel" data-i="'+k+'">מחק</button></div>';}).join(''):'<p class="muted">אין שיעורים ביום '+DAYN[TTD]+'.</p>')+
+  (arr.length?arr.map(function(x){var h=itemHTML(x,ds);return x.kind==='lesson'?h.replace(/<\/div>$/,'<button class="mini ghost" data-act="ttdel" data-i="'+x.ti+'">מחק</button></div>'):h;}).join(''):'<p class="muted">אין שיעורים ביום '+DAYN[TTD]+'.</p>')+
+  (cols?'<div class="sec"><span>צבעי המקצועות (לחצו על הריבוע כדי לבחור צבע)</span></div>'+cols:'')+
   '<div class="sec"><span>הוספת שיעור ליום '+DAYN[TTD]+'</span></div>'+
   '<div class="fm open"><label>מקצוע<input id="tt-n" list="tt-dl" placeholder="למשל: מתמטיקה">'+dl+'</label>'+
   '<div class="r2"><label>התחלה<input type="time" id="tt-s" value="08:15"></label><label>סיום<input type="time" id="tt-e" value="09:00"></label></div>'+
@@ -2009,7 +2036,7 @@ function msMerge(d){
   inbAdd({id:id,src:'mashov',title:(m.subject||mm.subject||'הודעה')+(mm.senderName?' · '+mm.senderName:''),text:m.body||'',t:ts});
  });
  S.ms.behave=(d.behave||[]).slice().sort(function(a,b){return String(b.lessonDate)<String(a.lessonDate)?-1:1;}).slice(0,30).map(function(b){return {d:String(b.lessonDate||'').slice(0,10),a:b.achvaName||'',s:b.subject||'',j:b.justification||''};});
- if(d.tt&&d.tt.length&&d.bells&&d.bells.length){
+ if(!S.ttv&&d.tt&&d.tt.length&&d.bells&&d.bells.length){
   var bl={},slot={},byName={},PAL=['#2563eb','#c9732a','#2fae4a','#ef8fa6','#8b5cf6','#0891b2','#d97706','#dc2626','#16a34a','#db2777'],pi=0,cm={},nt={};
   d.bells.forEach(function(b){bl[b.lessonNumber]=b;});
   for(var k in (S.tt||{}))(S.tt[k]||[]).forEach(function(x){slot[k+'|'+x.s]=x;byName[x.name]=x;});
@@ -2366,6 +2393,7 @@ app.addEventListener('click',function(e){
 });
 S.custom.forEach(function(cd){COURSES[cd.id]=buildCustom(cd);});
 useCourse(COURSES[S.course]?S.course:'biotech');
+try{var ps2=NB&&NB.personalSeed&&NB.personalSeed();if(ps2){ps2=JSON.parse(ps2);if(ps2.ttv&&ps2.ttv>(S.ttv||0)&&ps2.tt){S.tt=ps2.tt;S.ttv=ps2.ttv;}}}catch(e){}
 if(!S.tt){S.tt={};try{var ps=NB&&NB.personalSeed&&NB.personalSeed();if(ps){ps=JSON.parse(ps);S.tt=ps.tt||{};(ps.events||[]).forEach(function(e){if(!S.events.some(function(x){return x.id===e.id;}))S.events.push(e);});}}catch(e){}}
 save();
 app.addEventListener('change',function(e){if(e.target&&e.target.dataset&&e.target.dataset.wa!==undefined&&NB){var s=[].map.call(document.querySelectorAll('[data-wa]:checked'),function(x){return x.dataset.wa;});NB.setWaGroups(JSON.stringify(s));toast('נשמר');return;}if(e.target&&e.target.id==='bkin'&&e.target.files&&e.target.files[0])loadBackup(e.target.files[0]);});
