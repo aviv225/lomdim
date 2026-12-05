@@ -1045,10 +1045,12 @@ body{background:radial-gradient(900px 520px at 110% -8%,#d3e2ff 0,rgba(211,226,2
 .tb .tt b{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:.2px}
 .tb .tx{flex:1;min-width:0;display:grid;gap:2px}
 .tb .tx>b{font-size:16px;font-weight:900}
-.tb:not(.brk){min-height:54px;padding-block:2px}
+.tb:not(.brk){min-height:50px;padding-block:1px}
+.tb.dbl{min-height:104px}
+.ttw{gap:3px}
 .tb.dbl .r1 b{font-size:19px}
-.tb.brk{justify-content:center;align-items:center;min-height:16px;padding:0 12px;border:2px dashed #94a3b8;color:#475569;font-size:11.5px;font-weight:800;border-radius:9px}
-.tb.free{border:2.5px dashed #94a3b8;color:#475569}
+.tb.brk{justify-content:center;align-items:center;min-height:15px;padding:0 12px;border:1.5px dashed #b8c4d4;color:#64748b;font-size:11.5px;font-weight:800;border-radius:9px}
+.tb.free{border:2px dashed #b8c4d4;color:#64748b}
 .tb.free .tx>b{font-size:15px}
 </style>
 
@@ -1073,7 +1075,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='34';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='35';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
