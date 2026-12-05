@@ -786,8 +786,8 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='23';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
-function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
+var NB=window.Android||null,APPV='24';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
 var PUSHT=0;function pushNative(){if(!NB)return;clearTimeout(PUSHT);PUSHT=setTimeout(function(){try{NB.saveState(JSON.stringify(S));NB.setWidgetData(JSON.stringify(widgetData()));}catch(e){}},250);}
@@ -2074,6 +2074,34 @@ function shToCal(){
  S.events=S.events.filter(function(e){return String(e.id).indexOf('sh_')!==0;});
  px.items.forEach(function(it){if(it.d<t||!shIsMine(it))return;
   S.events.push({id:'sh_'+it.x+'_'+it.d+'_'+shNorm(it.t+it.who).slice(0,40),t:(it.x==='exam'&&it.t.indexOf('מבחן')<0?'מבחן ב':'')+it.t,d:it.d,s:it.s,e:it.e,room:it.room,type:it.x,course:'',src:'sh'});});
+ calSyncExams();
+}
+
+/* ---------- Google Calendar bridge (push-only: Shahaf exams -> the user's own Google Calendar) ---------- */
+var CALERR={bad_url:'הכתובת צריכה להתחיל ב-https://script.google.com/macros/s/ ולהסתיים ב-/exec',already_paired:'הסקריפט כבר מחובר. בעורך הסקריפט הרץ resetPairing ונסה שוב',auth:'המפתח לא תקין. חבר מחדש',fail:'לא הצלחתי להתחבר'};
+function calInfo(){try{return JSON.parse(NB.calInfo());}catch(e){return {paired:false};}}
+var CALBUSY=0;
+window.lomdimCalPair=function(r){CALBUSY=0;if(r){toast(CALERR[r]||('שגיאה: '+r));}else{toast('יומן גוגל מחובר!');var u=$('#cal-u');if(u)u.value='';calSyncExams();}if(!L&&!T)render();};
+window.lomdimCalPush=function(){};
+function calCard(){
+ if(!NB||!NB.calInfo)return '';var i=calInfo();
+ if(i.paired)return '<div class="card"><b>יומן גוגל</b><p class="muted small">מחובר לחשבון '+esc(i.acct||'')+'. מבחנים משחף נכנסים אוטומטית ליומן הזה.</p><button class="mini ghost" data-act="calrm">ניתוק</button></div>';
+ return '<div class="card"><b>יומן גוגל</b><p class="muted small">מבחנים משחף יכנסו אוטומטית ליומן גוגל שלך. מדביקים כאן את כתובת הסקריפט שפרסמת (עם הגישה ל-CalendarApp).</p>'+
+  '<input id="cal-u" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec"><div class="r2b" style="margin-top:8px"><button class="btn" data-act="calpair">'+(CALBUSY?'מתחבר...':'חיבור')+'</button></div></div>';
+}
+function calSyncExams(){
+ if(!NB||!NB.calPush)return;var i=calInfo();if(!i.paired)return;
+ S.cal=S.cal||{};var pushed=S.cal.pushed=S.cal.pushed||{};
+ var live={};
+ (S.events||[]).filter(function(e){return e.src==='sh'&&e.type==='exam';}).forEach(function(e){
+  live[e.id]=1;var sig=e.t+'|'+e.d+'|'+e.s+'|'+e.e+'|'+e.room;
+  if(pushed[e.id]===sig)return;
+  var st=Date.parse(e.d+'T'+(e.s||'08:00')+':00')||0;if(!st)return;
+  var en=e.e?Date.parse(e.d+'T'+e.e+':00'):(st+3600000);
+  pushed[e.id]=sig;save();
+  NB.calPush(e.id,e.t,st,en,e.room?('חדר '+e.room):'','lomdimCalPush');
+ });
+ Object.keys(pushed).forEach(function(id){if(!live[id]){NB.calUnpush(id);delete pushed[id];save();}});
 }
 function shAutoGrp(r){
  if(S.sh.auto)return;S.sh.auto=1;
@@ -2110,7 +2138,7 @@ function viewSrc(){
  var acc=NB&&NB.notifAccess?NB.notifAccess():false,seen=[],sel=[];
  try{seen=JSON.parse(NB.waSeen());sel=JSON.parse(NB.waGroups());}catch(e){}
  var wa=seen.length?seen.map(function(g){return '<label class="chk"><input type="checkbox" data-wa="'+esc(g)+'"'+(sel.indexOf(g)>=0?' checked':'')+'> '+esc(g)+'</label>';}).join(''):'<p class="muted small">עוד לא הגיעו הודעות מקבוצות. אחרי שתגיע הודעה מקבוצה, היא תופיע כאן ותוכל לסמן אותה.</p>';
- return topbar('מקורות ותזכורות')+msCard()+shCard()+gcCard()+
+ return topbar('מקורות ותזכורות')+msCard()+shCard()+gcCard()+calCard()+
   '<div class="card"><b>1. קריאת התראות</b><p class="muted small">האפליקציה קוראת התראות מקלאסרום (שני החשבונות), משוב, מודל וקבוצות הוואטסאפ שתבחר, ומכניסה אותן ל"חדש מהמקורות". צ׳אטים פרטיים בוואטסאפ לא נאספים אף פעם, ושום דבר לא יוצא מהטלפון.</p>'+
   (NB?(acc?'<p class="okline">✓ מופעל</p>':'<button class="btn" data-act="ph" data-k="listener">הפעלה: ״גישה להתראות״ ← מרכז הלימוד</button>'):'<p class="muted small">זמין רק באפליקציה בטלפון.</p>')+'</div>'+
   '<div class="card"><b>2. קבוצות וואטסאפ לאיסוף</b>'+wa+'</div>'+
@@ -2196,6 +2224,8 @@ var ACT={
  gcpair:function(){var u=($('#gc-u').value||'').trim();if(!u){toast('הדבק את כתובת הסקריפט');return;}if(GCBUSY)return;GCBUSY=1;NB.gcPair(u,'lomdimGcPair');render();},
  gcsync:function(){if(GCBUSY)return;GCBUSY=1;NB.gcSync('lomdimGcSync');toast('מסנכרן את קלאסרום...');},
  gcrm:function(i,el){if(!confirm('לנתק את החשבון הזה?'))return;NB.gcRemove(+el.dataset.i);render();},
+ calpair:function(){var u=($('#cal-u').value||'').trim();if(!u){toast('הדבק את כתובת הסקריפט');return;}if(CALBUSY)return;CALBUSY=1;NB.calPair(u,'lomdimCalPair');render();},
+ calrm:function(){if(!confirm('לנתק את יומן גוגל?'))return;NB.calRemove();S.cal={};save();render();},
  hwurl:function(i,el){var h=hwById(el.dataset.id);if(h&&h.url&&NB)NB.openUrl(h.url);},
  rsave:function(){S.rset={on:$('#r-on').checked,eve:$('#r-eve').value||'19:30',morn:$('#r-morn').value||'07:00'};save();toast('התזכורות נשמרו');},
  hwt:function(i,el){var h=hwById(el.dataset.id);if(!h)return;var x=hwSet(h,!h.done);if(h.done){sfx(x?'ok':'tap',1);if(x)toast('כל הכבוד! +5 נקודות');}else sfx('tap');save();var y=window.scrollY;render();window.scrollTo(0,y);},

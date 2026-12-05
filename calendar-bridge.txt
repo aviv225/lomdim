@@ -1,0 +1,82 @@
+/**
+ * מרכז הלימוד – גשר ליומן גוגל (חשבון היומן, "אביב בלי המספרים")
+ * מקבל מהאפליקציה מבחנים ומכניס/מעדכן/מוחק אותם ביומן האישי של החשבון הזה.
+ * אין צורך לשנות כאן כלום.
+ */
+
+function doGet(e) {
+  var props = PropertiesService.getScriptProperties();
+  var key = props.getProperty('KEY');
+  var p = (e && e.parameter) || {};
+
+  // חיבור ראשון: האפליקציה מקבלת מפתח פעם אחת בלבד. אחר כך אף אחד אחר לא יכול לקבל מפתח.
+  if (p.pair) {
+    if (key) return out_({ error: 'already_paired' });
+    key = Utilities.getUuid() + Utilities.getUuid();
+    props.setProperty('KEY', key);
+    return out_({ key: key, acct: acct_() });
+  }
+  if (!key || p.k !== key) return out_({ error: 'auth' });
+
+  try {
+    if (p.op === 'upsert') return out_(upsert_(p));
+    if (p.op === 'delete') return out_(del_(p.id));
+    return out_({ error: 'bad_op' });
+  } catch (err) {
+    return out_({ error: 'calendar', msg: String(err && err.message || err).slice(0, 300) });
+  }
+}
+
+function upsert_(p) {
+  var props = PropertiesService.getScriptProperties();
+  var map = JSON.parse(props.getProperty('EVMAP') || '{}');
+  var cal = CalendarApp.getDefaultCalendar();
+  var title = p.t || '(ללא כותרת)';
+  var desc = p.d || '';
+  var ev = null;
+  if (map[p.id]) {
+    try { ev = cal.getEventById(map[p.id]); } catch (err) { ev = null; }
+  }
+  if (p.allday === '1') {
+    var day = new Date(p.s + 'T00:00:00');
+    if (ev) { ev.setAllDayDate(day); ev.setTitle(title); ev.setDescription(desc); }
+    else ev = cal.createAllDayEvent(title, day, { description: desc });
+  } else {
+    var start = new Date(+p.s), end = new Date(+p.e || (+p.s + 3600000));
+    if (ev) { ev.setTime(start, end); ev.setTitle(title); ev.setDescription(desc); }
+    else ev = cal.createEvent(title, start, end, { description: desc });
+  }
+  map[p.id] = ev.getId();
+  props.setProperty('EVMAP', JSON.stringify(map));
+  return { ok: 1 };
+}
+
+function del_(id) {
+  var props = PropertiesService.getScriptProperties();
+  var map = JSON.parse(props.getProperty('EVMAP') || '{}');
+  if (map[id]) {
+    try { CalendarApp.getDefaultCalendar().getEventById(map[id]).deleteEvent(); } catch (err) { }
+    delete map[id];
+    props.setProperty('EVMAP', JSON.stringify(map));
+  }
+  return { ok: 1 };
+}
+
+/** להרצה ידנית מהעורך: מוודא שיש הרשאה ליומן. */
+function test() {
+  Logger.log('היומן: ' + CalendarApp.getDefaultCalendar().getName());
+}
+
+/** אם צריך לחבר טלפון מחדש: מריצים פעם אחת ואז מחברים שוב מהאפליקציה. */
+function resetPairing() {
+  PropertiesService.getScriptProperties().deleteProperty('KEY');
+  Logger.log('אפשר לחבר מחדש מהאפליקציה');
+}
+
+function acct_() {
+  return Session.getEffectiveUser().getEmail() || '';
+}
+
+function out_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
