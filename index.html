@@ -1075,11 +1075,11 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='37';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='38';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
-var PUSHT=0;function pushNative(){if(!NB)return;clearTimeout(PUSHT);PUSHT=setTimeout(function(){try{NB.saveState(JSON.stringify(S));NB.setWidgetData(JSON.stringify(widgetData()));}catch(e){}},250);}
+var PUSHT=0;function pushNative(){if(!NB)return;clearTimeout(PUSHT);PUSHT=setTimeout(function(){try{NB.saveState(JSON.stringify(S));NB.setWidgetData(JSON.stringify(widgetData()));if(NB.setSchoolEnds){var en=[];for(var d=0;d<7;d++){var l=d<6?lessonsOf(d):[];en.push(l.reduce(function(m,x){return x.e>m?x.e:m;},''));}NB.setSchoolEnds(JSON.stringify(en));}}catch(e){}},250);}
 function dstr(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function today(){return dstr(new Date());}
 function yest(){var d=new Date();d.setDate(d.getDate()-1);return dstr(d);}
