@@ -4,6 +4,7 @@
  * אין צורך לשנות כאן כלום. מריצים פעם אחת את setup.
  */
 var GMAIL_BRIDGE = 'https://script.google.com/macros/s/AKfycbzkpBPfSV3BPYYMvWlxDJ8907ksYE82J6IHGcQ6joVLvxNAAmr-YNM_yj0aPtV7Hd4/exec';
+var DRIVE_BRIDGE = 'https://script.google.com/macros/s/AKfycbzHZoigZ7HG1Xm5ZeP88hdmBbnc0OyBLuAqC0Mr4n93gIs0cyqdv8FNZ__9kxysKrEjRg/exec';
 
 /** פעם אחת: מתחבר לגשר, מפעיל שליחה כל שעה ושולח עכשיו. */
 function setup() {
@@ -29,6 +30,48 @@ function push() {
     payload: JSON.stringify({ k: key, data: d })
   });
   Logger.log('נשלח: קורסים ' + d.courses + ' | מטלות ' + d.work.length + ' | הודעות ' + d.ann.length + ' | חומרים ' + d.mat.length + ' | תשובה: ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 200));
+  try { syncDriveFromClassroom_(d.files); } catch (e) {}
+}
+
+/** חד-פעמי: מחבר את הסקריפט הזה (חשבון בית הספר) לגשר הדרייב. להריץ פעם אחת מהעורך. */
+function pairDrive() {
+  var props = PropertiesService.getScriptProperties();
+  if (props.getProperty('DRIVE_KEY')) { Logger.log('כבר מחובר לדרייב'); return; }
+  var r = JSON.parse(UrlFetchApp.fetch(DRIVE_BRIDGE + '?pair=1', { muteHttpExceptions: true }).getContentText());
+  if (r.error) { Logger.log('שגיאה: ' + r.error); return; }
+  props.setProperty('DRIVE_KEY', r.key);
+  Logger.log('חובר לדרייב: ' + r.acct);
+}
+
+/** מעביר לדרייב קבצים חדשים שנאספו ב-collect_ (d.files), בלי לחסום את push(). */
+function syncDriveFromClassroom_(files) {
+  var props = PropertiesService.getScriptProperties();
+  var key = props.getProperty('DRIVE_KEY');
+  if (!key || !files || !files.length) return;
+  var seen = (props.getProperty('DRIVE_SEEN') || '').split(',').filter(String);
+  var seenSet = {}; seen.forEach(function (x) { seenSet[x] = 1; });
+  files.forEach(function (f) {
+    if (seenSet[f.tag]) return;
+    try {
+      var blob = DriveApp.getFileById(f.id).getBlob();
+      var payload = JSON.stringify({ k: key, id: f.tag, name: f.title, mime: blob.getContentType() || 'application/octet-stream', data: Utilities.base64Encode(blob.getBytes()) });
+      UrlFetchApp.fetch(DRIVE_BRIDGE, { method: 'post', contentType: 'application/json', payload: payload, muteHttpExceptions: true });
+      seenSet[f.tag] = 1;
+    } catch (e) {}
+  });
+  props.setProperty('DRIVE_SEEN', Object.keys(seenSet).slice(-500).join(','));
+}
+
+/** שולף קבצי Drive מרשימת materials של Classroom. */
+function materialFiles_(materials, prefix, courseName, itemId, itemTitle) {
+  var out = [];
+  (materials || []).forEach(function (m) {
+    if (m.driveFile && m.driveFile.driveFile) {
+      var fid = m.driveFile.driveFile.id;
+      out.push({ id: fid, title: courseName + ' - ' + (itemTitle || m.driveFile.driveFile.title || 'קובץ'), tag: prefix + '_' + itemId + '_' + fid });
+    }
+  });
+  return out;
 }
 
 /** להרצה ידנית מהעורך: מראה כמה נמצא, בלי לשלוח. */
@@ -51,7 +94,7 @@ function api_(path, q) {
 
 function collect_() {
   var since = Date.now() - 45 * 864e5;
-  var res = { acct: domain_(), t: Date.now(), courses: 0, work: [], ann: [], mat: [] };
+  var res = { acct: domain_(), t: Date.now(), courses: 0, work: [], ann: [], mat: [], files: [] };
   var courses = list_(function (tok) {
     return api_('courses', { studentId: 'me', courseStates: 'ACTIVE', pageSize: 50, pageToken: tok });
   }, 'courses');
@@ -72,6 +115,7 @@ function collect_() {
           due: due_(w.dueDate, w.dueTime), st: subs[w.id] || '', url: w.alternateLink || '',
           ct: w.creationTime || '', type: w.workType || ''
         });
+        res.files = res.files.concat(materialFiles_(w.materials, 'gcw', c.name, w.id, w.title));
       });
     } catch (e) {}
 
@@ -86,6 +130,7 @@ function collect_() {
       (api_('courses/' + c.id + '/courseWorkMaterials', { pageSize: 15 }).courseWorkMaterial || []).forEach(function (m) {
         if (Date.parse(m.creationTime) > since)
           res.mat.push({ id: m.id, c: c.name, t: m.title || '', x: (m.description || '').slice(0, 600), ct: m.creationTime, url: m.alternateLink || '' });
+        res.files = res.files.concat(materialFiles_(m.materials, 'gcm', c.name, m.id, m.title));
       });
     } catch (e) {}
   });

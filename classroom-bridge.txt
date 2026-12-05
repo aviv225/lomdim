@@ -2,8 +2,11 @@
  * מרכז הלימוד – גשר לקלאסרום (חשבון ה-Gmail)
  * מחזיר לאפליקציה בטלפון את המטלות, ההודעות והחומרים של חשבון זה,
  * וגם את מה ששולח לכאן הסקריפט שבחשבון בית הספר (פעם בשעה).
+ * גם מעביר קבצים חדשים (מצגות/מסמכים) מהקלאסרום לדרייב של "אביב עם המספרים".
  * אין צורך לשנות כאן כלום.
  */
+
+var DRIVE_BRIDGE = 'https://script.google.com/macros/s/AKfycbzHZoigZ7HG1Xm5ZeP88hdmBbnc0OyBLuAqC0Mr4n93gIs0cyqdv8FNZ__9kxysKrEjRg/exec';
 
 function doGet(e) {
   var props = PropertiesService.getScriptProperties();
@@ -53,6 +56,69 @@ function doPost(e) {
 function test() {
   var d = collect_();
   Logger.log('קורסים: ' + d.courses + (d.school != null ? ' | קורסים בבית הספר: ' + d.school + ' (עודכן ' + new Date(d.schoolAt) + ')' : ' | בית הספר: עוד לא נשלח') + ' | מטלות: ' + d.work.length + ' | הודעות: ' + d.ann.length + ' | חומרים: ' + d.mat.length);
+}
+
+/** חד-פעמי: מחבר את הסקריפט הזה לגשר הדרייב (לא קשור לטלפון). להריץ פעם אחת מהעורך. */
+function pairDrive() {
+  var props = PropertiesService.getScriptProperties();
+  if (props.getProperty('DRIVE_KEY')) { Logger.log('כבר מחובר לדרייב'); return; }
+  var r = JSON.parse(UrlFetchApp.fetch(DRIVE_BRIDGE + '?pair=1', { muteHttpExceptions: true }).getContentText());
+  if (r.error) { Logger.log('שגיאה: ' + r.error); return; }
+  props.setProperty('DRIVE_KEY', r.key);
+  Logger.log('חובר לדרייב: ' + r.acct);
+}
+
+/** סורק את החומרים של הקלאסרום ומעביר לדרייב קבצים חדשים שעוד לא הועברו. להריץ בטריגר כל כמה שעות. */
+function syncDriveFromClassroom() {
+  var props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('DRIVE_KEY')) return;
+  var seen = (props.getProperty('DRIVE_SEEN') || '').split(',').filter(String);
+  var seenSet = {}; seen.forEach(function (x) { seenSet[x] = 1; });
+  var courses = list_(function (tok) {
+    return Classroom.Courses.list({ studentId: 'me', courseStates: ['ACTIVE'], pageSize: 50, pageToken: tok });
+  }, 'courses');
+  courses.forEach(function (c) {
+    try {
+      (Classroom.Courses.CourseWork.list(c.id, { pageSize: 40, orderBy: 'updateTime desc' }).courseWork || []).forEach(function (w) {
+        materialFiles_(w.materials).forEach(function (mf) { pushToDrive_(mf.id, c.name + ' - ' + (w.title || mf.title), 'gcw_' + w.id + '_' + mf.id, seenSet); });
+      });
+    } catch (e) {}
+    try {
+      (Classroom.Courses.CourseWorkMaterials.list(c.id, { pageSize: 15 }).courseWorkMaterial || []).forEach(function (m) {
+        materialFiles_(m.materials).forEach(function (mf) { pushToDrive_(mf.id, c.name + ' - ' + (m.title || mf.title), 'gcm_' + m.id + '_' + mf.id, seenSet); });
+      });
+    } catch (e) {}
+  });
+  props.setProperty('DRIVE_SEEN', Object.keys(seenSet).slice(-500).join(','));
+}
+
+/** שולף קבצי Drive מרשימת materials של Classroom (מתעלם מקישורים/טפסים/יוטיוב). */
+function materialFiles_(materials) {
+  var out = [];
+  (materials || []).forEach(function (m) {
+    if (m.driveFile && m.driveFile.driveFile) out.push({ id: m.driveFile.driveFile.id, title: m.driveFile.driveFile.title || 'קובץ' });
+  });
+  return out;
+}
+
+/** מעתיק קובץ דרייב בודד לגשר הדרייב, אם עוד לא הועבר. */
+function pushToDrive_(fileId, title, tag, seenSet) {
+  if (seenSet[tag]) return;
+  var props = PropertiesService.getScriptProperties();
+  var key = props.getProperty('DRIVE_KEY');
+  try {
+    var blob = DriveApp.getFileById(fileId).getBlob();
+    var payload = JSON.stringify({ k: key, id: tag, name: title, mime: blob.getContentType() || 'application/octet-stream', data: Utilities.base64Encode(blob.getBytes()) });
+    UrlFetchApp.fetch(DRIVE_BRIDGE, { method: 'post', contentType: 'application/json', payload: payload, muteHttpExceptions: true });
+    seenSet[tag] = 1;
+  } catch (e) {}
+}
+
+/** מתקין טריגר שמריץ את syncDriveFromClassroom כל 3 שעות. להריץ פעם אחת מהעורך. */
+function installDriveTrigger() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'syncDriveFromClassroom') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('syncDriveFromClassroom').timeBased().everyHours(3).create();
+  Logger.log('טריגר הותקן');
 }
 
 /** אם צריך לחבר טלפון מחדש: מריצים פעם אחת ואז מחברים שוב מהאפליקציה. */
