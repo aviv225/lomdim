@@ -786,7 +786,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='22';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='23';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -2075,7 +2075,13 @@ function shToCal(){
  px.items.forEach(function(it){if(it.d<t||!shIsMine(it))return;
   S.events.push({id:'sh_'+it.x+'_'+it.d+'_'+shNorm(it.t+it.who).slice(0,40),t:(it.x==='exam'&&it.t.indexOf('מבחן')<0?'מבחן ב':'')+it.t,d:it.d,s:it.s,e:it.e,room:it.room,type:it.x,course:'',src:'sh'});});
 }
-function shRefresh(){if(!NB||!NB.shRaw)return;var r=shParse(NB.shRaw()||'');if(r){S.sh.px=r;shToCal();}}
+function shAutoGrp(r){
+ if(S.sh.auto)return;S.sh.auto=1;
+ var cnt={};(r.grp||[]).forEach(function(g){cnt[g.sub]=(cnt[g.sub]||0)+1;});
+ var keys=(r.grp||[]).filter(function(g){return cnt[g.sub]===1;}).map(function(g){return g.sub+'|'+g.tch;});
+ if(keys.length){S.sh.grp=keys;save();}
+}
+function shRefresh(){if(!NB||!NB.shRaw)return;var r=shParse(NB.shRaw()||'');if(r){S.sh.px=r;shAutoGrp(r);shToCal();}}
 window.lomdimShSync=function(){SHBUSY=0;takeNative();if(VIEW==='src'&&!L&&!T)render();};
 var SHBUSY=0;
 function shAuto(){if(!NB||!NB.shInfo||SHBUSY)return;var i=shInfo();if(i.on&&Date.now()-(i.last||0)>30*60000){SHBUSY=1;NB.shSync('lomdimShSync');}}
@@ -2086,9 +2092,9 @@ function shCard(){
  var rows=shMine().filter(function(r){return /שינוי|הודעות/.test(r.v);}),by={};rows.forEach(function(r){(by[r.v]=by[r.v]||[]).push(r);});
  function li(it){return '<p><b>'+esc(dayLabel(it.d))+'</b> · '+esc(it.t)+' <span class="muted">'+esc(it.s)+(it.room?' · חדר '+esc(it.room):'')+'</span></p>';}
  var my=px.items.filter(function(it){return it.d>=t0&&shIsMine(it);}),mx=my.filter(function(i){return i.x==='exam';}),me=my.filter(function(i){return i.x!=='exam';});
- var exl='<div class="shv"><b>📝 המבחנים שלי</b>'+(G.length?(mx.length?mx.map(li).join(''):'<p class="muted">אין מבחנים קרובים.</p>'):'<p class="muted">סמן למטה את הקבוצות שלך, ואז יופיעו כאן המבחנים שלך.</p>')+'</div>'+
+ var exl='<div class="shv"><b>📝 המבחנים שלי</b>'+(G.length?(mx.length?mx.map(li).join(''):'<p class="muted">אין מבחנים קרובים.</p>'):'<p class="muted">המקצועות שלך ייבחרו אוטומטית ממערכת השעות. אם עדיין אין כאן כלום, פתח למטה את "הקבוצות שלי" ובדוק.</p>')+'</div>'+
   '<div class="shv"><b>🎉 אירועים</b>'+(me.length?me.map(li).join(''):'<p class="muted">אין אירועים קרובים.</p>')+'</div>';
- var gp=px.grp.length?'<details class="shg"'+(G.length?'':' open')+'><summary><b>הקבוצות שלי</b> ('+G.length+' מסומנות)</summary><p class="muted small">סמן כל מקצוע שאתה לומד, עם המורה שלך, ולחץ "שמירה". המבחנים שלהם ייכנסו ללוח השנה לבד.</p>'+
+ var gp=px.grp.length?'<details class="shg"'+(G.length?'':' open')+'><summary><b>הקבוצות שלי</b> ('+G.length+' מסומנות)</summary><p class="muted small">מקצועות עם קבוצה אחת בלבד סומנו אוטומטית לפי מערכת השעות שלך. אם יש לך כמה קבוצות באותו מקצוע (למשל רמות אנגלית) – סמן רק את שלך ולחץ "שמירה".</p>'+
   px.grp.map(function(g){var k=g.sub+'|'+g.tch;return '<label class="shc"><input type="checkbox" class="sh-g" value="'+esc(k)+'"'+(G.indexOf(k)>=0?' checked':'')+'> '+esc(g.sub)+' <span class="muted">– '+esc(g.tch)+'</span></label>';}).join('')+'</details>':'';
  var list=Object.keys(by).map(function(v){return '<div class="shv"><b>'+esc(v||'כללי')+'</b>'+by[v].slice(0,15).map(function(r){return '<p>'+(r.tab?'<span class="muted">'+esc(r.tab)+' · </span>':'')+esc(r.txt)+'</p>';}).join('')+'</div>';}).join('');
  return '<div class="card"><b>שחף – '+esc(i.cls||S.sh.cls||'')+'</b><p class="muted small">'+(i.err?'<span class="bad">'+esc(SHERR[i.err]||i.err)+'</span>':i.last?'נבדק '+ago(i.last):'')+'</p>'+
