@@ -1038,18 +1038,17 @@ body{background:radial-gradient(900px 520px at 110% -8%,#d3e2ff 0,rgba(211,226,2
 .tb .stb{position:absolute;inset-inline-end:10px;bottom:4px;font-size:11px;font-weight:900;background:#e11d2e;color:#fff;border-radius:7px;padding:1px 7px}
 .ttw.hol>.tb{filter:grayscale(.7);opacity:.33}
 .tb:not(.brk){min-height:46px;padding-block:3px}.tb .r1 b{line-height:1.2}
-/* timetable layout: times on the right */
-.tb{flex-direction:row!important;align-items:center;gap:10px;flex-shrink:0}
-.tb .tt{flex:none;display:grid;grid-template-columns:auto;justify-items:start;line-height:1.05;padding-inline-end:10px;border-inline-end:2px solid color-mix(in srgb,currentColor 35%,transparent);min-width:52px}
-.tb .tt span{font-size:10px;font-weight:700;opacity:.85}
-.tb .tt b{font-size:15.5px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:.2px}
+/* timetable layout: times on the right, fits the screen */
+.tb{flex-direction:row!important;align-items:center;gap:10px}
+.tb .tt{flex:none;display:grid;grid-template-columns:auto;justify-items:start;line-height:1;padding-inline-end:10px;border-inline-end:2px solid color-mix(in srgb,currentColor 35%,transparent);min-width:50px}
+.tb .tt span{font-size:9.5px;font-weight:700;opacity:.85}
+.tb .tt b{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:.2px}
 .tb .tx{flex:1;min-width:0;display:grid;gap:2px}
 .tb .tx>b{font-size:16px;font-weight:900}
-.tb:not(.brk){min-height:76px}
-.tb.dbl{min-height:118px}
+.tb:not(.brk){min-height:54px;padding-block:2px}
 .tb.dbl .r1 b{font-size:19px}
-.tb.brk{flex-direction:row;min-height:64px;padding:4px 12px;border-radius:12px;flex:none!important}
-.tb.brk .tx>b{font-size:14px;color:var(--muted)}
+.tb.brk{justify-content:center;align-items:center;min-height:16px;padding:0 12px;border:2px dashed #94a3b8;color:#475569;font-size:11.5px;font-weight:800;border-radius:9px}
+.tb.free{border:2.5px dashed #94a3b8;color:#475569}
 .tb.free .tx>b{font-size:15px}
 </style>
 
@@ -1074,7 +1073,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='33';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='34';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -1983,7 +1982,7 @@ function viewCal(){
  var ev=allEvents().filter(function(e){return e.d===ds;}).map(function(e){return '<button class="tchip'+(e.type==='exam'?' ex':'')+'" data-act="exd" data-id="'+esc(e.id)+'">'+(e.type==='exam'?'מבחן: ':'')+esc(exSubj(e))+' · '+e.s+'</button>';}).join('');
  var body=arr.length?arr.map(function(x){var m=mins(x.s,x.e),live=!hol&&isT&&x.s<=now&&now<x.e,cls=live?' live':'';
   var tm='<div class="tt"><span>התחלה:</span><b>'+x.s+'</b><span>סיום:</span><b>'+x.e+'</b></div>';
-  if(x.kind==='break')return '<div class="tb brk'+cls+'">'+tm+'<div class="tx"><b>הפסקה</b><div class="r2">'+m+' דקות</div></div></div>';
+  if(x.kind==='break')return '<div class="tb brk'+cls+'" style="flex:'+m+' 1 0"><span>הפסקה של '+m+' דקות</span></div>';
   if(x.kind==='free')return '<div class="tb free'+cls+'" style="flex:'+m+' 1 0">'+tm+'<div class="tx"><b>'+(m>45?'שעות חופשיות':'שעה חופשית')+'</b></div></div>';
   var dbl=x.parts&&x.parts.length>1;
   return '<div class="tb'+cls+(dbl?' dbl':'')+(x.st==='canceled'?' cx':'')+(x.st==='extra'?' xt':'')+'" style="flex:'+m+' 1 0;--c:'+bgOf(x.col)+';--fg:'+fgOf(x.col)+'">'+tm+'<div class="tx"><div class="r1"><b>'+esc(x.name)+'</b>'+(x.room?'<span class="rm'+(x.nr?' nr':'')+'">'+(x.nr?'חדר חדש: ':'')+esc(x.room)+'</span>':'')+'</div>'+
