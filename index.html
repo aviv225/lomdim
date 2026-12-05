@@ -469,6 +469,30 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 .it.free .in b{color:var(--muted);font-weight:600}
 .it.brk{display:flex;justify-content:space-between;padding:3px 12px;min-height:0;border:1px dashed var(--line);border-radius:10px;background:transparent;font-size:12px;color:var(--muted);margin:-2px 18px 6px}
 .it.brk b{font-size:12.5px;color:var(--ink)}
+.wkt{margin:2px 0 8px}.wkt button{flex:1;padding:8px 0;font-size:14px}
+.ttw{display:flex;flex-direction:column;gap:4px;min-height:380px}
+.tb{position:relative;display:flex;flex-direction:column;justify-content:center;gap:1px;min-height:0;overflow:hidden;border-radius:14px;padding:4px 12px;background:var(--c);color:var(--fg);box-shadow:0 2px 6px rgba(15,36,71,.12)}
+.tb .r1{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tb .r1 b{font-size:17px;font-weight:900;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb .rm{flex:none;font-weight:900;font-size:14px;border:2px solid currentColor;border-radius:8px;padding:0 7px}
+.tb .r2{font-size:12.5px;font-weight:700;opacity:.95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb.brk{flex-direction:row;justify-content:space-between;align-items:center;min-height:18px;padding:0 12px;background:transparent;box-shadow:none;border:1.5px dashed var(--line);color:var(--muted);font-size:11.5px;font-weight:800;border-radius:9px}
+.tb.free{background:transparent;box-shadow:none;border:2px dashed var(--line);color:var(--muted)}
+.tb.free .r1 b{font-size:15px}
+.tb.live{outline:3px solid var(--ink);outline-offset:1px}
+.tb.cx{box-shadow:inset 0 0 0 999px rgba(255,255,255,.55)}
+.tb.cx>*{opacity:.75}
+.tb.cx::after{content:"";position:absolute;inset-inline:4%;top:calc(50% - 3px);height:6px;border-radius:4px;background:rgba(225,29,46,.7);transform:rotate(-1.5deg);pointer-events:none;mix-blend-mode:multiply}
+.tb.xt{outline:3px dashed var(--ink);outline-offset:-3px}
+.tb .stb{position:absolute;inset-inline-end:10px;bottom:4px;font-size:11px;font-weight:900;background:#e11d2e;color:#fff;border-radius:7px;padding:1px 7px}
+.tchips{display:flex;gap:6px;overflow-x:auto;margin:0 0 6px}.tchip{flex:none;font-size:12.5px;font-weight:800;background:var(--teal-soft);color:var(--teal-d);border-radius:999px;padding:4px 10px}.tchip.ex{background:#fde2e4;color:#b4141f}
+.exr{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:10px 12px 10px 12px;padding-inline-start:18px;margin-bottom:8px;position:relative;overflow:hidden}
+.exr::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:8px;background:var(--c)}
+.exr b{display:block;font-size:16px}.exr span{font-size:12.5px;color:var(--muted)}.exr em{font-style:normal;font-weight:900;font-size:13px;color:var(--teal-d);white-space:nowrap}
+.gcard{background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:10px 12px 6px 12px;padding-inline-start:18px;margin-bottom:10px;position:relative;overflow:hidden}
+.gcard::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:7px;background:var(--c)}
+.gcard .gh{display:flex;justify-content:space-between;align-items:baseline}.gcard .gh b{font-size:17px}.gcard .ga{font-size:26px;font-weight:900}
+.gch{width:100%;height:96px;display:block;margin-top:4px;overflow:visible}
 .it input[type=color]{flex:none;width:34px;height:34px;border:0;padding:0;background:none;border-radius:8px}
 .mini{background:var(--teal);color:var(--on-teal);border:0;border-radius:10px;padding:5px 10px;font:800 12px var(--f-body)}
 .mini.ghost{background:var(--surface2);color:var(--muted)}
@@ -1308,7 +1332,7 @@ function fmtD(s){var d=pd(s);return 'יום '+DAYN[d.getDay()]+', '+d.getDate()+
 function dayLabel(s){return s===today()?'היום':s===addD(today(),1)?'מחר':fmtD(s);}
 function allEvents(){return S.events;}
 var BELLS=[['08:15','09:00'],['09:00','09:45'],['10:00','10:45'],['10:45','11:30'],['11:45','12:30'],['12:30','13:15'],['13:20','14:05'],['14:15','15:00'],['15:00','15:45']];
-function subjCol(n,d){return (S.colors&&S.colors[n])||d||'#2563eb';}
+function subjCol(n,d){var c=colOf(n);return c==='rainbow'?'#e0a800':c;}
 function lessonsOf(dow){return ((S.tt&&S.tt[dow])||[]).map(function(x,i){return {s:x.s,e:x.e,name:x.name,room:x.room||'',tch:x.tch||'',col:subjCol(x.name,x.col),course:x.course||'',kind:'lesson',ti:i};});}
 function mins(a,b){var p=a.split(':'),q=b.split(':');return (+q[0]*60+ +q[1])-(+p[0]*60+ +p[1]);}
 /* full school day like Mashov: lessons + free periods + breaks (free periods only up to the last lesson) */
@@ -1331,7 +1355,6 @@ function itemHTML(it,ds){
  if(it.kind==='break')return '<div class="it brk'+(live?' live':'')+(past?' past':'')+'"><b>הפסקה</b><span>מתחיל '+it.s+' · נגמר '+it.e+' · '+mins(it.s,it.e)+' דק\'</span></div>';
  var sub=[];if(it.tch)sub.push(esc(it.tch));if(it.room)sub.push('חדר: '+esc(it.room));if(it.kind==='exam')sub.push('מבחן');if(live)sub.push('עכשיו');
  return '<div class="it'+(it.kind==='exam'?' exam':'')+(it.kind==='free'?' free':'')+(live?' live':'')+(past?' past':'')+'" style="--c:'+it.col+'"><div class="tm"><span>מתחיל</span><b>'+it.s+'</b><span>נגמר</span><b>'+(it.e||'')+'</b></div><div class="in"><b>'+esc(it.name)+'</b><span>'+sub.join(' | ')+'</span></div>'+
-  (it.course&&COURSES[it.course]?'<button class="mini" data-act="course" data-c="'+it.course+'">לתרגול</button>':'')+
   (it.mine?'<button class="mini ghost" data-act="evdel" data-id="'+it.id+'">מחק</button>':'')+'</div>';
 }
 function nextExam(){
@@ -1353,11 +1376,12 @@ var TABI={
  focus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 10v3.5l2.5 1.5M10 3h4M12 3v3"/></svg>',
  room:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3"/><path d="M3 13a2 2 0 0 1 4 0v1h10v-1a2 2 0 0 1 4 0v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M6 19v2M18 19v2"/></svg>',
  grades:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>',
+ exams:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M6 16l4-5 3 3 5-7"/></svg>',
  profile:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>'
 };
 function nav(){
- var on=VIEW==='course'||VIEW==='newc'?'courses':VIEW==='grades'?'profile':VIEW==='tt'?'cal':VIEW==='src'?'profile':VIEW==='room'?'home':VIEW;
- var T=[['home','בית'],['hw','משימות'],['courses','קורסים'],['cal','יומן'],['profile','פרופיל']];
+ var on=VIEW==='course'||VIEW==='newc'||VIEW==='courses'?'profile':VIEW==='grades'?'exams':VIEW==='tt'?'cal':VIEW==='src'?'profile':VIEW==='room'?'home':VIEW;
+ var T=[['home','בית'],['hw','משימות'],['cal','יומן'],['exams','מבחנים'],['profile','פרופיל']];
  return '<nav class="nav" aria-label="ניווט ראשי"><div class="in">'+T.map(function(t){return '<button class="'+(on===t[0]?'on':'')+'" data-act="tab" data-t="'+t[0]+'"'+(on===t[0]?' aria-current="page"':'')+'>'+TABI[t[0]]+'<span>'+t[1]+'</span></button>';}).join('')+'</div></nav>';
 }
 function topbar(title){
@@ -1369,8 +1393,9 @@ function render(){
  if(!CAL.sel)CAL.sel=today();
  var h;
  if(VIEW==='course')return courseHome();
- if(VIEW==='courses')h=viewCourses();else if(VIEW==='cal')h=viewCal();else if(VIEW==='grades')h=viewGrades();else if(VIEW==='profile')h=viewProfile();else if(VIEW==='newc')h=viewNew();else if(VIEW==='hw')h=viewHW();else if(VIEW==='tt')h=viewTT();else if(VIEW==='src')h=viewSrc();else h=viewDash();
+ if(VIEW==='courses')h=viewCourses();else if(VIEW==='cal')h=viewCal();else if(VIEW==='grades')h=viewGrades();else if(VIEW==='profile')h=viewProfile();else if(VIEW==='newc')h=viewNew();else if(VIEW==='hw')h=viewHW();else if(VIEW==='tt')h=viewCal();else if(VIEW==='exams')h=viewExams();else if(VIEW==='src')h=viewSrc();else h=viewDash();
  app.innerHTML='<div class="wrap hasnav">'+h+'</div>'+nav();
+ if(VIEW==='cal'||VIEW==='tt')fitTT();
 }
 
 /* ---------- room & shop ---------- */
@@ -1487,27 +1512,25 @@ setInterval(function(){if(!TM.run)return;var l=tleft();var e=document.getElement
 function greet(){var h=new Date().getHours();return h<5?'לילה טוב':h<12?'בוקר טוב':h<17?'צהריים טובים':h<21?'ערב טוב':'לילה טוב';}
 function viewDash(){
  var dxp=S.days[today()]||0,ne=nextExam(),msg;
- if(ne){var c=COURSES[ne.course],r=c?cmast(ne.course):0;msg=dayLabel(ne.d)+' ב־'+ne.s+' יש לך '+ne.t+'. '+(c?(r<50?'כדאי להתחיל עכשיו, שיעור קצר אחד ועוד אחד.':'המוכנות שלך '+r+'%, ממשיכים לחזק.'):'');}
+ if(ne){msg=dayLabel(ne.d)+' ב־'+ne.s+' יש לך '+ne.t+'.';}
  else msg='אין מבחנים קרובים ביומן. זה זמן טוב לחזק חומר ישן.';
  var ex='';
  if(ne){var cc=COURSES[ne.course],rr=cc?cmast(ne.course):0;
   ex='<div class="exam"><div class="k">המבחן הבא</div><h2>'+esc(ne.t)+'</h2><div class="w">'+dayLabel(ne.d)+' · '+ne.s+(ne.e?'–'+ne.e:'')+(ne.room?' · חדר '+esc(ne.room):'')+'</div><span class="cd">'+cdText(ne)+'</span>'+
-  (cc?'<div class="row small"><span>מוכנות</span><span>'+rr+'%</span></div><div class="bar"><i style="width:'+rr+'%"></i></div><button class="btn" data-act="course" data-c="'+ne.course+'">'+(rr?'להמשך הלימוד':'מתחילים ללמוד')+'</button>':'')+'</div>';}
+  '</div>';}
  var td=dayItems(today()),tt='';
  tt=td.length?td.map(function(it){return itemHTML(it,today());}).join(''):'<p class="muted small">אין שיעורים או אירועים היום.</p>';
  var tl=Object.keys(COURSES).map(function(id){var c=COURSES[id];return '<button class="tile2" style="--c:'+c.color+'" data-act="course" data-c="'+id+'"><span class="ci">'+ico(c.icon)+'</span><b>'+esc(c.name)+'</b><span class="s">'+cmast(id)+'% מוכנות</span></button>';}).join('');
  return topbar(greet())+
   (SHELLUPD?'<button class="upd" data-act="shellupd">יש עדכון לאפליקציה עצמה. לחצו להורדה</button>':'')+'<div class="say hero"><img class="mascot" src="'+mas('talk')+'" alt="הדמות של האפליקציה"><div class="bubble">'+esc(msg)+'</div></div>'+ex+hwBlock()+
-  '<div class="sec"><span>היום במערכת</span><button class="link" data-act="tab" data-t="cal">ליומן המלא</button></div>'+tt+
-  '<div class="sec"><span>הקורסים שלי</span><button class="link" data-act="tab" data-t="courses">הכול</button></div><div class="tiles">'+tl+'</div>';
+  '<div class="sec"><span>היום במערכת</span><button class="link" data-act="tab" data-t="cal">למערכת המלאה</button></div>'+tt;
 }
 function viewCourses(){
  var ne=nextExam();
  var tl=Object.keys(COURSES).map(function(id){var c=COURSES[id],m=cmast(id);
   var eb=ne&&ne.course===id?'<span class="eb">מבחן '+dayLabel(ne.d)+'</span>':'';
   return '<button class="tile2" style="--c:'+c.color+'" data-act="course" data-c="'+id+'">'+eb+'<span class="ci">'+ico(c.icon)+'</span><b>'+esc(c.name)+'</b><span class="s">'+esc(c.short)+'</span><div class="bar"><i style="width:'+m+'%"></i></div><span class="s">'+m+'% מוכנות</span></button>';}).join('');
- return topbar('הקורסים שלי')+'<div class="tiles">'+tl+'<button class="tile2 add" data-act="newc"><span style="font-size:34px;line-height:1">+</span>מקצוע חדש</button></div>'+
-  '<p class="muted small" style="margin-top:14px">רוצים קורס מותאם למקצוע אחר? הוסיפו מקצוע חדש כאן מכרטיסי שאלה ותשובה, או כתבו לי את שם המקצוע והחומר ואבנה קורס מלא.</p>';
+ return topbar('ארכיון')+'<p class="muted small">קורסי התרגול הישנים נשמרו כאן. ההתקדמות בהם לא נמחקה.</p><div class="tiles">'+tl+'</div><button class="btn ghost" style="margin-top:12px" data-act="tab" data-t="profile">חזרה להגדרות</button>';
 }
 function viewNew(){
  return topbar('מקצוע חדש')+'<div class="fm open"><label>שם המקצוע<input id="nc-n" placeholder="למשל: היסטוריה"></label>'+
@@ -1515,7 +1538,64 @@ function viewNew(){
   '<label style="grid-auto-flow:column;justify-content:start;align-items:center;gap:8px"><input type="checkbox" id="nc-s" style="width:auto"> מקצוע מדעי (רק 30% שאלות אמריקאיות)</label>'+
   '<button class="btn" data-act="mkc">צור קורס</button><button class="link" data-act="tab" data-t="courses">ביטול</button></div>';
 }
+/* ---------- weekly timetable (יומן) ---------- */
+var SCOL={'תהליכים ביוטכנולוגיים':'#166534','לשון':'#2563eb','היסטוריה':'#dc2626','אנגלית':'#dc2626','תנ"ך':'#facc15','ספרות':'#7c3aed','אדם, חברה וקהילה':'#8b1a1a','חינוך גופני':'#0096d6','ביולוגיה':'#22c55e','מועדוני העשרה':'rainbow','חינוך':'#bae6fd','מנהיגות ויזמות':'#8b1a1a','חינוך תעבורתי':'#6b7280','מתמטיקה':'#6b7280'};
+var RAINBOW='linear-gradient(100deg,#ff9a9a,#ffc773,#fff27a,#93eea5,#8fd0ff,#c7a6ff)';
+function colOf(n){if(SCOL[n])return SCOL[n];for(var k in SCOL)if(n&&(n.indexOf(k)>=0||k.indexOf(n)>=0))return SCOL[k];var h=0;for(var i=0;i<(n||'').length;i++)h=(h*31+n.charCodeAt(i))>>>0;return TTCOL[h%TTCOL.length];}
+function fgOf(c){if(c==='rainbow')return '#10223f';var r=parseInt(c.substr(1,2),16),g=parseInt(c.substr(3,2),16),b=parseInt(c.substr(5,2),16);return (0.299*r+0.587*g+0.114*b)/255>0.62?'#10223f':'#fff';}
+function bgOf(c){return c==='rainbow'?RAINBOW:c;}
+var WKD=(function(){var d=new Date().getDay();return d>4?0:d;})();
+function wkDate(dow){var t=today(),d=pd(t).getDay(),sun=addD(t,-d+(d>4?7:0));return addD(sun,dow);}
+function chgFor(ds,p){return (S.chg||[]).filter(function(c){return c.d===ds&&c.p===p;});}
+function pOf(s){for(var i=0;i<BELLS.length;i++)if(BELLS[i][0]===s)return i+1;return 0;}
+function ttWeek(dow){
+ var ds=wkDate(dow),L=lessonsOf(dow).map(function(x){var p=(S.tt[dow][x.ti]||{}).p||pOf(x.s),c=chgFor(ds,p)[0];x.p=p;x.col=colOf(x.name);if(c){x.st=c.st;x.sub=c.tch||'';}return x;});
+ (S.chg||[]).forEach(function(c){if(c.d===ds&&c.st==='extra'&&!L.some(function(x){return x.p===c.p;})&&BELLS[c.p-1])L.push({s:BELLS[c.p-1][0],e:BELLS[c.p-1][1],name:c.name||'שיעור נוסף',room:c.room||'',tch:c.tch||'',col:colOf(c.name),kind:'lesson',st:'extra',ti:'x'+c.p});});
+ if(!L.length)return [];
+ var last=L.reduce(function(m,x){return x.e>m?x.e:m;},''),out=[],used={};
+ BELLS.forEach(function(b){if(b[1]>last)return;var hit=L.filter(function(x){return x.s<b[1]&&x.e>b[0];});
+  if(hit.length)hit.forEach(function(x){if(!used[x.ti]){used[x.ti]=1;out.push(x);}});else out.push({s:b[0],e:b[1],name:'שעה חופשית',kind:'free'});});
+ out.sort(function(a,b){return a.s<b.s?-1:1;});
+ var res=[];out.forEach(function(x){var p=res[res.length-1];
+  if(p&&p.e===x.s&&p.kind===x.kind&&(x.kind==='free'||(p.name===x.name&&p.room===x.room&&(p.st||'')===(x.st||'')))){res[res.length-1]=Object.assign({},p,{e:x.e});return;}
+  if(p&&p.e<x.s)res.push({s:p.e,e:x.s,name:'הפסקה',kind:'break'});res.push(x);});
+ return res;
+}
+var STL={canceled:'בוטל',substitute:'מילוי מקום',moved:'הוזז',extra:'שיעור נוסף',online:'מקוון'};
 function viewCal(){
+ var tabs='';for(var i=0;i<5;i++)tabs+='<button class="'+(WKD===i?'on':'')+'" data-act="wkd" data-d="'+i+'">'+DAYN[i]+'</button>';
+ var ds=wkDate(WKD),now=hhmm(),isT=ds===today(),arr=ttWeek(WKD);
+ var ev=allEvents().filter(function(e){return e.d===ds;}).map(function(e){return '<span class="tchip'+(e.type==='exam'?' ex':'')+'">'+(e.type==='exam'?'מבחן: ':'')+esc(e.t)+' · '+e.s+'</span>';}).join('');
+ var body=arr.length?arr.map(function(x){var m=mins(x.s,x.e),live=isT&&x.s<=now&&now<x.e,cls=live?' live':'';
+  if(x.kind==='break')return '<div class="tb brk'+cls+'" style="flex:'+m+' 1 0"><span>הפסקה · '+m+' דק\'</span><span>'+x.s+'–'+x.e+'</span></div>';
+  if(x.kind==='free')return '<div class="tb free'+cls+'" style="flex:'+m+' 1 0"><div class="r1"><b>'+(m>45?'שעות חופשיות':'שעה חופשית')+'</b></div><div class="r2">מתחיל '+x.s+' · נגמר '+x.e+'</div></div>';
+  return '<div class="tb'+cls+(x.st==='canceled'?' cx':'')+(x.st==='extra'?' xt':'')+'" style="flex:'+m+' 1 0;--c:'+bgOf(x.col)+';--fg:'+fgOf(x.col)+'"><div class="r1"><b>'+esc(x.name)+'</b>'+(x.room?'<span class="rm">'+esc(x.room)+'</span>':'')+'</div>'+
+   '<div class="r2">מתחיל '+x.s+' · נגמר '+x.e+(x.tch?' · '+esc(x.tch):'')+'</div>'+(x.st?'<span class="stb">'+STL[x.st]+(x.sub&&x.st==='substitute'?': '+esc(x.sub):'')+'</span>':'')+'</div>';}).join(''):'<p class="muted" style="margin:auto">אין לימודים ביום '+DAYN[WKD]+'.</p>';
+ return topbar('מערכת שעות')+'<div class="modes ttd wkt">'+tabs+'</div>'+(ev?'<div class="tchips">'+ev+'</div>':'')+'<div class="ttw" id="ttw">'+body+'</div>';
+}
+function fitTT(){var w=document.getElementById('ttw');if(!w)return;var nv=document.querySelector('.nav'),nh=nv?nv.getBoundingClientRect().height+18:90;w.style.height=Math.max(380,window.innerHeight-w.getBoundingClientRect().top-window.scrollY-nh)+'px';}
+window.addEventListener('resize',fitTT);
+/* ---------- exams & grades ---------- */
+function gChart(list,col){
+ var W=300,H=96,pts=list.slice().sort(function(a,b){return a.date<b.date?-1:1;}),mn=Math.min(50,Math.min.apply(null,pts.map(function(g){return g.score;}))),n=pts.length;
+ var xy=pts.map(function(g,i){return [n>1?14+i*(W-28)/(n-1):W/2,8+(H-26)*(1-(g.score-mn)/(100-mn||1)),g];});
+ var c=col==='rainbow'?'#7c3aed':col;
+ return '<svg class="gch" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="'+W+'" y1="'+(8+(H-26)*(1-(85-mn)/(100-mn)))+'" y2="'+(8+(H-26)*(1-(85-mn)/(100-mn)))+'" stroke="var(--line)" stroke-dasharray="4 4"/>'+
+  (n>1?'<polyline fill="none" stroke="'+c+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="'+xy.map(function(p){return p[0].toFixed(1)+','+p[1].toFixed(1);}).join(' ')+'"/>':'')+
+  xy.map(function(p){return '<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="4.5" fill="'+c+'" stroke="var(--surface)" stroke-width="2"/><text x="'+p[0].toFixed(1)+'" y="'+(p[1]-8).toFixed(1)+'" text-anchor="middle" font-size="11" font-weight="800" fill="var(--ink)">'+p[2].score+'</text><text x="'+p[0].toFixed(1)+'" y="'+(H-3)+'" text-anchor="middle" font-size="9.5" fill="var(--muted)">'+(+p[2].date.slice(8,10))+'.'+(+p[2].date.slice(5,7))+'</text>';}).join('')+'</svg>';
+}
+function viewExams(){
+ var n=Date.now(),up=allEvents().filter(function(e){return e.type==='exam'&&Date.parse(e.d+'T'+(e.e||e.s)+':00')>=n;}).sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:a.s<b.s?-1:1;});
+ var ul=up.length?up.map(function(e){var c=colOf(e.subj||e.t);return '<div class="exr" style="--c:'+bgOf(c)+'"><div><b>'+esc(e.t)+'</b><span>'+dayLabel(e.d)+' · '+e.s+(e.room?' · חדר '+esc(e.room):'')+'</span></div><em>'+cdText(e)+'</em></div>';}).join(''):'<p class="muted small">אין מבחנים קרובים ביומן.</p>';
+ var by={};S.grades.forEach(function(g){var k=g.subj||'אחר';for(var s in SCOL)if(k.indexOf(s)>=0){k=s;break;}(by[k]=by[k]||[]).push(g);});
+ var cards=Object.keys(by).sort(function(a,b){return gAvg(by[b])-gAvg(by[a]);}).map(function(k){var c=colOf(k),a=gAvg(by[k]);
+  return '<div class="gcard" style="--c:'+bgOf(c)+'"><div class="gh"><b>'+esc(k)+'</b><span class="ga" style="color:'+gcol(a)+'">'+a+'</span></div><span class="muted small">'+by[k].length+' ציונים · ממוצע</span>'+gChart(by[k],c)+'</div>';}).join('');
+ var all=S.grades.length?gAvg(S.grades):'-';
+ return topbar('מבחנים')+'<div class="sec"><span>המבחנים הקרובים</span></div>'+ul+
+  '<div class="sec"><span>ציונים לפי מקצוע</span><span class="muted small">ממוצע כללי '+all+'</span></div>'+(cards||'<p class="muted small">עוד אין ציונים. הם יגיעו אוטומטית מהמשוב.</p>')+
+  '<button class="btn ghost" style="margin-top:10px" data-act="tab" data-t="grades">כל הציונים והוספה ידנית</button>';
+}
+function viewCalOld(){
  var base=addD(today(),-pd(today()).getDay()+CAL.wk*7),evd={};
  allEvents().forEach(function(e){if(e.type==='exam')evd[e.d]=1;});
  var cells='';for(var i=0;i<7;i++){var ds=addD(base,i),d=pd(ds);cells+='<button class="d'+(ds===CAL.sel?' on':'')+(ds===today()?' td':'')+'" data-act="cday" data-d="'+ds+'">'+DAYL[i]+'<b>'+d.getDate()+'</b>'+(evd[ds]?'<i></i>':'')+'</button>';}
@@ -1555,16 +1635,14 @@ function viewProfile(){
  var st=0;for(var k in S.stars)st+=S.stars[k];
  var anyMax=Object.keys(S.stars).some(function(k){return S.stars[k]>=3;}),ready=Object.keys(COURSES).some(function(id){return cmast(id)>=80;});
  var B=[['🎯','שיעור ראשון',S.lessons>=1],['🔟','10 שיעורים',S.lessons>=10],['⭐','3 כוכבים',anyMax],['🏆','מוכן למבחן',ready],['📊','ציון ראשון',S.grades.length>0],['🗓️','אירוע ביומן',S.events.length>0],['🧪','מקצוע משלי',S.custom.length>0]];
- return topbar('פרופיל והתקדמות')+'<div class="say hero"><img class="mascot" src="'+mas('happy')+'" alt=""><div class="bubble">'+(S.lessons?'סיימת '+S.lessons+' שיעורים. כל הכבוד!':'עוד לא התחלנו. שיעור אחד קצר וזה מתחיל.')+'</div></div>'+
-  '<div class="sec"><span>ארון גביעים</span><span class="muted small">'+B.filter(function(b){return b[2];}).length+' / '+B.length+'</span></div><div class="bdg">'+B.map(function(b){return '<div class="'+(b[2]?'':'lock')+'"><b>'+b[0]+'</b>'+b[1]+'</div>';}).join('')+'</div>'+
-  '<div class="sec"><span>ציונים</span></div><button class="btn ghost" data-act="tab" data-t="grades">הציונים שלי</button>'+
-  '<div class="sec"><span>הגדרות</span></div><button class="btn ghost" data-act="snd">'+(S.sound?'השתקת צלילים':'הפעלת צלילים')+'</button>'+
+ return topbar('פרופיל והגדרות')+'<div class="sec"><span>הגדרות</span></div><button class="btn ghost" data-act="snd">'+(S.sound?'השתקת צלילים':'הפעלת צלילים')+'</button>'+
+  '<button class="btn ghost" data-act="tab" data-t="courses">🗄️ ארכיון (קורסי התרגול הישנים)</button>'+
   '<div class="sec"><span>מקורות ותזכורות</span></div><button class="btn ghost" data-act="tab" data-t="src">📥 קלאסרום, משוב, מודל, וואטסאפ ותזכורות</button>'+'<div class="sec"><span>גיבוי</span></div><p class="muted small">כל הנתונים שמורים רק בטלפון. מומלץ לשמור גיבוי מדי פעם ולהעלות אותו לדרייב.</p><div class="r2b"><button class="btn ghost" data-act="bkexp">שמירת גיבוי</button><label class="btn ghost">שחזור מגיבוי<input type="file" accept=".json,application/json" id="bkin" hidden></label></div>'+
   (NB?'<div class="sec"><span>הגדרות הטלפון (שיאומי)</span></div><p class="muted small">כדי שהטיימר והווידג׳טים יעבדו גם כשהאפליקציה סגורה, עברו פעם אחת על שלושת הכפתורים:</p>'+
   '<button class="btn ghost" data-act="ph" data-k="auto">1. הפעלה אוטומטית (Autostart) ← להדליק</button><button class="btn ghost" data-act="ph" data-k="bat">2. חיסכון בסוללה ← ללא הגבלות</button><button class="btn ghost" data-act="ph" data-k="notif">3. התראות ← לאפשר</button>'+
   '<p class="muted small">להוספת וידג׳ט: לחיצה ארוכה על מסך הבית ← וידג׳טים ← מרכז הלימוד.</p>':'')+
   '<p class="muted small" style="text-align:center">גרסת תוכן '+APPV+(NB?' · גרסת אפליקציה '+NB.versionCode()+(NB.webSource?' · מקור: '+esc(NB.webSource()):''):'')+'</p>'+
-  '<div class="reset"><button class="link" id="rst" data-act="reset">איפוס כל ההתקדמות בשיעורים</button></div>';
+  '';
 }
 var LOCKI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 var GUIDEI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/></svg>';
@@ -1616,7 +1694,7 @@ function courseHome(){
  var cu=UNITS[cur]?cur:EXAM_UNITS[EXAM_UNITS.length-1],ci=EXAM_UNITS.indexOf(cu)+1;
  var ubar='<div class="ubar"><div><small>'+esc(C.name)+' · שלב '+ci+' מתוך '+EXAM_UNITS.length+'</small><b>'+esc(UNITS[cu].title)+'</b><div class="ubr"><i style="width:'+all+'%"></i></div><span class="ur">מוכנות למבחן '+all+'%</span></div><button data-act="go" data-k="'+cu+'" aria-label="הסבר על השלב">'+GUIDEI+'</button></div>';
  app.innerHTML='<div class="wrap hasnav">'+
-  '<div class="top"><div style="display:flex;gap:10px;align-items:center"><button class="back" data-act="tab" data-t="courses" aria-label="חזרה לקורסים">'+BACKI+'</button><div class="brand">'+esc(C.name)+'</div></div></div>'+
+  '<div class="top"><div style="display:flex;gap:10px;align-items:center"><button class="back" data-act="tab" data-t="courses" aria-label="חזרה לארכיון">'+BACKI+'</button><div class="brand">'+esc(C.name)+'</div></div></div>'+
   ubar+'<div class="field">'+scenery(H)+'<div class="trail" style="height:'+H+'px"><svg class="tp" viewBox="0 0 360 '+H+'" preserveAspectRatio="none" aria-hidden="true">'+track+segs+'</svg>'+nodes+'</div></div>'+
   '<details class="why"><summary>למה זה עובד</summary><ul>'+
   '<li><b>שליפה מהזיכרון:</b> כל שאלה מחייבת אותך להיזכר, וזו אחת משיטות הלמידה היעילות ביותר במחקר.</li>'+
@@ -2047,6 +2125,7 @@ function msMerge(d){
   for(var k2 in nt)nt[k2].sort(function(a,b){return a.s<b.s?-1:1;});
   S.tt=nt;S.ms.ttAt=Date.now();
  }
+ if(d.chg&&d.chg.length!=null){var SM={0:'substitute',1:'substitute',2:'canceled',3:'moved',4:'extra',5:'extra',8:'online'};S.chg=d.chg.map(function(c){var g=c.groupDetails||{};return {d:String(c.lessonDate||c.date||'').slice(0,10),p:+(c.lesson!=null?c.lesson:c.lessonNumber),st:SM[c.action]||'canceled',tch:c.teacherName||'',name:String(c.subjectName||g.subjectName||c.groupName||'').replace(/''/g,'"'),room:c.roomNum||''};}).filter(function(c){return c.d&&c.p;});}
  S.ms.n={hw:(d.hw||[]).length,g:(d.grades||[]).length,m:(d.mail||[]).length};
  return n;
 }
@@ -2265,6 +2344,7 @@ var ACT={
   S.hw.push({id:'h'+Date.now(),t:t,subj:HWF.subj,due:$('#hw-d').value,done:false,src:HWF.src||''});if(HWF.inb){var ib=inbById(HWF.inb);if(ib)ib.st='added';}HWF.t='';HWF.due='';HWF.inb='';HWF.src='';save();render();sfx('pop');toast('נוסף לשיעורי הבית');var f=$('#hw-t');if(f)f.focus();},
  hwdel:function(i,el){var id=el.dataset.id;S.hw=S.hw.filter(function(h){return h.id!==id;});save();var y=window.scrollY;render();window.scrollTo(0,y);},
  ttday:function(i,el){TTD=+el.dataset.d;render();},
+ wkd:function(i,el){WKD=+el.dataset.d;render();},
  ttadd:function(){var n=($('#tt-n').value||'').trim(),s=$('#tt-s').value,e=$('#tt-e').value;if(!n||!s||!e){toast('חסרים מקצוע, התחלה או סיום');return;}if(e<=s){toast('שעת הסיום צריכה להיות אחרי ההתחלה');return;}
   S.tt=S.tt||{};var arr=S.tt[TTD]=S.tt[TTD]||[],col='';for(var d in S.tt)(S.tt[d]||[]).forEach(function(x){if(x.name===n)col=x.col;});
   if(!col){var h=0;for(var k=0;k<n.length;k++)h=(h*31+n.charCodeAt(k))>>>0;col=TTCOL[h%TTCOL.length];}
