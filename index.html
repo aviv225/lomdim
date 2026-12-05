@@ -1572,7 +1572,7 @@ var HCAL={m:'w',off:0};
 function dayMarks(ds){var a=[];allEvents().forEach(function(e){if(e.d===ds)a.push({k:e.type==='exam'?'kx':'kv',t:e.t.replace(/^מבחן\s*ב?/,'')});});S.hw.forEach(function(h){if(!h.done&&h.due===ds)a.push({k:'kh',t:h.t});});return a;}
 function homeCal(){
  var t=today(),body='',lab='';
- if(HCAL.m==='w'){var sun=addD(addD(t,-pd(t).getDay()),HCAL.off*7),z=pd(addD(sun,6));lab=pd(sun).getDate()+'.'+(pd(sun).getMonth()+1)+' – '+z.getDate()+'.'+(z.getMonth()+1);
+ if(HCAL.m==='w'){var sun=addD(addD(t,-pd(t).getDay()+(pd(t).getDay()===6?7:0)),HCAL.off*7),z=pd(addD(sun,6));lab=pd(sun).getDate()+'.'+(pd(sun).getMonth()+1)+' – '+z.getDate()+'.'+(z.getMonth()+1);
   for(var i=0;i<7;i++){var ds=addD(sun,i),mk=dayMarks(ds);body+='<div class="hcd'+(ds===t?' td':'')+(i>4?' we':'')+'"><div class="hh"><span>'+DAYL[i]+'</span><b>'+pd(ds).getDate()+'</b></div><div class="hm">'+mk.slice(0,4).map(function(m){return '<i class="mk '+m.k+'">'+esc(m.t)+'</i>';}).join('')+(mk.length>4?'<i class="mk more">+'+(mk.length-4)+'</i>':'')+'</div></div>';}
   body='<div class="hcw">'+body+'</div>';}
  else{var b=pd(t);b=new Date(b.getFullYear(),b.getMonth()+HCAL.off,1);lab=HMON[b.getMonth()]+' '+b.getFullYear();var st=addD(dstr(b),-b.getDay()),g='';
@@ -1587,7 +1587,7 @@ function viewDash(){
  var ne=nextExam(),t=today();
  var ex=ne?'<button class="tall nx" data-act="tab" data-t="exams" style="--c:'+bgOf(colOf(subjOf(ne.t)))+'"><span class="k">המבחן הבא</span><b>'+esc(ne.t.replace(/^מבחן\s*ב?/,''))+'</b><span class="w">'+dayLabel(ne.d)+'<br>'+ne.s+(ne.room?' · חדר '+esc(ne.room):'')+'</span><span class="cd">'+cdText(ne)+'</span></button>':'<div class="tall nx"><span class="k">המבחן הבא</span><b>אין מבחנים קרובים</b></div>';
  var up=[];(S.chg||[]).forEach(function(c){if(c.d>=t)up.push({c:'#e11d2e',k:STL[c.st]||'שינוי',x:chgName(c)+' · '+dayLabel(c.d)});});
- S.hw.filter(function(h){return !h.done&&(h.src==='moodle'||h.src==='classroom');}).sort(function(a,b){return (a.due||'9')<(b.due||'9')?-1:1;}).forEach(function(h){up.push({c:SRCC[h.src],k:SRCN[h.src],x:h.t+(h.due?' · '+dayLabel(h.due):'')});});
+ S.hw.filter(function(h){return !h.done&&(h.src==='moodle'||h.src==='classroom')&&(!h.due||h.due>=t);}).sort(function(a,b){return (a.due||'9')<(b.due||'9')?-1:1;}).forEach(function(h){up.push({c:SRCC[h.src],k:SRCN[h.src],x:h.t+(h.due?' · '+dayLabel(h.due):'')});});
  var ud='<div class="tall nu"><span class="k">עדכונים</span>'+(up.length?up.slice(0,4).map(function(u){return '<div class="ui"><i style="background:'+u.c+'"></i><div><small>'+esc(u.k)+'</small><span>'+esc(u.x)+'</span></div></div>';}).join('')+(up.length>4?'<small class="muted">ועוד '+(up.length-4)+'</small>':''):'<span class="muted small">אין שינויים במערכת ואין מטלות חדשות.</span>')+'</div>';
  return topbar(greet())+(SHELLUPD?'<button class="upd" data-act="shellupd">יש עדכון לאפליקציה עצמה. לחצו להורדה</button>':'')+homeCal()+'<div class="duo">'+ex+ud+'</div>'+hwBlock();
 }
