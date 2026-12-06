@@ -1162,7 +1162,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='45';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='46';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -2757,6 +2757,8 @@ function msMerge(d){
  S.ms.n={hw:(d.hw||[]).length,g:(d.grades||[]).length,m:(d.mail||[]).length};
  return n;
 }
+var PWBUSY=0,PWMSG='';
+window.onMsPw=function(r){PWBUSY=0;PWMSG={ok:'✓ התחברתי! מעכשיו החיבור יתחדש לבד.',wrong:'שם המשתמש או הסיסמה לא נכונים',no_semel:'חסר סמל בית ספר',net:'אין חיבור לאינטרנט, נסה שוב',no_session:'משוב לא החזיר חיבור, נסה שוב',bad:'חסרים פרטים'}[r]||('שגיאה: '+r);render();};
 function msCard(){
  if(!NB||!NB.msInfo)return '';var i=msInfo(),M=S.ms||{};
  if(!i.on)return '<div class="card"><b>משוב – שיעורי בית, ציונים, הודעות והתנהגות</b><p class="muted small">לוחצים על הכפתור, בוחרים "הזדהות משרד החינוך" ונכנסים כרגיל. כשמשוב נפתח, המסך ייסגר לבד. אחר כך האפליקציה בודקת כל שעה (6:00–22:00), וגם מיד כשמגיעה התראה ממשוב.</p><div class="r2b"><button class="btn" data-act="mslogin">התחברות למשוב</button><button class="btn ghost" data-act="msraw">שמירת קובץ לבדיקה</button></div></div>';
@@ -2765,6 +2767,14 @@ function msCard(){
   (M.n?'<p class="small">שיעורי בית: '+M.n.hw+' · ציונים: '+M.n.g+' · הודעות: '+M.n.m+'</p><p class="muted small">שיעורי בית נכנסים למשימות, ציונים למסך הציונים, והודעות ל"חדש מהמקורות".</p>':'')+
   (bh?'<div class="shl"><div class="shv"><b>📋 אירועי התנהגות אחרונים</b>'+bh+'</div></div>':'')+
   '<div class="r2b" style="margin-top:8px"><button class="btn ghost" data-act="mssync">'+(MSBUSY?'בודק...':'בדיקה עכשיו')+'</button>'+(i.err==='expired'?'<button class="btn" data-act="mslogin">התחברות מחדש</button>':'<button class="btn ghost" data-act="msout">ניתוק</button>')+'</div>'+
+  '<hr style="opacity:.2;margin:12px 0"><b>🔐 חיבור אוטומטי למשוב</b>'+(i.hasPass?
+   '<p class="small"><span style="color:#16a34a">✓ פעיל</span> · '+esc(i.pwUser||'')+'</p><p class="muted small">כשהחיבור למשוב פג, האפליקציה מתחברת מחדש לבד. הסיסמה שמורה מוצפנת בטלפון בלבד.</p><div class="r2b"><button class="btn ghost" data-act="mspwoff">הסרת החיבור האוטומטי</button></div>':
+   '<p class="muted small">שם משתמש וסיסמה של משוב (לא של משרד החינוך). כך האפליקציה תתחבר מחדש לבד בכל פעם שהחיבור פג. הסיסמה נשמרת מוצפנת בטלפון בלבד.</p>'+
+   '<input id="mspwS" inputmode="numeric" placeholder="סמל בית ספר" value="'+esc(i.semel||'')+'" style="width:100%;margin:4px 0">'+
+   '<input id="mspwU" autocomplete="username" placeholder="שם משתמש במשוב" value="'+esc(i.pwUser||'')+'" style="width:100%;margin:4px 0">'+
+   '<input id="mspwP" type="password" autocomplete="current-password" placeholder="סיסמה במשוב" style="width:100%;margin:4px 0">'+
+   (PWMSG?'<p class="small">'+esc(PWMSG)+'</p>':'')+
+   '<div class="r2b"><button class="btn" data-act="mspwon">'+(PWBUSY?'מתחבר...':'שמירה והתחברות')+'</button></div>')+
   '<hr style="opacity:.2;margin:12px 0"><b>מודל</b><p class="muted small">'+(S.ics.url?'מחובר. המטלות של מודל נכנסות למשימות.':'לוחצים על הכפתור ונכנסים למודל עם תעודת הזהות והסיסמה של משוב. משם הכול יקרה לבד והמסך ייסגר.')+'</p>'+
   '<div class="r2b"><button class="btn'+(S.ics.url?' ghost':'')+'" data-act="msmoodle">'+(S.ics.url?'חיבור מודל מחדש':'חיבור מודל')+'</button><button class="btn ghost" data-act="msraw">שמירת קובץ לבדיקה</button></div></div>';
 }
@@ -2967,6 +2977,8 @@ var ACT={
  mslogin:function(){NB.msLogin();},
  msmoodle:function(){NB.msMoodle();},
  mssync:function(){if(MSBUSY)return;MSBUSY=1;NB.msSync('lomdimMsSync');render();},
+ mspwon:function(){if(PWBUSY||!NB.msSetPass)return;var s=(document.getElementById('mspwS')||{}).value||'',u=(document.getElementById('mspwU')||{}).value||'',pe=document.getElementById('mspwP'),pw=pe?pe.value:'';if(!u||!pw){PWMSG='צריך שם משתמש וסיסמה';render();return;}PWBUSY=1;PWMSG='';if(pe)pe.value='';NB.msSetPass(s,u,pw,'onMsPw');pw='';render();},
+ mspwoff:function(){if(!confirm('להסיר את החיבור האוטומטי?'))return;NB.msClearPass();PWMSG='';render();},
  msout:function(){if(!confirm('לנתק את משוב?'))return;NB.msLogout();render();},
  msraw:function(){var r=NB.msRaw();if(!r){toast('אין עדיין מידע');return;}var f=NB.saveBackup('mashov-'+today()+'.json',r);toast(f?'נשמר ב-'+f:'השמירה נכשלה');},
  shout:function(){if(!confirm('לנתק את שחף?'))return;NB.shLogout();S.sh={rows:[],keys:S.sh.keys,cls:'',at:0};save();render();},
