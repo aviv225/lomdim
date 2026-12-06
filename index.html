@@ -1162,7 +1162,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='44';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='45';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -3161,6 +3161,7 @@ useCourse(COURSES[S.course]?S.course:'biotech');
 try{var ps2=NB&&NB.personalSeed&&NB.personalSeed();if(ps2){ps2=JSON.parse(ps2);if(ps2.ttv&&ps2.ttv>(S.ttv||0)&&ps2.tt){S.tt=ps2.tt;S.ttv=ps2.ttv;}}}catch(e){}
 try{if(S.sh&&S.sh.px)shToCal();}catch(e){}
 if(!S.mka){S.mka={todo:[]};try{var ps3=NB&&NB.personalSeed&&NB.personalSeed();if(ps3){ps3=JSON.parse(ps3);(ps3.mka||[]).forEach(function(t){S.mka.todo.push({t:t,ok:false});});}}catch(e){}}
+try{if(NB&&NB.shKeys&&NB.shRaw){shRefresh();NB.shKeys(JSON.stringify(shKeys()));}}catch(e){}
 if(!S.mig44){S.mig44=1;S.mig43=1;S.inbox.forEach(function(x){if(String(x.id).indexOf('msh_')===0&&x.st!=='hidden'){x.st='hidden';var id=x.id.slice(4);if(!hwById(id))S.hw.push({id:id,t:String(x.text).slice(0,120),subj:String(x.title).split(' · ')[0],due:findDue(x.text,x.t)||'',done:false,src:'mashov',note:x.text});}});}
 if(!S.mig43){S.mig43=1;S.hw=S.hw.filter(function(h){if(h.src==='mashov'&&!h.done&&!looksTask(h.note||h.t)){inbAdd({id:'msh_'+h.id,src:'mashov',title:(h.subj||'משוב')+' · מהשיעור',text:h.note||h.t,t:Date.parse(h.ld)||Date.now()});return false;}return true;});}
 if(!S.tt){S.tt={};try{var ps=NB&&NB.personalSeed&&NB.personalSeed();if(ps){ps=JSON.parse(ps);S.tt=ps.tt||{};(ps.events||[]).forEach(function(e){if(!S.events.some(function(x){return x.id===e.id;}))S.events.push(e);});}}catch(e){}}
