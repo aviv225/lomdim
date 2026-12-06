@@ -1077,6 +1077,14 @@ body{background:radial-gradient(900px 520px at 110% -8%,#d3e2ff 0,rgba(211,226,2
 .hwk-g .hwkh span{background:#ede9fe;color:#6d28d9}.hwk-g .hw::before{background:#8b5cf6}
 .hwk-n .hwkh span{background:#f1f5f9}.hwk-n .hw::before{background:#94a3b8}
 .hks{display:flex;gap:6px}.hks button{flex:1}
+.hcd2 .u{direction:ltr;gap:2px}.hcd2 span+span::before{content:":";position:absolute;margin-inline-start:-5px;font-weight:900;opacity:.6;font-size:15px}
+.hcd2 span{position:relative;padding:0 3px}.hcd2 b{font-size:17px}.hcd2{min-width:0;padding:7px 9px}
+.tall.nu .ui span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hwk{border-radius:24px;padding:10px 10px 4px;margin-bottom:14px;background:linear-gradient(170deg,color-mix(in srgb,var(--kc) 14%,rgba(255,255,255,.75)),rgba(255,255,255,.55));border:1px solid color-mix(in srgb,var(--kc) 25%,transparent)}
+.hwk-c{--kc:#16a34a}.hwk-h{--kc:#2563eb}.hwk-m{--kc:#f97316}
+.hwkh{margin:0 4px 10px}.hwkh i{font-style:normal;width:32px;height:32px;border-radius:11px;display:grid;place-items:center;font-size:17px;background:var(--kc);box-shadow:0 6px 14px -6px var(--kc)}
+.hwkh b{font-size:16px}.hwk .hwkh span{background:var(--kc);color:#fff}
+.hwk .hw::before{background:var(--kc)}.hwk .hw.late::before{background:#ef4444}
 </style>
 
 <div id="app"></div>
@@ -1100,7 +1108,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='41';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='42';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -1897,13 +1905,18 @@ function ntStop(){try{if(NB)NB.timerStop();}catch(e){}}
 setInterval(function(){if(!TM.run)return;var l=tleft();var e=document.getElementById('tmr');if(e){e.textContent=tfmt(l);var r=document.getElementById('tring');if(r)r.setAttribute('stroke-dashoffset',(RC*(l/tdur(TM.mode))).toFixed(1));}if(l<=0)tdone();},250);
 function greet(){var h=new Date().getHours();return h<5?'לילה טוב':h<12?'בוקר טוב':h<17?'צהריים טובים':h<21?'ערב טוב':'לילה טוב';}
 var HCAL={m:'w',off:0,sel:''};
-function shChg(){var t=today(),out=[];shMine().filter(function(r){return /שינוי|ביטול/.test(r.v||'');}).forEach(function(r){
- var z=(r.tab||'')+' '+(r.txt||''),m=z.match(/(\d{1,2})[.\/](\d{1,2})/),d='';
- if(m){var y=pd(t).getFullYear(),dd=new Date(y,+m[2]-1,+m[1]);if(dd<pd(t)-200*864e5)dd.setFullYear(y+1);d=dstr(dd);}
- else{for(var i=0;i<6;i++)if(z.indexOf(DAYN[i])>=0){d=t;while(pd(d).getDay()!==i)d=addD(d,1);break;}}
- out.push({d:d,x:String(r.txt||'').replace(/\s+/g,' ').trim(),cx:/ביטול|בוטל/.test(z)});});return out;}
+function shChg(){var t=today(),out=[],cur='',k=shKeys(),G=(S.shpx||S.sh.px||{}).grp||[];
+ (S.sh.rows||[]).forEach(function(r){if(!/שינוי/.test(r.v||''))return;var x=String(r.txt||'').replace(/\s+/g,' ').trim();
+  var dm=x.match(/^יום\s+\S+,?\s*(\d{1,2})\s+(\S+)/);if(dm){var mi=HMON.indexOf(dm[2]);if(mi>=0){var y=pd(t).getFullYear();if(mi<pd(t).getMonth()-3)y++;cur=dstr(new Date(y,mi,+dm[1]));}return;}
+  if(/^מעודכן/.test(x)||!x)return;
+  if(k.length&&!k.some(function(q){return x.indexOf(q)>=0;}))return;
+  var hr=(x.match(/^שעו?רי?ם?\s*([\d\s\-–]+)\|/)||[])[1],body=x.replace(/^[^|]*\|\s*/,'');
+  var sub='';G.concat((S.sh.grp||[]).map(function(q){var p=q.split('|');return {sub:p[0],tch:p[1]};})).forEach(function(g){if(!sub&&g.sub&&body.indexOf(g.sub)>=0)sub=g.sub.replace(/\s*\d+$/,'');});
+  var cx=/ביטול|בוטל/.test(body),ex=/מבחן/.test(body),lab=cx?'בוטל':ex?'מבחן':/חדר/.test(body)?'שינוי חדר':'שינוי';
+  out.push({d:cur,h:hr?String(hr).trim():'',cx:cx,lab:lab,sub:sub||body.split(' ').slice(-3).join(' '),x:body});});
+ return out;}
 function dayMarks(ds){var a=[];(S.chg||[]).forEach(function(c){if(c.d===ds){var b=BELLS[c.p-1]||[''];a.push({k:'kc',t:(c.st==='canceled'?'בוטל: ':'שינוי: ')+chgName(c),c:c.st==='canceled'?'#fee2e2':'#fef3c7',f:c.st==='canceled'?'#b91c1c':'#b45309',s:b[0],full:(STL[c.st]||'שינוי')+': '+chgName(c)+(c.room?' · חדר '+c.room:'')});}});
- shChg().forEach(function(c){if(c.d===ds)a.push({k:'kc',t:(c.cx?'בוטל':'שינוי')+' (שחף)',c:c.cx?'#fee2e2':'#fef3c7',f:c.cx?'#b91c1c':'#b45309',full:c.x});});allEvents().forEach(function(e){if(e.d===ds){var c=e.type==='exam'?colOf(exSubj(e)):'#94a3b8';a.push({k:e.type==='exam'?'kx':'kv',t:exSubj(e)||e.t,id:e.id,c:bgOf(c),f:fgOf(c),s:e.s,full:e.t});}});S.hw.forEach(function(h){if(!h.done&&h.due===ds)a.push({k:'kh',t:h.t,c:'#dbeafe',f:'#1d4ed8',full:h.t});});return a;}
+ shChg().forEach(function(c){if(c.d===ds)a.push({k:'kc',t:c.lab+': '+c.sub,c:c.cx?'#fee2e2':'#fef3c7',f:c.cx?'#b91c1c':'#b45309',s:c.h?'שעה '+c.h:'',full:c.lab+': '+c.sub+(c.h?' · שעה '+c.h:'')});});allEvents().forEach(function(e){if(e.d===ds){var c=e.type==='exam'?colOf(exSubj(e)):'#94a3b8';a.push({k:e.type==='exam'?'kx':'kv',t:exSubj(e)||e.t,id:e.id,c:bgOf(c),f:fgOf(c),s:e.s,full:e.t});}});S.hw.forEach(function(h){if(!h.done&&h.due===ds)a.push({k:'kh',t:h.t,c:'#dbeafe',f:'#1d4ed8',full:h.t});});return a;}
 function mkBtn(m,cls){return '<button class="'+cls+' '+m.k+'" style="--mc:'+m.c+';--mf:'+m.f+'" data-act="'+(m.id?'exd':m.k==='kc'?'tab':'tab')+'" '+(m.id?'data-id="'+esc(m.id)+'"':m.k==='kc'?'data-t="cal"':'data-t="hw"')+'>'+esc(m.t)+'</button>';}
 function homeCal(){
  var t=today(),body='',lab='';
@@ -1925,7 +1938,7 @@ function critUpd(){
  (S.chg||[]).forEach(function(c){var b=BELLS[c.p-1]||['',''];if(c.d===t&&b[1]&&b[1]<=now)return;if(c.d!==t&&c.d!==nd)return;
   var tl=((S.tt||{})[pd(c.d).getDay()]||[]).filter(function(x){return x.p===c.p;})[0],rc=c.room&&tl&&tl.room&&c.room!==tl.room;
   u.push({c:c.st==='canceled'?'#e11d2e':'#f59e0b',k:dayLabel(c.d)+' · '+(b[0]||'שעה '+c.p),x:(c.st==='canceled'?'בוטל: ':rc?'חדר חדש: ':(STL[c.st]||'שינוי')+': ')+chgName(c)+(rc?' ← '+c.room:''),o:c.d+b[0]});});
- shChg().forEach(function(c){if(c.d&&c.d<t)return;u.push({c:c.cx?'#e11d2e':'#f59e0b',k:(c.d?dayLabel(c.d)+' · ':'')+'שחף',x:c.x,o:(c.d||t)+'00'});});
+ shChg().forEach(function(c){if(c.d&&c.d<t)return;u.push({c:c.cx?'#e11d2e':'#f59e0b',k:(c.d?dayLabel(c.d):'')+(c.h?' · שעה '+c.h:''),x:c.lab+': '+c.sub,o:(c.d||t)+(c.h||'00')});});
  allEvents().forEach(function(e){if(e.type==='exam'&&(e.d===t||(e.d===nd&&late))&&!(e.d===t&&(e.e||e.s)<=now))u.push({c:'#7c3aed',k:dayLabel(e.d)+' · '+e.s,x:'מבחן: '+exSubj(e),o:e.d+e.s,id:e.id});});
  S.hw.forEach(function(h){if(h.done||!h.due)return;var ms=dueMs(h)-Date.now();if(ms>-12*3600000&&ms<36*3600000)u.push({c:ms<0?'#e11d2e':'#2563eb',k:ms<0?'עבר מועד ההגשה':'להגשה '+dayLabel(h.due),x:h.t,o:h.due+(h.dueT||'23:59')});});
  return u.sort(function(a,b){return a.o<b.o?-1:1;});
@@ -2420,7 +2433,7 @@ function hms(ms){var s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3
 function hcdHTML(h){if(!h.due||h.done)return '';var ms=dueMs(h)-Date.now();if(ms<0){var ld=Math.max(1,Math.round((pd(today())-pd(h.due))/864e5));return '<div class="hcd2 late"><b>'+ld+'</b><i>'+(ld===1?'יום':'ימים')+' באיחור</i></div>';}
  return '<div class="hcd2'+(ms<864e5?' hot':ms<3*864e5?' warm':'')+'" data-due="'+dueMs(h)+'">'+hcdIn(ms)+'</div>';}
 function hcdIn(ms){var d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4),x=Math.floor(ms%6e4/1e3);function p(n){return String(n).padStart(2,'0');}
- return '<div class="u">'+(d?'<span><b>'+d+'</b><i>ימים</i></span>':'')+'<span><b>'+p(h)+'</b><i>שעות</i></span><span><b>'+p(m)+'</b><i>דק׳</i></span>'+(d?'':'<span><b>'+p(x)+'</b><i>שנ׳</i></span>')+'</div>';}
+ return '<div class="u">'+(d?'<span><b>'+d+'</b><i>ימים</i></span>':'')+'<span><b>'+p(h)+'</b><i>שעות</i></span><span><b>'+p(m)+'</b><i>דק׳</i></span><span><b>'+p(x)+'</b><i>שנ׳</i></span></div>';}
 function dueTxt(h){if(!h.due)return 'בלי תאריך';if(h.done)return 'הוגש';var ms=dueMs(h)-Date.now(),dd=Math.round((pd(h.due)-pd(today()))/864e5);
  if(ms<0){var ld=Math.max(1,-dd);return '<em class="late">באיחור של '+(ld===1?'יום':ld+' ימים')+'</em>';}
  if(ms<48*3600000)return '<em class="cdn" data-due="'+dueMs(h)+'">נשארו '+hms(ms)+'</em>';
@@ -2444,8 +2457,7 @@ function viewTask(){
   '<div class="exsec"><h3>פרטים</h3>'+(h.subj?'<div class="kv"><span>מקצוע</span><b>'+esc(h.subj)+'</b></div>':'')+'<div class="kv"><span>מקור</span><b>'+(SRCN[h.src]||'הוספה ידנית')+'</b></div>'+(h.ct?'<div class="kv"><span>פורסם</span><b>'+fmtD(h.ct)+'</b></div>':'')+(h.ld?'<div class="kv"><span>ניתן בשיעור</span><b>'+fmtD(h.ld)+'</b></div>':'')+'</div>'+
   '<div class="tka">'+(h.url&&NB?'<button class="btn" data-act="hwurl" data-id="'+h.id+'">פתיחה ב'+(SRCN[h.src]||'מקור')+' ↗</button>':'')+
   '<button class="btn'+(h.done?' ghost':'')+'" data-act="hwt" data-id="'+h.id+'">'+(h.done?'סימון כלא בוצע':'✓ סימון כבוצע')+'</button>'+
-  (NB&&h.due&&!h.done?'<button class="btn ghost" data-act="hwcal" data-id="'+h.id+'">הוספה ליומן</button>':'')+'</div>'+
-  '<div class="exsec"><h3>סוג המשימה</h3><div class="seg hks">'+['g','h','n'].map(function(k){return '<button class="'+(hwKind(h)===k?'on':'')+'" data-act="hwkind" data-id="'+h.id+'" data-k="'+k+'">'+HWK[k].replace(/^\S+ /,'')+'</button>';}).join('')+'</div></div>';
+  (NB&&h.due&&!h.done?'<button class="btn ghost" data-act="hwcal" data-id="'+h.id+'">הוספה ליומן</button>':'')+'</div>';
 }
 function hwBlock(){
  var o=hwOpen();
@@ -2453,18 +2465,16 @@ function hwBlock(){
  return '<div class="sec"><span>מטלות'+(o.length?' ('+o.length+')':'')+'</span><button class="link" data-act="tab" data-t="hw">'+(o.length?'הכול והוספה':'+ הוספה')+'</button></div>'+
   (o.length?hwGroups(o.slice(0,8),false)+(o.length>8?'<button class="link" style="display:block;margin:2px auto 8px" data-act="tab" data-t="hw">ועוד '+(o.length-8)+' מטלות ←</button>':''):'<div class="empty">אין מטלות פתוחות. אפשר לנוח 🎉</div>');
 }
-var HWK={g:'📊 משימות עם ציון',h:'📚 שיעורי בית',n:'🗂️ משימות בלי שיעור'};
-function hwKind(h){if(h.kind)return h.kind;var z=(h.t||'')+' '+(h.desc||h.note||'');
- if(h.pts>0||/מבחן|בוחן|עבודה|עבודת|פרויקט|פרוייקט|ציון|מסכמ|דו"ח|דוח|הערכה|הגשה סופית|תלקיט|מטלת ביצוע/.test(z))return 'g';
- if(!h.subj)return 'n';return 'h';}
-function hwGroups(list,full){return ['g','h','n'].map(function(k){var a=list.filter(function(h){return hwKind(h)===k;});if(!a.length)return '';
- return '<div class="hwk hwk-'+k+'"><div class="hwkh"><b>'+HWK[k]+'</b><span>'+a.length+'</span></div>'+a.map(function(h){return hwRow(h,full);}).join('')+'</div>';}).join('');}
+var HWK={c:'קלאסרום',h:'שיעורי בית',m:'מודל'},HWI={c:'🏫',h:'📚',m:'🎓'};
+function hwKind(h){return h.src==='classroom'?'c':h.src==='moodle'?'m':'h';}
+function hwGroups(list,full){return ['c','h','m'].map(function(k){var a=list.filter(function(h){return hwKind(h)===k;});if(!a.length)return '';
+ return '<div class="hwk hwk-'+k+'"><div class="hwkh"><i>'+HWI[k]+'</i><b>'+HWK[k]+'</b><span>'+a.length+'</span></div>'+a.map(function(h){return hwRow(h,full);}).join('')+'</div>';}).join('');}
 function viewHW(){
  var o=hwOpen(),d=S.hw.filter(function(h){return h.done;}).sort(function(a,b){return (b.doneAt||'')<(a.doneAt||'')?-1:1;}).slice(0,15);
  var so='<option value="">בלי מקצוע</option>'+subjList().map(function(x){return '<option'+(HWF.subj===x?' selected':'')+'>'+esc(x)+'</option>';}).join('');
  return topbar('מטלות')+
   inbHTML()+'<div class="fm open" id="hwform"><label>מה צריך לעשות?<input id="hw-t" placeholder="למשל: תרגילים 1–5 עמוד 40" maxlength="120" value="'+esc(HWF.t||'')+'"></label>'+
-  '<div class="r2"><label>מקצוע<select id="hw-s">'+so+'</select></label><label>סוג<select id="hw-k"><option value="h">שיעורי בית</option><option value="g">עם ציון</option><option value="n">בלי שיעור</option></select></label><label>להגשה עד<input type="date" id="hw-d" value="'+(HWF.due||addD(today(),1))+'"></label></div>'+
+  '<div class="r2"><label>מקצוע<select id="hw-s">'+so+'</select></label><label>להגשה עד<input type="date" id="hw-d" value="'+(HWF.due||addD(today(),1))+'"></label></div>'+
   '<button class="btn" data-act="hwadd">הוספה</button></div>'+
   '<div class="sec"><span>לביצוע ('+o.length+')</span></div>'+(o.length?hwGroups(o,true):'<p class="muted small">הכול בוצע!</p>')+
   (d.length?'<div class="sec"><span>בוצעו לאחרונה</span></div>'+d.map(function(h){return hwRow(h,true);}).join(''):'');
@@ -2854,7 +2864,7 @@ var ACT={
  hwt:function(i,el){var h=hwById(el.dataset.id);if(!h)return;var x=hwSet(h,!h.done);if(h.done){sfx(x?'ok':'tap',1);if(x)toast('סומן כבוצע');}else sfx('tap');save();var y=window.scrollY;render();window.scrollTo(0,y);},
  hwkind:function(i,e){var h=hwById(e.dataset.id);if(h){h.kind=e.dataset.k;save();render();toast('עודכן');}},
  hwadd:function(){var t=($('#hw-t').value||'').trim();if(!t){toast('כתבו מה צריך לעשות');return;}HWF.subj=$('#hw-s').value;
-  S.hw.push({id:'h'+Date.now(),t:t,subj:HWF.subj,due:$('#hw-d').value,done:false,src:HWF.src||'',kind:($('#hw-k')||{}).value||''});if(HWF.inb){var ib=inbById(HWF.inb);if(ib)ib.st='added';}HWF.t='';HWF.due='';HWF.inb='';HWF.src='';save();render();sfx('pop');toast('נוסף למטלות');var f=$('#hw-t');if(f)f.focus();},
+  S.hw.push({id:'h'+Date.now(),t:t,subj:HWF.subj,due:$('#hw-d').value,done:false,src:HWF.src||''});if(HWF.inb){var ib=inbById(HWF.inb);if(ib)ib.st='added';}HWF.t='';HWF.due='';HWF.inb='';HWF.src='';save();render();sfx('pop');toast('נוסף למטלות');var f=$('#hw-t');if(f)f.focus();},
  hwdel:function(i,el){var id=el.dataset.id;S.hw=S.hw.filter(function(h){return h.id!==id;});save();var y=window.scrollY;render();window.scrollTo(0,y);},
  ttday:function(i,el){TTD=+el.dataset.d;render();},
  wkd:function(i,el){WKD=+el.dataset.d;render();},
