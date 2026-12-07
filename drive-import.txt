@@ -1,6 +1,7 @@
 /**
  * מרכז הלימוד – קולט חומרים מהקלאסרום (רץ בחשבון האישי, זה עם הדרייב של הלימודים)
- * מקבל קבצים מהסקריפט שרץ בחשבון בית הספר ושומר אותם בתיקייה "קלאסרום" בדרייב.
+ * מקבל קבצים מסקריפט הסנכרון (בחשבון בית הספר / בחשבון האישי השני) ושומר אותם בדרייב הזה:
+ * הקלאסרום לתיקייה "קלאסרום", ושאר הדרייב לתיקייה "גיבוי מהדרייבים".
  *
  * הפעלה חד-פעמית:
  * 1. מריצים את הפונקציה setup (למעלה: בוחרים setup ← הפעלה), מאשרים הרשאות.
@@ -35,8 +36,8 @@ function doPost(e) {
     var ex = f.getFilesByName(name);
     if (ex.hasNext()) {
       var old = ex.next();
-      if (!o.doc) return out_({ ok: 1, skipped: 1, id: old.getId() });
-      old.setTrashed(true); // מסמך "תוכן הכיתה" מתעדכן בכל הרצה
+      if (!o.doc && !o.replace) return out_({ ok: 1, skipped: 1, id: old.getId() });
+      old.setTrashed(true); // קובץ שהשתנה / מסמך "תוכן הכיתה" מתעדכנים (הגרסה הישנה עוברת לפח)
     }
     var file;
     if (o.doc) {
@@ -66,9 +67,12 @@ function root_() {
   return it.hasNext() ? it.next() : DriveApp.createFolder(ROOT_NAME);
 }
 
+/* התיקייה הראשונה בנתיב נמצאת לפי שם בכל הדרייב (למשל "קלאסרום" שבתוך "כיתה י'"), ואם אין – נוצרת בראש הדרייב */
 function path_(parts) {
-  var f = root_();
-  parts.forEach(function (n) {
+  if (!parts.length) return root_();
+  var it0 = DriveApp.getFoldersByName(String(parts[0]));
+  var f = it0.hasNext() ? it0.next() : DriveApp.getRootFolder().createFolder(String(parts[0]));
+  parts.slice(1).forEach(function (n) {
     n = String(n).replace(/[\/\\]/g, '-').slice(0, 120);
     var it = f.getFoldersByName(n);
     f = it.hasNext() ? it.next() : f.createFolder(n);
