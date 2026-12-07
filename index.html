@@ -1187,6 +1187,14 @@ body{background:radial-gradient(900px 520px at 110% -8%,#d3e2ff 0,rgba(211,226,2
 .dr small{color:var(--muted)}.dr em{font-style:normal;background:#2563eb;color:#fff;font-size:11.5px;font-weight:800;border-radius:6px;padding:1px 6px;margin-inline-start:4px}.dr.lv{font-weight:700}.gn{color:#16a34a;font-weight:700}
 .hu2{padding:6px 0;border-top:1px solid #f1f5f9;font-size:15.5px}.hu2:first-of-type{border-top:0}.hu2 small{display:block;color:var(--muted);font-size:13px}
 .exr{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;background:none;border:0;border-top:1px solid #f1f5f9;padding:8px 0;font:inherit;color:var(--ink);text-align:start}.exr:first-of-type{border-top:0}.exr b{font-size:19px}.exr .bpill{color:#fff!important;opacity:1!important}
+.av{width:60px;height:60px;border-radius:50%;overflow:hidden;background:#eaf2ff;border:2px solid #dbe5f5;flex:none}.av img{display:block;width:200%;max-width:none;margin:0 -50% 0}
+.hrow.sm{padding:8px 12px}.hrow.sm .hrk{font-size:12px}.hrow.sm .hu2{font-size:14px;padding:4px 0}.hrow.sm .hu2 small{font-size:12px}
+.hrow.sm .exr{padding:5px 0}.hrow.sm .exr b{font-size:15.5px}.hrow.sm .hrs{font-size:12px}.hrow.sm .bpill{font-size:12px;padding:4px 10px}
+.md{padding:8px 12px}.mdi{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:14.5px}.mdi span{flex:1}.mdi.ok span{text-decoration:line-through;color:var(--muted)}
+.mdc{width:22px;height:22px;border-radius:7px;border:2px solid #2563eb;background:#fff;color:#fff;font-weight:900;font-size:13px;padding:0;display:grid;place-items:center}.mdi.ok .mdc{background:#2563eb}
+.mdx{border:0;background:none;color:var(--muted);font-size:18px;padding:0 4px}
+.mda{display:flex;gap:6px;margin-top:4px}.mda input{flex:1;min-width:0;border:1.5px solid #e5e7eb;border-radius:10px;padding:6px 10px;font:inherit;font-size:14px}.mda button{border:0;border-radius:10px;background:#2563eb;color:#fff;font-size:20px;width:38px;border-bottom:3px solid #1e40af}
+.cbx i.kho{background:#fef3c7;color:#92400e}.cbx.hl{background:repeating-linear-gradient(135deg,#fffbeb 0 6px,#fef3c7 6px 12px)}
 </style>
 
 <div id="app"></div>
@@ -1210,7 +1218,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='50';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='51';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -3072,6 +3080,9 @@ var ACT={
  exd:function(i,el){EXID=el.dataset.id;if(VIEW!=='exam')EXBACK=VIEW;VIEW='exam';render();window.scrollTo(0,0);},
  exhide:function(){if(!confirm('להסתיר את המבחן הזה? הוא לא יופיע יותר.'))return;S.exHide=S.exHide||{};S.exHide[EXID]=1;save();VIEW=EXBACK||'exams';render();toast('המבחן הוסתר');},
  hcs:function(i,el){HCAL.sel=el.dataset.d;render();},
+ mdadd:function(){var e=document.getElementById('mdin'),v=(e&&e.value||'').trim();if(!v)return;myDay().it.push({t:v,ok:0});save();render();var f=document.getElementById('mdin');if(f)f.focus();},
+ mdtog:function(i,el){var x=myDay().it[+el.dataset.i];if(x){x.ok=x.ok?0:1;save();render();}},
+ mddel:function(i,el){myDay().it.splice(+el.dataset.i,1);save();render();},
  nf:function(i,el){NF=el.dataset.f;render();},
  mssend:function(){if(CMBUSY)return;cmKeep();var sb=(CMP.s||'').trim(),bd=(CMP.b||'').trim();
   if(!(CMP.to||[]).length){toast('בחרו למי לשלוח');return;}if(sb.length<2){toast('כתבו נושא');return;}if(bd.length<2&&!(CMP.f||[]).length){toast('כתבו את ההודעה');return;}
@@ -3210,7 +3221,7 @@ var ACT={
 app.addEventListener('change',function(e){if(e.target&&e.target.id==='cm-file'){var fl=e.target.files&&e.target.files[0];if(!fl)return;if(fl.size>10*1024*1024){toast('הקובץ גדול מדי (עד 10MB)');return;}var rd=new FileReader();rd.onload=function(){cmKeep();CMP.f=CMP.f||[];CMP.f.push({n:fl.name,m:fl.type||'application/octet-stream',b:String(rd.result).split(',')[1]||'',sz:fl.size});render();};rd.readAsDataURL(fl);}});
 app.addEventListener('focusin',function(e){var k=e.target&&e.target.dataset&&e.target.dataset.cq;if(k){var b=document.getElementById('sug-'+k);if(b)b.innerHTML=cmSug(k,e.target.value);}});
 app.addEventListener('input',function(e){var cq=e.target&&e.target.dataset&&e.target.dataset.cq;if(cq){var bx=document.getElementById('sug-'+cq);if(bx)bx.innerHTML=cmSug(cq,e.target.value);return;}var fs=e.target&&e.target.dataset&&e.target.dataset.fs;if(fs){S.fset[fs]=+e.target.value;save();var b=document.getElementById('fs-'+fs);if(b)b.textContent=e.target.value+' דק׳';if(!TM.run&&TM.mode===fs){TM.left=tdur(fs);var t=document.getElementById('tmr');if(t)t.textContent=tfmt(TM.left);}return;}if(e.target&&e.target.id==='tyin'&&L&&L.st&&!L.st.checked){L.st.typed=e.target.value;drawFoot();}});
-app.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&e.target.id==='tyin'&&L&&L.st&&!L.st.checked&&(L.st.typed||'').trim()){e.preventDefault();ACT.check();}});
+app.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&e.target.id==='mdin'){e.preventDefault();ACT.mdadd();return;}if(e.key==='Enter'&&e.target&&e.target.id==='tyin'&&L&&L.st&&!L.st.checked&&(L.st.typed||'').trim()){e.preventDefault();ACT.check();}});
 app.addEventListener('click',function(e){
  var el=e.target.closest('[data-act]');if(!el||el.disabled)return;
  var a=el.dataset.act;var i=el.dataset.i!==undefined?+el.dataset.i:null;
@@ -3241,6 +3252,7 @@ function sysUpd(){var t=today(),now=hhmm(),u=[];
   u.push({r:cx,t:cx?'ביטול שיעור':ex?'מבחן ב'+nm:(STL[c.st]||'שינוי'),n:cx||!ex?nm:'',s:ex?wkRel(c.d)+' · '+b[0]+'-'+b[1]+(c.room?' · חדר: '+c.room:''):wkRel(c.d)+' בשעה '+b[0]+(c.room&&!cx?' · חדר: '+c.room:''),o:c.d+b[0]});});
  shChg().forEach(function(c){if(c.d&&c.d<t)return;var tm=perT(c.h),rm=(c.x.match(/חדר:?\s*([^\s|]+)/)||[])[1]||'',ex=c.lab==='מבחן',sb=nice(c.sub);
   u.push({r:c.cx,t:c.cx?'ביטול שיעור':ex?'מבחן ב'+sb:c.lab,n:ex?'':sb,s:ex?wkRel(c.d||t)+' · '+tm[0]+'-'+tm[1]+(rm?' · חדר: '+rm:''):wkRel(c.d||t)+(tm[0]?' בשעה '+tm[0]:'')+(rm&&!c.cx?' · חדר: '+rm:''),o:(c.d||t)+tm[0]});});
+ var seen={};u=u.filter(function(x){if(/^מבחן/.test(x.t))return false;var k=x.t+'|'+x.n+'|'+x.s;if(seen[k])return false;seen[k]=1;return true;});
  return u.sort(function(a,b){return a.o<b.o?-1:1;});}
 function tcdTxt(ms){if(ms<=0)return 'עבר המועד';var due=dstr(new Date(Date.now()+ms)),dd=Math.round((pd(due)-pd(today()))/864e5);
  if(ms>48*36e5)return 'בעוד '+dd+' ימים';function p(n){return String(n).padStart(2,'0');}var h=Math.floor(ms/36e5),m=Math.floor(ms%36e5/6e4),s=Math.floor(ms%6e4/1e3);
@@ -3258,12 +3270,12 @@ function homeCal(){
  var t=today(),body='',lab='',sel=HCAL.sel||t;
  if(HCAL.m==='w'){var sun=addD(addD(t,-pd(t).getDay()+(pd(t).getDay()===6?7:0)),HCAL.off*7),z=pd(addD(sun,6));lab=pd(sun).getDate()+'.'+(pd(sun).getMonth()+1)+' – '+z.getDate()+'.'+(z.getMonth()+1);
   for(var i=0;i<7;i++){var ds=addD(sun,i),mk=dayMarks(ds),hol=holOn(ds);
-   body+='<div class="cw'+(i>4?' we':'')+'"><span class="cl">'+DAYL[i]+'</span><button class="cbx'+(ds===t?' td':'')+(ds===sel?' sel':'')+(hol&&i<5?' hl':'')+'" data-act="hcs" data-d="'+ds+'"><b>'+pd(ds).getDate()+'</b>'+mk.slice(0,3).map(function(m){return '<i class="'+m.k+'">'+esc(m.t)+'</i>';}).join('')+(mk.length>3?'<em>+'+(mk.length-3)+'</em>':'')+'</button></div>';}
+   body+='<div class="cw'+(i>4?' we':'')+'"><span class="cl">'+DAYL[i]+'</span><button class="cbx'+(ds===t?' td':'')+(ds===sel?' sel':'')+(hol&&i<5?' hl':'')+'" data-act="hcs" data-d="'+ds+'"><b>'+pd(ds).getDate()+'</b>'+(hol&&i<5?'<i class="kho">חופש</i>':'')+mk.slice(0,3).map(function(m){return '<i class="'+m.k+'">'+esc(m.t)+'</i>';}).join('')+(mk.length>3?'<em>+'+(mk.length-3)+'</em>':'')+'</button></div>';}
   body='<div class="cww">'+body+'</div>';}
  else{var b=pd(t);b=new Date(b.getFullYear(),b.getMonth()+HCAL.off,1);lab=HMON[b.getMonth()]+' '+b.getFullYear();var st=addD(dstr(b),-b.getDay()),g='';
   for(var k=0;k<7;k++)g+='<span class="cl">'+DAYL[k]+'</span>';
   for(var j=0;j<42;j++){var ds2=addD(st,j),d2=pd(ds2),mk2=dayMarks(ds2),out=d2.getMonth()!==b.getMonth();if(j>=35&&out&&d2.getDate()<8)break;
-   g+='<button class="cbx cm'+(ds2===t?' td':'')+(out?' out':'')+(ds2===sel?' sel':'')+(holOn(ds2)&&d2.getDay()<5?' hl':'')+'" data-act="hcs" data-d="'+ds2+'"><b>'+d2.getDate()+'</b>'+mk2.slice(0,2).map(function(m){return '<i class="'+m.k+'">'+esc(m.t.split(' ')[0])+'</i>';}).join('')+(mk2.length>2?'<em>+'+(mk2.length-2)+'</em>':'')+'</button>';}
+   g+='<button class="cbx cm'+(ds2===t?' td':'')+(out?' out':'')+(ds2===sel?' sel':'')+(holOn(ds2)&&d2.getDay()<5?' hl':'')+'" data-act="hcs" data-d="'+ds2+'"><b>'+d2.getDate()+'</b>'+(holOn(ds2)&&d2.getDay()<5&&!out?'<i class="kho">חופש</i>':'')+mk2.slice(0,2).map(function(m){return '<i class="'+m.k+'">'+esc(m.t.split(' ')[0])+'</i>';}).join('')+(mk2.length>2?'<em>+'+(mk2.length-2)+'</em>':'')+'</button>';}
   body='<div class="cmm">'+g+'</div>';}
  var ag=dayMarks(sel),hs=holOn(sel);
  body+='<div class="cag"><b>'+fullDate(sel)+'</b>'+(hs?'<span class="muted small"> · '+esc(hs.n)+'</span>':'')+(ag.length?ag.map(function(m){return mkBtn(m,'cai');}).join(''):'<p class="muted small">אין מבחנים או מטלות ביום הזה.</p>')+'</div>';
@@ -3276,17 +3288,15 @@ function dayPlan(){var t=today(),now=hhmm();for(var i=0;i<10;i++){var ds=addD(t,
  var left=i?L:L.filter(function(x){return x.e>now;});if(!left.length)continue;return {ds:ds,L:left,end:L[L.length-1].e,first:L[0],today:!i};}return null;}
 function minsTo(hm){var n=new Date(),p=hm.split(':');return (+p[0]*60+ +p[1])-(n.getHours()*60+n.getMinutes());}
 function inTxt(m){return m<60?m+' דק׳':Math.floor(m/60)+':'+String(m%60).padStart(2,'0')+' שע׳';}
-function nowCard(){var d=dayPlan();if(!d)return '<div class="hrow flat"><div class="hrk">היום שלי</div><span class="muted small">אין לימודים בימים הקרובים 🌴</span></div>';
- var now=hhmm(),hw=S.hw.filter(function(h){return !h.done&&h.due===d.ds;}),exs=allEvents().filter(function(e){return e.type==='exam'&&e.d===d.ds;});
- var rows=exs.map(function(e){return '<div class="dr"><span class="dt">'+e.s+'</span><span><b class="rd">מבחן ב'+esc(exSubj(e))+'</b></span></div>';}).join('')+
-  d.L.map(function(x){var live=d.today&&x.s<=now;return '<div class="dr'+(live?' lv':'')+'"><span class="dt">'+x.s+'–'+x.e+'</span><span>'+esc(x.name)+(x.room?' <small>· חדר '+esc(x.room)+'</small>':'')+(live?' <em>עכשיו</em>':'')+'</span></div>';}).join('')+
-  hw.map(function(h){return '<div class="dr"><span class="dt">עד '+(h.dueT||'23:59')+'</span><span class="gn">להגיש: '+esc(h.t)+'</span></div>';}).join('');
- return '<div class="hrow flat now"><div class="hrk">'+(d.today?'היום שלי':'היום הבא: '+wkRel(d.ds))+' <small>· סיום '+d.end+'</small></div>'+rows+'</div>';}
+function myDay(){var t=today();if(!S.myday||S.myday.d!==t)S.myday={d:t,it:[]};return S.myday;}
+function nowCard(){var m=myDay();
+ return '<div class="hrow flat md"><div class="hrk">היום שלי</div>'+m.it.map(function(x,i){return '<div class="mdi'+(x.ok?' ok':'')+'"><button class="mdc" data-act="mdtog" data-i="'+i+'" aria-label="סימון">'+(x.ok?'✓':'')+'</button><span>'+esc(x.t)+'</span><button class="mdx" data-act="mddel" data-i="'+i+'" aria-label="מחיקה">×</button></div>';}).join('')+
+  '<div class="mda"><input id="mdin" placeholder="להוסיף משהו להיום..." enterkeyhint="done"><button data-act="mdadd" aria-label="הוספה">+</button></div></div>';}
 function viewDash(){
  var t=today(),lim=addD(t,10),n=Date.now(),up=sysUpd(),exs=allEvents().filter(function(e){return e.type==='exam'&&e.d<=lim&&Date.parse(e.d+'T'+(e.e||e.s)+':00')>=n;}).sort(function(a,b){return (a.d+a.s)<(b.d+b.s)?-1:1;});
- var ud='<div class="hrow flat"><div class="hrk">עדכוני מערכת:</div>'+(up.length?up.slice(0,5).map(function(u){return '<div class="hu2"><div><b class="'+(u.r?'rd':'')+'">'+esc(u.t)+'</b>'+(u.n?' '+esc(u.n):'')+'</div><small>'+esc(u.s)+'</small></div>';}).join('')+(up.length>5?'<small class="muted">ועוד '+(up.length-5)+'</small>':''):'<span class="okmsg">✓ אין שינויים</span>')+'</div>';
- var ex='<div class="hrow flat"><div class="hrk">'+(exs.length>1?'המבחנים הקרובים:':'המבחן הבא:')+'</div>'+(exs.length?exs.map(function(e){return '<button class="exr" data-act="exd" data-id="'+esc(e.id)+'"><div><b class="rd">'+esc(exSubj(e))+'</b><div class="hrs">'+wkRel(e.d)+' · '+e.s+(e.e?'–'+e.e:'')+(e.room?' · חדר '+esc(e.room):'')+'</div></div><span class="bpill">'+cdShort(e)+'</span></button>';}).join(''):'<span class="muted small">אין מבחנים ב-10 הימים הקרובים</span>')+'</div>';
- return '<div class="tb3"><h1>'+greet()+'</h1><img src="'+MASCOT+'" alt=""></div>'+(SHELLUPD?'<button class="upd" data-act="shellupd">יש עדכון לאפליקציה עצמה. לחצו להורדה</button>':'')+ud+ex+homeCal()+nowCard();
+ var ud='<div class="hrow flat sm"><div class="hrk">עדכוני מערכת:</div>'+(up.length?up.slice(0,5).map(function(u){return '<div class="hu2"><div><b class="'+(u.r?'rd':'')+'">'+esc(u.t)+'</b>'+(u.n?' '+esc(u.n):'')+'</div><small>'+esc(u.s)+'</small></div>';}).join('')+(up.length>5?'<small class="muted">ועוד '+(up.length-5)+'</small>':''):'<span class="okmsg">✓ אין שינויים</span>')+'</div>';
+ var ex='<div class="hrow flat sm"><div class="hrk">'+(exs.length>1?'המבחנים הקרובים:':'המבחן הבא:')+'</div>'+(exs.length?exs.map(function(e){return '<button class="exr" data-act="exd" data-id="'+esc(e.id)+'"><div><b>'+esc(exSubj(e))+'</b><div class="hrs">'+wkRel(e.d)+' · '+e.s+(e.e?'–'+e.e:'')+(e.room?' · חדר '+esc(e.room):'')+'</div></div><span class="bpill">'+cdShort(e)+'</span></button>';}).join(''):'<span class="muted small">אין מבחנים ב-10 הימים הקרובים</span>')+'</div>';
+ return '<div class="tb3"><h1>'+greet()+'</h1><div class="av"><img src="'+MASCOT+'" alt=""></div></div>'+(SHELLUPD?'<button class="upd" data-act="shellupd">יש עדכון לאפליקציה עצמה. לחצו להורדה</button>':'')+homeCal()+ud+ex+nowCard();
 }
 setInterval(function(){if(VIEW==='dash'&&document.querySelector('.hrow.now')&&new Date().getSeconds()===0&&!document.querySelector('input:focus'))render();},1000);
 setInterval(function(){[].forEach.call(document.querySelectorAll('.tcd[data-due]'),function(e){e.textContent=tcdTxt(+e.dataset.due-Date.now());});},1000);
