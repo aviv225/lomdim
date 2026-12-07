@@ -9,7 +9,7 @@
  * הפעלה:
  * 1. מדביקים למטה את הכתובת והמפתח מהסקריפט הקולט, וכותבים שם לחשבון (SOURCE).
  * 2. בוחרים start ← הפעלה ← מאשרים הרשאות. אפשר לסגור את הדף.
- * 3. לראות מה המצב: מריצים status.
+ * 3. לראות מה המצב: מריצים status. לוודא שהכול הועתק: מריצים check.
  */
 
 var IMPORT_URL = 'להדביק כאן את הכתובת';
@@ -38,6 +38,24 @@ function status() {
   Logger.log('קבצים שהועתקו עד עכשיו: ' + Object.keys(m).length + ' · סבב ' + (st.round || 0) + (st.ci != null ? ' · קלאסרום: כיתה ' + (st.ci + 1) : '') + (st.dq ? ' · דרייב: ממשיך' : ''));
   Logger.log('בדיקה אחרונה: ' + (st.last ? new Date(st.last).toLocaleString('he-IL') : 'עוד לא'));
   (st.skip || []).slice(-30).forEach(function (s) { Logger.log('לא הועבר: ' + s); });
+}
+
+/** בדיקה שהכול הועתק: סופר את כל הקבצים שלך בדרייב ואת הקבצים של הקלאסרום, ומשווה למה שהועתק */
+function check() {
+  var m = map_(), st = st_(), tot = 0, ok = 0, miss = [], tok = '';
+  do {
+    var r = drive_('files?q=' + encodeURIComponent("'me' in owners and trashed=false and mimeType!='application/vnd.google-apps.folder'") + '&pageSize=1000&fields=nextPageToken,files(id,name)' + (tok ? '&pageToken=' + tok : ''));
+    if (!r) break;
+    (r.files || []).forEach(function (f) { tot++; if (m[f.id]) ok++; else if (miss.length < 30) miss.push(f.name); });
+    tok = r.nextPageToken || '';
+  } while (tok);
+  var cs = courses_(), cf = 0, cok = 0;
+  cs.forEach(function (c) { pack_(c).files.forEach(function (f) { cf++; if (m[f.id]) cok++; else if (miss.length < 30) miss.push(c.name + ' / ' + f.name); }); });
+  Logger.log('דרייב: הועתקו ' + ok + ' מתוך ' + tot + ' קבצים');
+  Logger.log('קלאסרום: ' + cs.length + ' כיתות · הועתקו ' + cok + ' מתוך ' + cf + ' קבצים');
+  var sk = (st.skip || []).length;
+  if (ok === tot && cok === cf) Logger.log('✅ הכול הועתק' + (sk ? ' (חוץ מ-' + sk + ' קבצים שאי אפשר להעתיק – הרץ status לרשימה)' : ''));
+  else { Logger.log('⏳ עוד לא הכול הועתק. אם ההעתקה עדיין רצה – זה תקין, בדוק שוב בעוד שעה. דוגמאות למה שחסר:'); miss.forEach(function (x) { Logger.log('  • ' + x); }); }
 }
 
 function run() {

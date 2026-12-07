@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>מדריך: כל החומרים לדרייב אחד</title>
+<style>
+:root{--b:#2563eb;--bd:#1e40af;--ink:#0f172a;--mu:#64748b;--ln:#e5e7eb;--bg:#f6f8fc}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,"Segoe UI",Arial,sans-serif}
+.w{max-width:760px;margin:0 auto;padding:20px 16px 80px}
+h1{font-size:26px;margin:8px 0 4px}h2{font-size:20px;margin:0 0 6px}
+.lead{color:var(--mu);margin:0 0 18px}
+.map{background:#fff;border:2px solid var(--ln);border-radius:16px;padding:14px;margin-bottom:18px;display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;text-align:center}
+.acc{border:2px solid var(--ln);border-radius:12px;padding:8px;font-weight:700}.acc small{display:block;font-weight:400;color:var(--mu)}
+.acc.t{grid-column:1/-1;border-color:var(--b);background:#eff6ff}
+.ar{font-size:22px;color:var(--b)}
+.part{background:#fff;border:2px solid var(--ln);border-bottom-width:5px;border-radius:18px;padding:16px;margin-bottom:16px}
+.tag{display:inline-block;background:#eff6ff;color:var(--bd);font-weight:700;font-size:13px;border-radius:999px;padding:2px 10px;margin-bottom:6px}
+.st{display:flex;gap:10px;padding:9px 0;border-top:1px solid #f1f5f9}.st:first-of-type{border-top:0}
+.st input{width:22px;height:22px;flex:none;margin-top:3px;accent-color:var(--b)}
+.st.done>div{color:var(--mu);text-decoration:line-through}
+code{background:#f1f5f9;border-radius:6px;padding:1px 6px;font-size:14px;direction:ltr;unicode-bidi:embed}
+.btn{display:inline-block;border:0;border-radius:12px;background:var(--b);color:#fff;font:inherit;font-weight:700;padding:7px 14px;border-bottom:3px solid var(--bd);cursor:pointer;margin:4px 0}
+.btn.g{background:#fff;color:var(--b);border:2px solid var(--b);border-bottom-width:3px}
+.warn{background:#fff7ed;border:2px solid #fed7aa;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:15px}
+.ok{background:#f0fdf4;border:2px solid #bbf7d0;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:15px}
+.prog{position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:2}.bar{height:10px;background:#dbe5f5;border-radius:9px}.bar i{display:block;height:100%;background:var(--b);border-radius:9px;width:0;transition:width .3s}
+.pl{font-size:13px;color:var(--mu);margin-top:3px}
+table{width:100%;border-collapse:collapse;font-size:15px}td{border-top:1px solid var(--ln);padding:7px 4px;vertical-align:top}td:first-child{font-weight:700;white-space:nowrap}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;border-radius:12px;padding:9px 16px;opacity:0;transition:opacity .2s}.toast.on{opacity:1}
+</style>
+</head>
+<body><div class="w">
+<h1>כל החומרים לדרייב אחד 📦</h1>
+<p class="lead">המדריך מעתיק את <b>כל</b> מה שיש בשני הדרייבים (חשבון בית הספר והחשבון האישי השני) – כולל כל הקלאסרום – לדרייב "עם המספרים", ואחר כך ממשיך לבד כל רבע שעה. עושים פעם אחת, במחשב, בערך 20 דקות. סמן ✓ על כל שלב שסיימת – זה נשמר.</p>
+
+<div class="prog"><div class="bar"><i id="pb"></i></div><div class="pl" id="pt"></div></div>
+
+<div class="map">
+ <div class="acc">חשבון בית הספר<small>קלאסרום + דרייב</small></div><div class="ar">+</div><div class="acc">החשבון האישי השני<small>קלאסרום + דרייב</small></div>
+ <div class="acc t">⬇ הדרייב "עם המספרים" ⬇<small>תיקיות: "קלאסרום" · "גיבוי מהדרייבים"</small></div>
+</div>
+
+<div class="part">
+ <span class="tag">חלק 1 · בדרייב "עם המספרים"</span>
+ <h2>הקולט – מקבל את כל הקבצים</h2>
+ <div class="st"><input type="checkbox"><div>נכנסים ל-<a href="https://script.google.com" target="_blank">script.google.com</a> <b>עם החשבון "עם המספרים"</b> (בודקים למעלה מימין שזה החשבון הנכון).</div></div>
+ <div class="st"><input type="checkbox"><div>לוחצים <b>"פרויקט חדש"</b>. לוחצים על "פרויקט ללא שם" ומשנים ל-<code>lomdim-classroom-import</code>.<div class="warn">⚠ לא לגעת בפרויקט <code>lomdim-drive-bridge</code> – האפליקציה משתמשת בו.</div></div></div>
+ <div class="st"><input type="checkbox"><div>מוחקים את כל מה שכתוב בעורך, ומדביקים את הקוד:<br><button class="btn" data-copy="drive-import.txt">📋 העתקת קוד הקולט</button> <a class="btn g" href="drive-import.txt" target="_blank">לפתוח את הקוד</a><br>שומרים: <code>Ctrl+S</code>.</div></div>
+ <div class="st"><input type="checkbox"><div>למעלה, ליד "הפעלה", בוחרים את הפונקציה <code>setup</code> ולוחצים <b>"הפעלה"</b>. מאשרים הרשאות: בוחרים את החשבון ← "מתקדם" ← "מעבר אל ..." ← "אישור".</div></div>
+ <div class="st"><input type="checkbox"><div>ביומן שנפתח למטה מופיע <b>"מפתח: ..."</b>. מעתיקים את המפתח (הרצף הארוך) לפתקים בצד.</div></div>
+ <div class="st"><input type="checkbox"><div><b>"פריסה" ← "פריסה חדשה"</b> ← גלגל השיניים ← <b>"אפליקציית אינטרנט"</b>.<br>להריץ בתור: <b>אני</b> · מי יכול לגשת: <b>כל אחד</b> ← "פריסה".<br>מעתיקים את <b>כתובת ה-URL</b> (מתחילה ב-<code>https://script.google.com/macros/s/</code>) לפתקים.</div></div>
+ <div class="ok">✔ סיימת חלק 1 כשיש לך בפתקים: <b>מפתח</b> + <b>כתובת</b>.</div>
+</div>
+
+<div class="part">
+ <span class="tag">חלק 2 · בחשבון בית הספר</span>
+ <h2>המעביר – מעתיק הכול וממשיך לבד</h2>
+ <div class="st"><input type="checkbox"><div>פותחים <b>חלון גלישה בסתר</b> (או מתנתקים), ונכנסים ל-<a href="https://script.google.com" target="_blank">script.google.com</a> <b>עם חשבון בית הספר</b>.</div></div>
+ <div class="st"><input type="checkbox"><div><b>"פרויקט חדש"</b>, שם: <code>lomdim-sync</code>. מוחקים את מה שכתוב ומדביקים:<br><button class="btn" data-copy="classroom-export.txt">📋 העתקת קוד המעביר</button> <a class="btn g" href="classroom-export.txt" target="_blank">לפתוח את הקוד</a></div></div>
+ <div class="st"><input type="checkbox"><div>בשורות הראשונות בקוד:<br>• במקום <code>להדביק כאן את הכתובת</code> – מדביקים את <b>הכתובת</b> מחלק 1 (בין המירכאות).<br>• במקום <code>להדביק כאן את המפתח</code> – מדביקים את <b>המפתח</b>.<br>• <code>SOURCE</code> נשאר <code>'חשבון בית הספר'</code>.<br>שומרים: <code>Ctrl+S</code>.</div></div>
+ <div class="st"><input type="checkbox"><div>גלגל השיניים בצד (<b>"הגדרות הפרויקט"</b>) ← מסמנים <b>"הצגת קובץ המניפסט appsscript.json בעורך"</b>.</div></div>
+ <div class="st"><input type="checkbox"><div>חוזרים לעורך (סמל &lt;&gt;), פותחים את <code>appsscript.json</code>, מוחקים הכול ומדביקים:<br><button class="btn" data-copy="classroom-export-manifest.txt">📋 העתקת המניפסט</button><br>שומרים: <code>Ctrl+S</code>.</div></div>
+ <div class="st"><input type="checkbox"><div>חוזרים לקובץ <code>קוד.gs</code>, בוחרים את הפונקציה <code>start</code> ← <b>"הפעלה"</b> ← מאשרים את כל ההרשאות (קלאסרום, דרייב לקריאה, הפעלה אוטומטית).<br>ביומן צריך להופיע: <b>"הסנכרון הופעל"</b>.<div class="warn">אם כתוב "אין חיבור לקולט" – הכתובת או המפתח לא הודבקו נכון, או שבחלק 1 לא נבחר "כל אחד".<br>אם בית הספר חוסם הרשאה מסוימת – צלם מסך ושלח לי.</div></div></div>
+ <div class="ok">✔ מכאן ההעתקה רצה לבד. אפשר לסגור את הדף.</div>
+</div>
+
+<div class="part">
+ <span class="tag">חלק 3 · בחשבון האישי השני</span>
+ <h2>אותו דבר בדיוק, בחשבון השני</h2>
+ <div class="st"><input type="checkbox"><div>נכנסים ל-<a href="https://script.google.com" target="_blank">script.google.com</a> <b>עם החשבון האישי השני</b>.</div></div>
+ <div class="st"><input type="checkbox"><div>חוזרים על כל השלבים של חלק 2, עם <b>אותה כתובת ואותו מפתח</b>.<br>ההבדל היחיד: משנים את השורה ל-<code>var SOURCE = 'חשבון אישי ישן';</code></div></div>
+ <div class="st"><input type="checkbox"><div>מריצים <code>start</code> ומוודאים שכתוב "הסנכרון הופעל".</div></div>
+</div>
+
+<div class="part">
+ <span class="tag">חלק 4 · לוודא שהכול הועתק</span>
+ <h2>בדיקה – שום דבר לא נשאר מאחור</h2>
+ <div class="st"><input type="checkbox"><div>מחכים. ההעתקה הראשונה יכולה לקחת <b>כמה שעות</b> (היא עובדת במנות של 5 דקות כל רבע שעה).</div></div>
+ <div class="st"><input type="checkbox"><div>בכל אחד משני החשבונות, בפרויקט <code>lomdim-sync</code>: בוחרים <code>status</code> ← "הפעלה" – רואים כמה קבצים הועתקו.</div></div>
+ <div class="st"><input type="checkbox"><div>כשנראה שזה נגמר: בוחרים <code>check</code> ← "הפעלה". הוא סופר את <b>כל</b> הקבצים בחשבון ובקלאסרום ומשווה למה שהועתק.<br>צריך להופיע: <b>"✅ הכול הועתק"</b>. אם כתוב "⏳ עוד לא הכול הועתק" – לבדוק שוב בעוד שעה.</div></div>
+ <div class="st"><input type="checkbox"><div>בדרייב "עם המספרים" פותחים ומסתכלים:<br>• <b>קלאסרום ← קלאסרום רגיל - מכ״א</b> – הכיתה של מכ״א.<br>• <b>קלאסרום ← קלאסרום לימודי</b> – תיקייה לכל כיתה (של שנה שעברה עם "(שנה שעברה)"), ובכל אחת מסמך <b>"תוכן הכיתה"</b> עם כל המטלות, ההוראות, ההודעות ומה שהגשת.<br>• <b>גיבוי מהדרייבים ← חשבון בית הספר / חשבון אישי ישן</b> – כל הדרייב, באותו מבנה תיקיות.</div></div>
+ <div class="st"><input type="checkbox"><div>קבצים שאי אפשר להעתיק (מופיעים ב-<code>status</code> תחת "לא הועבר"): פותחים אותם ידנית ושומרים, או שולחים לי את הרשימה.</div></div>
+</div>
+
+<div class="part">
+ <h2>מה עובר ומה לא</h2>
+ <table>
+  <tr><td>✅ עובר</td><td>כל הכיתות בקלאסרום (גם שנה שעברה), מטלות + הוראות + תאריכים, חומרים, הודעות, מה שהגשת + ציון, כל הקבצים המצורפים (גם של המורים), וכל הקבצים שלך בדרייב.</td></tr>
+  <tr><td>🔄 אוטומטי</td><td>כל רבע שעה: קובץ חדש מועתק, קובץ ששונה מתעדכן, "תוכן הכיתה" מתעדכן כשיש מטלה או הודעה חדשה.</td></tr>
+  <tr><td>📝 קבצי גוגל</td><td>נשמרים כ-Word / PowerPoint / Excel. נפתחים בדרייב רגיל.</td></tr>
+  <tr><td>❌ לא עובר</td><td>טפסי גוגל (הקישור נשמר ב"תוכן הכיתה"), קבצים מעל 35MB, וקבצים ששיתפו איתך שלא דרך הקלאסרום.</td></tr>
+  <tr><td>🔒 בטיחות</td><td>בחשבונות המקור שום דבר לא נמחק ולא משותף. רק הקולט יכול לכתוב לדרייב שלך, ורק עם המפתח.</td></tr>
+ </table>
+</div>
+
+<div class="part">
+ <h2>אם צריך</h2>
+ <table>
+  <tr><td>לעצור</td><td>בפרויקט <code>lomdim-sync</code>: מריצים <code>stop</code>.</td></tr>
+  <tr><td>להפעיל שוב</td><td>מריצים <code>start</code> (ממשיך מאיפה שעצר, לא מעתיק פעמיים).</td></tr>
+  <tr><td>נתקע</td><td>מצלמים את היומן ושולחים לי.</td></tr>
+ </table>
+</div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+var K='syncguide-v1',st=JSON.parse(localStorage.getItem(K)||'{}'),bx=[].slice.call(document.querySelectorAll('.st input'));
+function upd(){var n=bx.filter(function(b){return b.checked;}).length;document.getElementById('pb').style.width=(100*n/bx.length)+'%';document.getElementById('pt').textContent=n+' מתוך '+bx.length+' שלבים';}
+bx.forEach(function(b,i){b.checked=!!st[i];b.parentNode.classList.toggle('done',b.checked);b.addEventListener('change',function(){st[i]=b.checked?1:0;localStorage.setItem(K,JSON.stringify(st));b.parentNode.classList.toggle('done',b.checked);upd();});});upd();
+function toast(t){var e=document.getElementById('toast');e.textContent=t;e.classList.add('on');setTimeout(function(){e.classList.remove('on');},1800);}
+document.querySelectorAll('[data-copy]').forEach(function(b){b.addEventListener('click',function(){fetch(b.dataset.copy+'?t='+Date.now()).then(function(r){return r.text();}).then(function(t){return navigator.clipboard.writeText(t);}).then(function(){toast('הועתק ✓ עכשיו להדביק בעורך');}).catch(function(){toast('לא הצליח – פתח את הקוד והעתק ידנית');});});});
+</script>
+</body></html>
