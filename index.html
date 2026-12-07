@@ -1140,9 +1140,6 @@ body{background:radial-gradient(900px 520px at 110% -8%,#d3e2ff 0,rgba(211,226,2
 .fadd{display:inline-flex;align-items:center;border:1.5px dashed #94a3b8;border-radius:12px;padding:6px 12px;font-size:13px;font-weight:800;color:#2563eb;cursor:pointer}
 .cms{margin:12px 14px 14px!important;width:auto!important}
 /* v47 calm */
-body{background:var(--bg)!important}
-.hcal2,.hbox,.hw,.exl,.gcard,.nt,.empty,.exsec,.card{background:var(--surface)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;border:1px solid var(--line)!important;animation:none!important}
-*{animation-duration:0s!important}
 .hbox{border-radius:16px;padding:12px 14px;margin-bottom:10px;display:grid;gap:8px}
 .hk{font-size:13px;font-weight:700;color:var(--muted)}
 .su{display:grid;gap:1px;padding-bottom:7px;border-bottom:1px solid var(--line)}.su:last-of-type{border-bottom:0;padding-bottom:0}
@@ -1154,23 +1151,23 @@ body{background:var(--bg)!important}
 .nr .hk{grid-area:k}.nr b{grid-area:b;font-size:17px;line-height:1.25}.nr .s2{grid-area:s}.nr .pill{grid-area:p}
 .pill{font-style:normal;font-weight:700;font-size:13px;border-radius:999px;padding:4px 11px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pill.r{background:#fee2e2;color:#b91c1c}.pill.g{background:#dcfce7;color:#15803d}
-.hcal2{border-radius:16px;padding:12px;margin-bottom:12px}
-.cww{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,.45fr) minmax(0,.45fr);gap:3px}.cmm{grid-template-columns:repeat(7,minmax(0,1fr))!important}.hcal2{overflow:hidden}
+.hcal2{border-radius:22px;padding:12px 8px;margin-bottom:12px;background:var(--glass,var(--surface));border:1px solid var(--line)}
+.lgd{display:flex;gap:14px;justify-content:center;font-size:12.5px;font-weight:700;margin:2px 0 8px;color:var(--muted)}.lgd i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-inline-end:5px;vertical-align:-1px}
+.cww{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,.32fr) minmax(0,.32fr);gap:3px}.cw.we .cbx i{font-size:0;height:6px;padding:0}.cmm{grid-template-columns:repeat(7,minmax(0,1fr))!important}.hcal2{overflow:hidden}
 .cw{display:grid;gap:3px;justify-items:stretch;min-width:0}.cw.we{opacity:.5}
 .cl{font-size:12px;font-weight:700;color:var(--muted);text-align:center}
-.cbx{border:1px solid var(--line);background:var(--bg);border-radius:10px;font:inherit;color:var(--ink);padding:5px 3px;display:flex;flex-direction:column;align-items:stretch;gap:3px;min-height:118px;min-width:0;overflow:hidden;text-align:center}
+.cbx{border:1px solid var(--line);background:var(--bg);border-radius:10px;font:inherit;color:var(--ink);padding:5px 1px;display:flex;flex-direction:column;align-items:stretch;gap:3px;min-height:118px;min-width:0;overflow:hidden;text-align:center}
 .cbx>b{font-size:16px;font-weight:700}
 .cbx.td{border-color:var(--teal);border-width:2px}.cbx.td>b{color:var(--teal)}
 .cbx.sel{background:var(--teal-soft)}.cbx.hl>b{color:var(--muted)}.cbx.out{opacity:.35}
-.cbx i{font-style:normal;font-size:11.5px;font-weight:700;line-height:1.2;border-radius:6px;padding:3px 2px;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cbx i{font-style:normal;font-size:12px;font-weight:700;line-height:1.2;border-radius:6px;padding:4px 0;letter-spacing:-.5px;word-break:keep-all;overflow-wrap:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .cbx i.kx{background:#fee2e2;color:#b91c1c}.cbx i.kh{background:#dcfce7;color:#15803d}.cbx i.kv{background:var(--surface2);color:var(--muted)}
 .cbx em{font-style:normal;font-size:11px;color:var(--muted)}
 .cmm{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
-.cbx.cm{min-height:74px;padding:3px 2px}.cbx.cm>b{font-size:14px}.cbx.cm i{font-size:10px;-webkit-line-clamp:1;white-space:nowrap;text-overflow:ellipsis;display:block}
+.cbx.cm{min-height:74px;padding:3px 2px}.cbx.cm>b{font-size:14px}.cbx.cm{padding:3px 1px}.cbx.cm i{font-size:10.5px;letter-spacing:-.4px;padding:2px 0;-webkit-line-clamp:2}
 .cag{margin-top:10px;border-top:1px solid var(--line);padding-top:8px;display:grid;gap:6px}.cag>b{font-size:14px}
 .cai{border:0;border-radius:10px;padding:8px 10px;text-align:start;font:inherit;font-size:14px;font-weight:600;background:var(--mc);color:var(--mf)}
-.hcd2{background:var(--surface2)!important;color:var(--ink)!important;box-shadow:none!important;border-radius:999px!important;padding:4px 10px!important}
-.hcd2 b{font-size:12.5px!important;font-weight:700}
+.hcd2 b{font-size:12.5px!important;font-weight:800}
 </style>
 
 <div id="app"></div>
@@ -1194,7 +1191,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='47';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='48';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -3247,18 +3244,17 @@ function homeCal(){
  else{var b=pd(t);b=new Date(b.getFullYear(),b.getMonth()+HCAL.off,1);lab=HMON[b.getMonth()]+' '+b.getFullYear();var st=addD(dstr(b),-b.getDay()),g='';
   for(var k=0;k<7;k++)g+='<span class="cl">'+DAYL[k]+'</span>';
   for(var j=0;j<42;j++){var ds2=addD(st,j),d2=pd(ds2),mk2=dayMarks(ds2),out=d2.getMonth()!==b.getMonth();if(j>=35&&out&&d2.getDate()<8)break;
-   g+='<button class="cbx cm'+(ds2===t?' td':'')+(out?' out':'')+(ds2===sel?' sel':'')+(holOn(ds2)&&d2.getDay()<5?' hl':'')+'" data-act="hcs" data-d="'+ds2+'"><b>'+d2.getDate()+'</b>'+mk2.slice(0,2).map(function(m){return '<i class="'+m.k+'">'+esc(m.t)+'</i>';}).join('')+(mk2.length>2?'<em>+'+(mk2.length-2)+'</em>':'')+'</button>';}
+   g+='<button class="cbx cm'+(ds2===t?' td':'')+(out?' out':'')+(ds2===sel?' sel':'')+(holOn(ds2)&&d2.getDay()<5?' hl':'')+'" data-act="hcs" data-d="'+ds2+'"><b>'+d2.getDate()+'</b>'+mk2.slice(0,2).map(function(m){return '<i class="'+m.k+'">'+esc(m.t.split(' ')[0])+'</i>';}).join('')+(mk2.length>2?'<em>+'+(mk2.length-2)+'</em>':'')+'</button>';}
   body='<div class="cmm">'+g+'</div>';}
  var ag=dayMarks(sel),hs=holOn(sel);
  body+='<div class="cag"><b>'+fullDate(sel)+'</b>'+(hs?'<span class="muted small"> · '+esc(hs.n)+'</span>':'')+(ag.length?ag.map(function(m){return mkBtn(m,'cai');}).join(''):'<p class="muted small">אין מבחנים או מטלות ביום הזה.</p>')+'</div>';
- return '<div class="hcal2"><div class="hch"><div class="seg"><button class="'+(HCAL.m==='w'?'on':'')+'" data-act="hcm" data-m="w">שבועי</button><button class="'+(HCAL.m==='m'?'on':'')+'" data-act="hcm" data-m="m">חודשי</button></div><div class="nvv"><button data-act="hco" data-n="-1" aria-label="הקודם">›</button><b>'+lab+'</b><button data-act="hco" data-n="1" aria-label="הבא">‹</button></div></div>'+body+'</div>';
+ return '<div class="hcal2"><div class="hch"><div class="seg"><button class="'+(HCAL.m==='w'?'on':'')+'" data-act="hcm" data-m="w">שבועי</button><button class="'+(HCAL.m==='m'?'on':'')+'" data-act="hcm" data-m="m">חודשי</button></div><div class="nvv"><button data-act="hco" data-n="-1" aria-label="הקודם">›</button><b>'+lab+'</b><button data-act="hco" data-n="1" aria-label="הבא">‹</button></div></div><div class="lgd"><span><i style="background:#ef4444"></i>מבחן</span><span><i style="background:#22c55e"></i>מטלה</span></div>'+body+'</div>';
 }
 function viewDash(){
- var up=sysUpd(),ne=nextExam(),nt=nextTask();
- var ud='<div class="hbox"><div class="hk">עדכוני מערכת:</div>'+(up.length?up.slice(0,4).map(function(u){return '<div class="su"><div class="s1"><b class="'+(u.r?'red':'')+'">'+esc(u.t)+'</b>'+(u.n?' <span>'+esc(u.n)+'</span>':'')+'</div><div class="s2">'+esc(u.s)+'</div></div>';}).join('')+(up.length>4?'<button class="link" data-act="tab" data-t="cal">ועוד '+(up.length-4)+'</button>':''):'<p class="muted small">✓ אין שינויים במערכת</p>')+'</div>';
- var exr=ne?'<button class="nr" data-act="exd" data-id="'+esc(ne.id)+'"><span class="hk">המבחן הבא:</span><b class="red">'+esc(exSubj(ne))+'</b><span class="s2">'+wkRel(ne.d)+' · '+ne.s+(ne.room?' · חדר: '+esc(ne.room):'')+'</span><em class="pill r">'+cdShort(ne)+'</em></button>':'<div class="nr"><span class="hk">המבחן הבא:</span><span class="muted small">אין מבחנים קרובים</span></div>';
- var tkr=nt?'<button class="nr" data-act="tab" data-t="hw"><span class="hk">המטלה הבאה:</span><b class="grn">'+esc(nt.t)+'</b><span class="s2">'+wkRel(nt.due)+' עד '+(nt.dueT||'23:59')+'</span><em class="pill g tcd" data-due="'+dueMs(nt)+'">'+tcdTxt(dueMs(nt)-Date.now())+'</em></button>':'<div class="nr"><span class="hk">המטלה הבאה:</span><span class="muted small">אין מטלות פתוחות</span></div>';
- return topbar(greet())+(SHELLUPD?'<button class="upd" data-act="shellupd">יש עדכון לאפליקציה עצמה. לחצו להורדה</button>':'')+ud+'<div class="hbox nn">'+exr+tkr+'</div>'+homeCal();
+ var ne=nextExam(),up=critUpd().filter(function(u){return !/^להגשה|^עבר מועד/.test(u.k);});
+ var ex=ne?'<button class="tall nx" data-act="exd" data-id="'+esc(ne.id)+'" style="--c:'+bgOf(colOf(exSubj(ne)))+'"><span class="k">המבחן הבא:</span><b>'+esc(exSubj(ne))+'</b><span class="w">'+dayLabel(ne.d)+' · '+ne.s+(ne.room?' · חדר '+esc(ne.room):'')+'</span><span class="cd">'+cdShort(ne)+'</span></button>':'<div class="tall nx"><span class="k">המבחן הבא:</span><span class="muted small">אין מבחנים קרובים</span></div>';
+ var ud='<div class="tall nu"><span class="k">עדכונים:</span>'+(up.length?up.slice(0,5).map(function(u){return '<div class="ui"><i style="background:'+u.c+'"></i><div><small>'+esc(u.k)+'</small><span>'+esc(u.x)+'</span></div></div>';}).join('')+(up.length>5?'<small class="muted">ועוד '+(up.length-5)+'</small>':''):'<span class="okmsg">✓ אין שינויים דחופים</span>')+'</div>';
+ return topbar(greet())+(SHELLUPD?'<button class="upd" data-act="shellupd">יש עדכון לאפליקציה עצמה. לחצו להורדה</button>':'')+homeCal()+'<div class="duo">'+ex+ud+'</div>';
 }
 setInterval(function(){[].forEach.call(document.querySelectorAll('.tcd[data-due]'),function(e){e.textContent=tcdTxt(+e.dataset.due-Date.now());});},1000);
 var hv=(location.hash.match(/v=(\w+)/)||[])[1];if(hv&&/^(hw|focus|cal|home|src)$/.test(hv))VIEW=hv;
