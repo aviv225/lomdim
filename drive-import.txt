@@ -1,0 +1,79 @@
+/**
+ * מרכז הלימוד – קולט חומרים מהקלאסרום (רץ בחשבון האישי, זה עם הדרייב של הלימודים)
+ * מקבל קבצים מהסקריפט שרץ בחשבון בית הספר ושומר אותם בתיקייה "קלאסרום" בדרייב.
+ *
+ * הפעלה חד-פעמית:
+ * 1. מריצים את הפונקציה setup (למעלה: בוחרים setup ← הפעלה), מאשרים הרשאות.
+ *    ביומן (Execution log) יופיע "מפתח: ...". מעתיקים אותו.
+ * 2. פריסה ← פריסה חדשה ← סוג: אפליקציית אינטרנט. להריץ בתור: אני. גישה: כל אחד.
+ *    מעתיקים את כתובת ה-URL שמתקבלת.
+ * את שני הדברים (מפתח + כתובת) מדביקים בסקריפט של חשבון בית הספר.
+ */
+
+var ROOT_NAME = 'קלאסרום';
+
+function setup() {
+  var props = PropertiesService.getScriptProperties();
+  var key = props.getProperty('KEY');
+  if (!key) { key = Utilities.getUuid() + Utilities.getUuid(); props.setProperty('KEY', key); }
+  Logger.log('תיקייה: ' + root_().getName());
+  Logger.log('מפתח: ' + key);
+}
+
+function doGet() { return out_({ ok: 1, who: 'lomdim-import' }); }
+
+/** {k, path:[...], name, mime, data(base64)} או {k, path, name, doc:"טקסט"} */
+function doPost(e) {
+  var key = PropertiesService.getScriptProperties().getProperty('KEY');
+  var o;
+  try { o = JSON.parse(e.postData.contents); } catch (err) { return out_({ error: 'bad_json' }); }
+  if (!key || o.k !== key) return out_({ error: 'auth' });
+  try {
+    var f = path_(o.path || []);
+    var name = String(o.name || 'file').slice(0, 200);
+    if (o.ping) return out_({ ok: 1, folder: f.getName() });
+    var ex = f.getFilesByName(name);
+    if (ex.hasNext()) {
+      var old = ex.next();
+      if (!o.doc) return out_({ ok: 1, skipped: 1, id: old.getId() });
+      old.setTrashed(true); // מסמך "תוכן הכיתה" מתעדכן בכל הרצה
+    }
+    var file;
+    if (o.doc) {
+      var d = DocumentApp.create(name);
+      var b = d.getBody();
+      String(o.doc).split('\n').forEach(function (line, i) {
+        var p = i === 0 ? b.getParagraphs()[0].setText(line) : b.appendParagraph(line);
+        if (/^#\s/.test(line)) { p.setText(line.replace(/^#\s/, '')); p.setHeading(DocumentApp.ParagraphHeading.HEADING1); }
+        else if (/^##\s/.test(line)) { p.setText(line.replace(/^##\s/, '')); p.setHeading(DocumentApp.ParagraphHeading.HEADING2); }
+        p.setLeftToRight(false);
+      });
+      d.saveAndClose();
+      file = DriveApp.getFileById(d.getId());
+      file.moveTo(f);
+    } else {
+      var blob = Utilities.newBlob(Utilities.base64Decode(o.data), o.mime || 'application/octet-stream', name);
+      file = f.createFile(blob);
+    }
+    return out_({ ok: 1, id: file.getId() });
+  } catch (err) {
+    return out_({ error: 'drive', msg: String(err && err.message || err).slice(0, 300) });
+  }
+}
+
+function root_() {
+  var it = DriveApp.getFoldersByName(ROOT_NAME);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(ROOT_NAME);
+}
+
+function path_(parts) {
+  var f = root_();
+  parts.forEach(function (n) {
+    n = String(n).replace(/[\/\\]/g, '-').slice(0, 120);
+    var it = f.getFoldersByName(n);
+    f = it.hasNext() ? it.next() : f.createFolder(n);
+  });
+  return f;
+}
+
+function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
