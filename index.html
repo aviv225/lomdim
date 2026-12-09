@@ -1197,6 +1197,20 @@ body{background:radial-gradient(900px 520px at 110% -8%,#d3e2ff 0,rgba(211,226,2
 .cbx i.kho{background:#fef3c7;color:#92400e}.cbx.hl{background:repeating-linear-gradient(135deg,#fffbeb 0 6px,#fef3c7 6px 12px)}
 .cbx i.dn{opacity:.45;filter:grayscale(1);text-decoration:line-through}
 .cai.dn{background:#f3f4f6!important;color:#6b7280!important;border-color:#e5e7eb!important;display:flex;align-items:center;gap:8px}.cai.dn .dnt{flex:1;text-decoration:line-through}.cai.dn .dnl{font-size:11px;font-weight:700;background:#e5e7eb;color:#4b5563;border-radius:999px;padding:2px 8px;text-decoration:none}
+.bdh{gap:8px;margin:0 0 8px}.bdh .bell{flex:none}.bdm{border:0;padding:0;flex:none;width:66px;height:66px;border-radius:50%;overflow:hidden;background:#eaf2ff;border:2px solid #dbe5f5}.bdm img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.bdt{flex:1;min-width:0;border:0;background:none;padding:0;text-align:start;font:inherit;color:var(--ink)}.bdh .bdt h1{font-size:19px;margin:0 0 3px}.bdb{display:inline-block;background:#fff;color:#10223f;border:2px solid #dbe5f5;border-radius:4px 14px 14px 14px;padding:3px 9px;font-size:12.5px;font-weight:700;line-height:1.3}
+.bde{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px;text-align:center;color:var(--muted)}.bde img{width:110px;height:110px;object-fit:contain}.bde p{margin:0;font-weight:700}
+.mdw{position:relative;margin-top:34px;overflow:visible}.mdp{position:absolute;top:-36px;inset-inline-end:14px;width:52px;height:52px;object-fit:contain;pointer-events:none}
+.nt p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap}.nt.open p{display:block;-webkit-line-clamp:unset}
+.pf{flex:none;width:46px;height:46px;border-radius:50%;overflow:hidden;display:grid;place-items:center}.pf svg{width:100%;height:100%}.pf.gp{font-size:22px;border-radius:15px}
+.frh{font-size:13.5px;font-weight:800;color:var(--muted);margin:12px 4px 5px}.frh span{font-weight:600}
+.frl{background:#fff;border:2px solid #e5e7eb;border-bottom-width:4px;border-radius:18px;overflow:hidden}
+.fr{display:flex;align-items:center;gap:10px;width:100%;border:0;border-top:1px solid #f1f5f9;background:none;padding:10px 12px;font:inherit;color:#10223f;text-align:start}.fr:first-child{border-top:0}
+.frm{flex:1;min-width:0}.fr1{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.fr1 b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fr1 small{flex:none;font-size:11.5px;color:#6b7280}.fr2{display:block;font-size:13px;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fr.new .fr2{color:#10223f;font-weight:700}.fr>i{flex:none;font-style:normal;background:#2563eb;color:#fff;font-size:12px;font-weight:800;border-radius:999px;min-width:21px;text-align:center;padding:1px 5px}
+.frx{display:block;margin:14px auto}
+.fhd{display:flex;align-items:center;gap:10px;margin:4px 2px 10px}.fhd b{display:block;font-size:19px}.fhd small{color:var(--muted)}
+.fm1{display:block;width:100%;text-align:start;font:inherit;color:#10223f;background:#fff;border:2px solid #e5e7eb;border-radius:16px;padding:10px 12px;margin-bottom:8px}.fm1.new{border-color:#93c5fd;background:#eff6ff}.fm1 .mtx{font-size:14.5px;white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0}
+.fmw{display:flex;align-items:center;gap:8px}.fmw .pf{width:32px;height:32px}.fmh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.fmh small{color:#6b7280;font-size:12px}.fma{display:flex;gap:6px;align-items:center}.fma .mini{width:auto;flex:none;margin:0;padding:5px 12px}.fma em{font-style:normal;color:#15803d;font-weight:800;font-size:12.5px}.fml{display:block;color:#2563eb;font-weight:800;font-size:12.5px;margin-top:4px}
 .hwtg{margin:0 0 12px}.hwth{display:flex;align-items:center;gap:8px;padding:6px 4px 4px;font-size:13.5px;color:#374151}.hwth span{font-size:12px;color:#6b7280;background:#f3f4f6;border-radius:999px;padding:1px 8px}.hwtg.lt .hwth b{color:#dc2626}
 .hwtg .hw,.hdone .hw{background:#fff;border:1px solid #e5e7eb;border-right:3px solid #e5e7eb}.hwtg.lt .hw{border-right-color:#dc2626}.hwtg .hw .cb{color:#2563eb}
 .hw i.hsrt{font-style:normal;color:#6b7280;font-size:12px;background:none;padding:0}.hw i.hlate{font-style:normal;color:#fff;background:#dc2626;border-radius:6px;padding:1px 7px;font-size:11.5px;font-weight:700}
@@ -1225,7 +1239,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='52';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='53';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -1789,7 +1803,7 @@ var TABI={
  profile:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle class="f" cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'
 };
 function nav(){
- var on=VIEW==='course'||VIEW==='newc'||VIEW==='courses'?'profile':VIEW==='compose'||VIEW==='mail'||VIEW==='conv'?'home':VIEW==='task'?'hw':VIEW==='grades'||VIEW==='exam'?'exams':VIEW==='tt'?'cal':VIEW==='src'?'profile':VIEW==='room'||VIEW==='notif'||VIEW==='mka'||VIEW==='focus'?'home':VIEW;
+ var on=VIEW==='course'||VIEW==='newc'||VIEW==='courses'?'profile':VIEW==='compose'||VIEW==='mail'||VIEW==='conv'||VIEW==='msgs'||VIEW==='forum'?'home':VIEW==='task'?'hw':VIEW==='grades'||VIEW==='exam'?'exams':VIEW==='tt'?'cal':VIEW==='src'?'profile':VIEW==='room'||VIEW==='notif'||VIEW==='mka'||VIEW==='focus'?'home':VIEW;
  var T=[['home','בית'],['hw','מטלות'],['cal','מערכת שעות'],['exams','מבחנים'],['profile','הגדרות']];
  return '<nav class="nav" aria-label="ניווט ראשי"><div class="in">'+T.map(function(t){return '<button class="'+(on===t[0]?'on':'')+'" data-act="tab" data-t="'+t[0]+'" aria-label="'+t[1]+'"'+(on===t[0]?' aria-current="page"':'')+'>'+TABI[t[0]]+'</button>';}).join('')+'</div></nav>';
 }
@@ -1808,7 +1822,7 @@ function viewNotif(){
  var F=[['all','הכול'],['msg','✉️ מורים'],['book','📘 חומרים'],['chg','⚠️ שינויים'],['wa','💬 וואטסאפ']];
  return topbar('התראות','home')+
   '<div class="nfc">'+F.map(function(f){return '<button class="'+(NF===f[0]?'on':'')+'" data-act="nf" data-f="'+f[0]+'">'+f[1]+'</button>';}).join('')+'</div>'+
-  (a.length?a.map(function(x){var C=NCAT[x.cat];return '<div class="nt'+(x.t>s?' new':'')+'" style="--c:'+C[2]+'"><span class="ni">'+C[0]+'</span><div class="nb"><div class="nh"><span class="ns">'+C[1]+(x.src?' · '+esc(x.src):'')+'</span><span class="muted small">'+(x.t?ago(x.t):'')+'</span></div><b>'+esc(x.title)+'</b>'+(x.text?'<p>'+esc(String(x.text).slice(0,220))+'</p>':'')+
+  (a.length?a.map(function(x){var C=NCAT[x.cat];return '<div data-act="ntx" class="nt'+(x.t>s?' new':'')+'" style="--c:'+C[2]+'"><span class="ni">'+C[0]+'</span><div class="nb"><div class="nh"><span class="ns">'+C[1]+(x.src?' · '+esc(x.src):'')+'</span><span class="muted small">'+(x.t?ago(x.t):'')+'</span></div><b>'+esc(x.title)+'</b>'+(x.text?'<p>'+esc(String(x.text))+'</p>':'')+
    (x.cat==='book'?'<div class="nbk"><span>נשמר אוטומטית בדרייב</span><button class="mini ghost" data-act="drv" data-q="'+esc(String(x.title).split(' · ').pop())+'">פתיחה בדרייב</button></div>':'')+'</div></div>';}).join(''):'<div class="empty">אין התראות כאן.</div>');
 }
 var MAILI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3.5"/><path d="M4 7.5l8 5.5 8-5.5"/></svg>';
@@ -1832,7 +1846,7 @@ window.lomdimMail=function(tag,txt){
   else if(tag.indexOf('c:')===0){var id=tag.slice(2);S.mconv=S.mconv||{};S.mconv[id]=d;var ks=Object.keys(S.mconv);if(ks.length>30)delete S.mconv[ks[0]];if(MB.cid===id)MB.conv=d;
    var c=(S.mbox.inbox||[]).filter(function(x){return x.conversationId===id;})[0];if(c&&mbNew(c)){c.isNew=false;c.isUnread=false;c.unread=false;c.isRead=true;try{NB.msMail('PUT','mail/conversations/markAsRead',JSON.stringify([id]),'r','lomdimMail');}catch(e){}}}
   save();}
- if((VIEW==='mail'||VIEW==='conv')&&!L&&!T)render();
+ if((VIEW==='mail'||VIEW==='conv'||VIEW==='msgs'||VIEW==='forum')&&!L&&!T)render();
 };
 function htmlTxt(h){var d=new DOMParser().parseFromString('<div>'+String(h||'').replace(/<(br|\/p|\/div|\/li|\/h\d)[^>]*>/gi,'$&\n')+'</div>','text/html');return (d.body.textContent||'').replace(/\u00a0/g,' ').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();}
 function linkify(t){return esc(t).replace(/https?:\/\/[^\s<"]+/g,function(u){return '<button class="lnk" data-act="ourl" data-u="'+u+'">'+u.slice(0,40)+(u.length>40?'…':'')+'</button>';});}
@@ -1843,12 +1857,12 @@ function viewMail(){
  var a=((S.mbox||{})[MB.f]||[]);
  var list=a.length?a.map(function(c){var m=(c.messages||[])[0]||{},t=Date.parse(c.sendTime||m.sendTime||''),nw=MB.f==='inbox'&&mbNew(c),who=mbWho(c);
   return '<button class="mbi'+(nw?' new':'')+'" data-act="mbo" data-id="'+esc(c.conversationId)+'"><span class="mav">'+esc((who||'?').trim().charAt(0))+'</span><span class="mbt"><span class="mb1"><b>'+esc(who||'(ללא שם)')+'</b><small>'+(t?ago(t):'')+'</small></span><span class="mb2">'+esc(c.subject||m.subject||'(ללא נושא)')+'</span>'+(c.body||m.body?'<span class="mb3">'+esc(htmlTxt(c.body||m.body).slice(0,90))+'</span>':'')+'</span>'+(c.hasFiles||c.hasAttachments?'<i class="clip">📎</i>':'')+'</button>';}).join(''):'<div class="empty">'+(MB.busy?'טוען...':'אין הודעות כאן.')+'</div>';
- return topbar('הודעות','home')+(NB&&NB.msSend?'<button class="cmpbtn" data-act="tab" data-t="compose">✍️ הודעה חדשה</button>':'')+
+ return topbar('הודעות','msgs')+(NB&&NB.msSend?'<button class="cmpbtn" data-act="tab" data-t="compose">✍️ הודעה חדשה</button>':'')+
   '<div class="seg mbs">'+MBF.map(function(f){return '<button class="'+(MB.f===f[0]?'on':'')+'" data-act="mbf" data-f="'+f[0]+'">'+f[1]+'</button>';}).join('')+'</div>'+
   (MB.err?'<p class="bad small">'+esc(MBERR[MB.err]||MB.err)+'</p>':'')+(MB.busy&&a.length?'<p class="muted small" style="text-align:center">מרענן...</p>':'')+list;
 }
 function viewConv(){
- var c=MB.conv,h=topbar('הודעה','mail');
+ var c=MB.conv,h=topbar('הודעה',CONVBACK);
  if(!c)return h+'<div class="empty">'+(MB.busy?'טוען את ההודעה...':MB.err?esc(MBERR[MB.err]||MB.err):'ההודעה לא נמצאה.')+'</div>';
  var me=(msInfo()||{}).uid||'',ms=c.messages||[],last=null;
  var body=ms.map(function(m){var mine=me&&m.senderId===me;if(!mine)last=m;var t=Date.parse(m.sendTime||'');
@@ -1910,7 +1924,7 @@ function render(){
  if(!CAL.sel)CAL.sel=today();
  var h;
  if(VIEW==='course')return courseHome();
- if(VIEW==='courses')h=viewCourses();else if(VIEW==='cal')h=viewCal();else if(VIEW==='grades')h=viewGrades();else if(VIEW==='profile')h=viewProfile();else if(VIEW==='newc')h=viewNew();else if(VIEW==='hw')h=viewHW();else if(VIEW==='tt')h=viewCal();else if(VIEW==='exams')h=viewExams();else if(VIEW==='notif')h=viewNotif();else if(VIEW==='exam')h=viewExam();else if(VIEW==='compose')h=viewCompose();else if(VIEW==='mail')h=viewMail();else if(VIEW==='conv')h=viewConv();else if(VIEW==='task')h=viewTask();else if(VIEW==='src')h=viewSrc();else if(VIEW==='mka')h=viewMka();else if(VIEW==='focus')h=viewFocus();else h=viewDash();
+ if(VIEW==='courses')h=viewCourses();else if(VIEW==='cal')h=viewCal();else if(VIEW==='grades')h=viewGrades();else if(VIEW==='profile')h=viewProfile();else if(VIEW==='newc')h=viewNew();else if(VIEW==='hw')h=viewHW();else if(VIEW==='tt')h=viewCal();else if(VIEW==='exams')h=viewExams();else if(VIEW==='notif')h=viewNotif();else if(VIEW==='exam')h=viewExam();else if(VIEW==='compose')h=viewCompose();else if(VIEW==='mail')h=viewMail();else if(VIEW==='conv')h=viewConv();else if(VIEW==='task')h=viewTask();else if(VIEW==='src')h=viewSrc();else if(VIEW==='msgs')h=viewMsgs();else if(VIEW==='forum')h=viewForum();else if(VIEW==='mka')h=viewMka();else if(VIEW==='focus')h=viewFocus();else h=viewDash();
  app.innerHTML='<div class="wrap hasnav">'+h+'</div>'+nav();
  if(VIEW==='cal'||VIEW==='tt'){fitTT();hxDraw();}
 }
@@ -2695,7 +2709,7 @@ function findDue(s,base){
  if(/שבוע הבא/.test(s))return addD(t,7);
  return '';
 }
-function looksTask(s){return /שיעורי? בית|מטלה|משימה|להגיש|הגשה|תרגיל|עבודה|בוחן|מבחן|assignment|due|לקרוא|לסכם|לפתור|לענות/.test(s);}
+function looksTask(s){return /שיעורי? בית|מטלה|משימה|להגיש|הגשה|תרגיל|עבודה|בוחן|מבחן|assignment|due|לקרוא|לסכם|לפתור|לענות|להביא|למלא|להשלים/.test(s);}
 var MATRE=/מצגת|סיכום|חומר|קובץ|דף עבודה|דפי עבודה|קישור|הקלטה|סרטון|מאמר|pdf|שקפים|חוברת|drive\.google|docs\.google/i;
 function inbCat(x){if(String(x.id).indexOf('gcm_')===0)return 'mat';var z=(x.title||'')+' '+(x.text||'');if(!x.task&&MATRE.test(z))return 'mat';return 'msg';}
 /* a message that clearly asks for something by a date becomes a task by itself */
@@ -3011,7 +3025,7 @@ window.lomdimResume=function(){takeNative();icsSync(false);gcAuto();shAuto();msA
 window.lomdimOpen=function(v){if(L||T)return;VIEW=v;render();window.scrollTo(0,0);};
 window.appBack=function(){
  if(L||T){if(!appBack.arm||Date.now()-appBack.arm>2500){appBack.arm=Date.now();toast('לחיצה נוספת על חזרה תצא מהשיעור');return true;}L=null;T=null;VIEW='course';render();return true;}
- var up={course:'courses',newc:'courses',hw:'home',tt:'cal',grades:'profile',src:'profile',room:'home'}[VIEW];
+ var up={forum:'msgs',msgs:'home',mail:'msgs',conv:CONVBACK,course:'courses',newc:'courses',hw:'home',tt:'cal',grades:'profile',src:'profile',room:'home'}[VIEW];
  if(up){VIEW=up;render();window.scrollTo(0,0);return true;}
  if(VIEW!=='home'){VIEW='home';render();window.scrollTo(0,0);return true;}
  return false;
@@ -3079,7 +3093,7 @@ var ACT={
  holhide:function(i,el){delete HOLSEE[el.dataset.d];render();},
  tkd:function(i,el){TKID=el.dataset.id;if(VIEW!=='task')TKBACK=VIEW;VIEW='task';render();window.scrollTo(0,0);},
  mbf:function(i,el){MB.f=el.dataset.f;MB.err='';render();},
- mbo:function(i,el){mbOpen(el.dataset.id);VIEW='conv';render();window.scrollTo(0,0);},
+ mbo:function(i,el){CONVBACK=VIEW==='mail'?'mail':VIEW==='forum'?'forum':'msgs';mbOpen(el.dataset.id);VIEW='conv';render();window.scrollTo(0,0);},
  mbweb:function(){try{NB.openUrl('https://web.mashov.info/students/main/mailbox/conversation/'+encodeURIComponent(MB.cid));}catch(e){}},
  ourl:function(i,el){var u=el.dataset.u;if(!/^https?:\/\//.test(u))return;try{NB?NB.openUrl(u):window.open(u);}catch(e){}},
  mbrep:function(){if(MB.rbusy)return;var b=($('#rp-b').value||'').trim();MB.draft=b;if(b.length<2){toast('כתבו תשובה');return;}
@@ -3096,6 +3110,10 @@ var ACT={
  mdtog:function(i,el){var x=myDay().it[+el.dataset.i];if(x){x.ok=x.ok?0:1;save();render();}},
  mddel:function(i,el){myDay().it.splice(+el.dataset.i,1);save();render();},
  nf:function(i,el){NF=el.dataset.f;render();},
+ hubf:function(i,el){HUBF=el.dataset.f;render();},
+ forum:function(i,el){FK=el.dataset.k;VIEW='forum';render();window.scrollTo(0,0);},
+ buddy:function(){BUDN++;sfx('tap');render();},
+ ntx:function(i,el){el.classList.toggle('open');},
  mssend:function(){if(CMBUSY)return;cmKeep();var sb=(CMP.s||'').trim(),bd=(CMP.b||'').trim();
   if(!(CMP.to||[]).length){toast('בחרו למי לשלוח');return;}if(sb.length<2){toast('כתבו נושא');return;}if(bd.length<2&&!(CMP.f||[]).length){toast('כתבו את ההודעה');return;}
   var to=CMP.to.map(cmRcp).filter(Boolean),cc=(CMP.cc||[]).map(cmRcp).filter(Boolean);
@@ -3308,10 +3326,98 @@ function viewDash(){
  var t=today(),lim=addD(t,10),n=Date.now(),up=sysUpd(),exs=allEvents().filter(function(e){return e.type==='exam'&&e.d<=lim&&Date.parse(e.d+'T'+(e.e||e.s)+':00')>=n;}).sort(function(a,b){return (a.d+a.s)<(b.d+b.s)?-1:1;});
  var ud='<div class="hrow flat sm"><div class="hrk">עדכוני מערכת:</div>'+(up.length?up.slice(0,5).map(function(u){return '<div class="hu2"><div><b class="'+(u.r?'rd':'')+'">'+esc(u.t)+'</b>'+(u.n?' '+esc(u.n):'')+'</div><small>'+esc(u.s)+'</small></div>';}).join('')+(up.length>5?'<small class="muted">ועוד '+(up.length-5)+'</small>':''):'<span class="okmsg">✓ אין שינויים</span>')+'</div>';
  var ex='<div class="hrow flat sm"><div class="hrk">'+(exs.length>1?'המבחנים הקרובים:':'המבחן הבא:')+'</div>'+(exs.length?exs.map(function(e){return '<button class="exr" data-act="exd" data-id="'+esc(e.id)+'"><div><b>'+esc(exSubj(e))+'</b><div class="hrs">'+wkRel(e.d)+' · '+e.s+(e.e?'–'+e.e:'')+(e.room?' · חדר '+esc(e.room):'')+'</div></div><span class="bpill">'+cdShort(e)+'</span></button>';}).join(''):'<span class="muted small">אין מבחנים ב-10 הימים הקרובים</span>')+'</div>';
- return '<div class="tb3"><h1>'+greet()+'</h1><div class="av"><img src="'+AVATAR+'" alt=""></div></div>'+(SHELLUPD?'<button class="upd" data-act="shellupd">יש עדכון לאפליקציה עצמה. לחצו להורדה</button>':'')+homeCal()+ud+ex+nowCard();
+ return buddyHead()+(SHELLUPD?'<button class="upd" data-act="shellupd">יש עדכון לאפליקציה עצמה. לחצו להורדה</button>':'')+homeCal()+ud+ex+nowCard();
 }
 setInterval(function(){if(VIEW==='dash'&&document.querySelector('.hrow.now')&&new Date().getSeconds()===0&&!document.querySelector('input:focus'))render();},1000);
 setInterval(function(){[].forEach.call(document.querySelectorAll('.tcd[data-due]'),function(e){e.textContent=tcdTxt(+e.dataset.due-Date.now());});},1000);
+/* ---------- v53: messages hub, buddy, מכ״א tasks ---------- */
+var HUBF='all',FK='',CONVBACK='msgs',BUDN=0;
+function bpose(p){return reduced()?AVATAR:mas(p);}
+function buddyEmpty(t,p){return '<div class="bde"><img src="'+bpose(p||'happy')+'" alt=""><p>'+esc(t)+'</p></div>';}
+function msgBadge(){return mbUnread()+S.inbox.filter(function(x){return x.st==='new';}).length;}
+function headBtns(){var m=msgBadge(),n=notifCount();
+ return '<button class="bell" data-act="tab" data-t="msgs" aria-label="הודעות'+(m?', '+m+' חדשות':'')+'">'+MAILI+(m?'<i>'+(m>9?'9+':m)+'</i>':'')+'</button>'+
+  '<button class="bell" data-act="tab" data-t="notif" aria-label="התראות'+(n?', '+n+' חדשות':'')+'">'+BELLI+(n?'<i>'+(n>9?'9+':n)+'</i>':'')+'</button>';}
+function topbar(title,back){return '<div class="top">'+(back?'<button class="back" data-act="tab" data-t="'+back+'" aria-label="חזרה">'+BACKI+'</button>':'')+'<div class="brand">'+esc(title)+'</div>'+headBtns()+'</div>';}
+function buddyLines(){var a=[],t=today(),n=Date.now(),m=myDay(),new_=msgBadge();
+ var late=hwOpen().filter(function(h){return h.due&&dueMs(h)<n;}).length;
+ var ex=allEvents().filter(function(e){return e.type==='exam'&&(e.d===t||e.d===addD(t,1))&&Date.parse(e.d+'T'+(e.e||e.s)+':00')>n;})[0];
+ if(ex)a.push(['talk',(ex.d===t?'היום':'מחר')+' מבחן ב'+exSubj(ex)+'. בהצלחה!']);
+ if(late)a.push(['sad',late===1?'מטלה אחת באיחור. נסגור אותה?':late+' מטלות באיחור. מתחילים באחת?']);
+ if(new_)a.push(['talk',new_===1?'יש לך הודעה חדשה':'יש לך '+new_+' הודעות חדשות']);
+ var left=m.it.filter(function(x){return !x.ok;}).length;
+ if(m.it.length&&!left)a.push(['happy','סיימת את כל מה שתכננת להיום!']);else if(left)a.push(['idle','נשארו לך '+left+' דברים להיום']);
+ var open=hwOpen().length;a.push([open?'idle':'happy',open?'יש '+open+' מטלות פתוחות. צעד קטן עכשיו עוזר':'אין מטלות פתוחות. כל הכבוד!']);
+ a.push(['happy','מה הדבר האחד שחשוב לך היום?']);return a;}
+function buddyHead(){var L_=buddyLines(),b=L_[BUDN%L_.length];
+ return '<div class="tb3 bdh"><button class="bdm" data-act="buddy" aria-label="עוד משהו מהחבר"><img src="'+bpose(b[0])+'" alt=""></button><button class="bdt" data-act="buddy"><h1>'+greet()+'</h1><span class="bdb">'+esc(b[1])+'</span></button>'+headBtns()+'</div>';}
+/* profile pictures: a different drawn face for every person, an icon for every group */
+function hsh(s){var h=7;for(var i=0;i<String(s).length;i++)h=(h*31+String(s).charCodeAt(i))>>>0;return h;}
+function ava(name,group){var h=hsh(name),bg=['#dbeafe','#fde68a','#bbf7d0','#fbcfe8','#ddd6fe','#fed7aa','#a5f3fc','#fecaca'][h%8];
+ if(group){var z=String(name),ic=mkaIs(z)?'🌍':/ביוטכ|ביולוג/.test(z)?'🧬':/מתמט/.test(z)?'📐':/אנגלית|english/i.test(z)?'🔤':/היסטור/.test(z)?'🏛️':/ספרות|לשון|עברית/.test(z)?'📖':/תנ/.test(z)?'📜':/מנהיג/.test(z)?'⭐':/ספורט|גופני/.test(z)?'⚽':['👥','💬','🎒','🚌','🎉','📣'][h%6];
+  return '<span class="pf gp" style="background:'+bg+'">'+ic+'</span>';}
+ var skin=['#f5d0b0','#e8b48c','#c98e68','#f9dcc4'][(h>>>3)%4],hair=['#2b2118','#6b4226','#b45309','#111827','#d6a756','#7f1d1d','#4b5563'][(h>>>5)%7],st=(h>>>8)%4,gl=(h>>>11)%3===0,shirt=['#2563eb','#16a34a','#db2777','#7c3aed','#ea580c','#0891b2'][(h>>>13)%6];
+ var back=st===1?'<path d="M10 22c0-18 28-18 28 0v16H10z" fill="'+hair+'"/>':st===2?'<circle cx="24" cy="8" r="6" fill="'+hair+'"/>':'';
+ var top=st===3?'<g fill="'+hair+'"><circle cx="15" cy="15" r="6"/><circle cx="24" cy="11" r="7"/><circle cx="33" cy="15" r="6"/></g>':'<path d="M13 21c-1-15 23-15 22 0-4-6-8-7-11-7-4 4-8 5-11 7z" fill="'+hair+'"/>';
+ return '<span class="pf" style="background:'+bg+'"><svg viewBox="0 0 48 48" aria-hidden="true">'+back+'<path d="M8 48c1-18 31-18 32 0z" fill="'+shirt+'"/><circle cx="24" cy="23" r="11" fill="'+skin+'"/>'+top+'<circle cx="20" cy="23" r="1.5" fill="#1f2937"/><circle cx="28" cy="23" r="1.5" fill="#1f2937"/>'+(gl?'<g fill="none" stroke="#1f2937" stroke-width="1.2"><circle cx="20" cy="23" r="3.6"/><circle cx="28" cy="23" r="3.6"/></g>':'')+'<path d="M20 28q4 3 8 0" stroke="#7c2d12" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg></span>';}
+function pname(s){return String(s||'').replace(/^[^/]*\//,'').trim();}
+function forums(){var F={},box=(S.mbox||{}).inbox||[];
+ function f(kind,name){var k=kind+':'+name;return F[k]||(F[k]={k:k,kind:kind,name:name,t:0,prev:'',nw:0,items:[],convs:[]});}
+ function up(g,t,p){if(t>=g.t){g.t=t;g.prev=p;}}
+ box.forEach(function(c){var m=(c.messages||[])[0]||{},who=pname(c.senderName||m.senderName||c.userNames)||'משוב',g=f('t',who);g.convs.push(c);if(mbNew(c))g.nw++;up(g,Date.parse(c.sendTime||m.sendTime||'')||0,c.subject||m.subject||'');});
+ S.inbox.forEach(function(x){if(x.st==='hidden')return;if(x.src==='mashov'&&box.length)return;var g;
+  if(x.src==='whatsapp')g=f('w',x.grp||'וואטסאפ');else if(x.src==='mashov')g=f('t',pname(x.title.split(' · ')[0])||'משוב');else g=f('c',x.grp||nice(subjOf(x.title+' '+x.text))||SRCN[x.src]||'כללי');
+  g.items.push(x);if(x.st==='new')g.nw++;up(g,x.t,(x.src==='whatsapp'&&x.title?x.title+': ':'')+(x.text||x.title));});
+ return Object.keys(F).map(function(k){return F[k];}).sort(function(a,b){return b.t-a.t;});}
+var HUBK=[['t','מורים'],['w','קבוצות וואטסאפ'],['c','קלאסרום ומודל']];
+function forumRow(g){return '<button class="fr'+(g.nw?' new':'')+'" data-act="forum" data-k="'+esc(g.k)+'">'+ava(g.name,g.kind!=='t')+'<span class="frm"><span class="fr1"><b>'+esc(g.name)+'</b><small>'+(g.t?ago(g.t):'')+'</small></span><span class="fr2">'+esc(String(g.prev).slice(0,90))+'</span></span>'+(g.nw?'<i>'+g.nw+'</i>':'')+'</button>';}
+function viewMsgs(){if(NB&&NB.msMail&&!MB.loaded.inbox){var f0=MB.f;MB.f='inbox';setTimeout(function(){mbLoad('inbox');MB.f=f0;},0);}
+ var G=forums(),body=HUBK.filter(function(k){return HUBF==='all'||HUBF===k[0];}).map(function(k){var a=G.filter(function(g){return g.kind===k[0];});return a.length?'<div class="frh">'+k[1]+' <span>'+a.length+'</span></div><div class="frl">'+a.map(forumRow).join('')+'</div>':'';}).join('');
+ return topbar('הודעות','home')+(NB&&NB.msSend?'<button class="cmpbtn" data-act="tab" data-t="compose">✍️ הודעה חדשה למורה</button>':'')+
+  '<div class="nfc">'+[['all','הכול'],['t','מורים'],['w','וואטסאפ'],['c','קלאסרום']].map(function(c){return '<button class="'+(HUBF===c[0]?'on':'')+'" data-act="hubf" data-f="'+c[0]+'">'+c[1]+'</button>';}).join('')+'</div>'+
+  (body||buddyEmpty('עוד אין כאן הודעות. אפשר לסמן קבוצות בהגדרות ← מקורות.','idle'))+
+  (NB&&NB.msMail?'<button class="link frx" data-act="tab" data-t="mail">נשלח וארכיון של משוב ←</button>':'');}
+function viewForum(){var g=forums().filter(function(x){return x.k===FK;})[0];
+ if(!g)return topbar('הודעות','msgs')+buddyEmpty('אין כאן עוד הודעות','idle');
+ var h='<div class="fhd">'+ava(g.name,g.kind!=='t')+'<div><b>'+esc(g.name)+'</b><small>'+(g.kind==='t'?'מורה':g.kind==='w'?'קבוצת וואטסאפ':'קלאסרום ומודל')+(mkaIs(g.name)?' · מכ״א':'')+'</small></div></div>';
+ var convs=g.convs.map(function(c){var m=(c.messages||[])[0]||{},t=Date.parse(c.sendTime||m.sendTime||'');return '<button class="fm1'+(mbNew(c)?' new':'')+'" data-act="mbo" data-id="'+esc(c.conversationId)+'"><span class="fmh"><b>'+esc(c.subject||m.subject||'(ללא נושא)')+'</b><small>'+(t?ago(t):'')+'</small></span><span class="fml">פתיחת ההודעה המלאה ←</span></button>';}).join('');
+ var items=g.items.slice().sort(function(a,b){return b.t-a.t;}).slice(0,80).map(function(x){var who=x.src==='whatsapp'?(x.title||g.name):'';
+  return '<div class="fm1'+(x.st==='new'?' new':'')+'">'+(who?'<span class="fmw">'+ava(who,false)+'<b>'+esc(who)+'</b></span>':x.title?'<b>'+esc(x.title)+'</b>':'')+'<div class="mtx">'+linkify(x.text||'')+'</div><span class="fmh"><small>'+ago(x.t)+'</small><span class="fma">'+
+   (x.st==='added'?'<em>✓ נוספה למטלות'+(mkaIs((x.grp||'')+' '+x.title+' '+x.text)?' של מכ״א':'')+'</em>':'<button class="mini ghost" data-act="inbtask" data-id="'+x.id+'">זו מטלה</button>')+
+   (x.url&&/^https:/.test(x.url)?'<button class="mini" data-act="ourl" data-u="'+esc(x.url)+'">פתיחה</button>':'')+'<button class="mini ghost" data-act="inbhide" data-id="'+x.id+'" aria-label="הסתרה">✕</button></span></span></div>';}).join('');
+ g.items.forEach(function(x){if(x.st==='new')x.st='seen';});save();
+ return topbar('הודעות','msgs')+h+convs+items+(g.kind==='t'&&NB&&NB.msSend?'<button class="cmpbtn" data-act="tab" data-t="compose">✍️ הודעה חדשה</button>':'');}
+/* tasks: no messages here; מכ״א tasks sort themselves into מכ״א */
+function isMkaHw(h){return !!h.mka||mkaIs((h.t||'')+' '+(h.subj||'')+' '+(h.desc||'')+' '+(typeof h.note==='string'?h.note:''));}
+function autoTask(x){if(!x.task||inbCat(x)==='mat')return;var z=(x.grp||'')+' '+x.title+' '+x.text,m=mkaIs(z),dated=x.due&&x.due>=today();
+ if(!dated&&!(m&&x.src==='whatsapp'&&!x.due&&/להגיש|להביא|למלא|לשלוח|להשלים|להירשם|מטלה|משימה|שיעורי? בית/.test(x.text)))return;
+ var raw=(x.title&&x.src!=='whatsapp'?x.title:x.text).replace(/\s+/g,' ').replace(/^(מטלה חדשה|מטלה|חומר חדש|שאלה חדשה|New assignment|New material)\s*[:：-]\s*/i,'').trim(),t=raw.slice(0,90)+(raw.length>90?'…':'');
+ if(!t||S.hw.some(function(h){return h.t===t&&h.due===(dated?x.due:'');}))return;
+ S.hw.push({id:'a_'+x.id,t:t,subj:nice(subjOf(z))||'',due:dated?x.due:'',done:false,src:x.src,desc:String(x.text||'').slice(0,1500),url:x.url||'',auto:1,mka:m?1:0,grp:x.grp||''});x.st='added';}
+function viewHW(){
+ var all=hwOpen(),o=all.filter(function(h){return !isMkaHw(h);}),mk=all.length-o.length,d=S.hw.filter(function(h){return h.done;}).sort(function(a,b){return (b.doneAt||'')<(a.doneAt||'')?-1:1;}).slice(0,15),Mt=inbLive('mat');
+ if(HWTAB==='m')HWTAB='t';
+ var tabs='<div class="htabs">'+[['t','מטלות',o.length],['k','מכ״א',mk||''],['l','חומרים','']].map(function(t){return '<button class="'+(HWTAB===t[0]?'on':'')+'" data-act="hwtab" data-k="'+t[0]+'">'+t[1]+(t[2]?'<span>'+t[2]+'</span>':'')+'</button>';}).join('')+'</div>';
+ var body='';
+ if(HWTAB==='k')body=mkaBody();
+ else if(HWTAB==='l')body=(Mt.length?Mt.slice(0,50).map(function(x){return inbCard(x,true);}).join(''):buddyEmpty('אין חומרים חדשים','idle'));
+ else{var so='<option value="">בלי מקצוע</option>'+subjList().map(function(x){return '<option'+(HWF.subj===x?' selected':'')+'>'+esc(x)+'</option>';}).join('');
+  body=(HWF.open||HWF.t?'<div class="fm open" id="hwform"><label>מה צריך לעשות?<input id="hw-t" placeholder="למשל: תרגילים 1–5 עמוד 40" maxlength="120" value="'+esc(HWF.t||'')+'"></label>'+
+   '<div class="r2"><label>מקצוע<select id="hw-s">'+so+'</select></label><label>להגשה עד<input type="date" id="hw-d" value="'+(HWF.due||addD(today(),1))+'"></label></div>'+
+   '<button class="btn" data-act="hwadd">הוספה</button></div>':'<button class="addt" data-act="hwopen">+ מטלה חדשה</button>')+
+   (o.length?hwTimeList(o,true):buddyEmpty('הכול בוצע! אפשר לנוח','happy'))+
+   (d.length?'<details class="hdone"><summary>הושלמו ('+d.length+')</summary>'+d.map(function(h){return hwRow(h,true);}).join('')+'</details>':'');}
+ return topbar('מטלות')+tabs+body;}
+function mkaBody(){var D=mkaData();
+ var todo='<div class="exsec"><h3>✅ מה נשאר לי להשלים</h3>'+(D.todo.length?D.todo.map(function(x,k){return '<button class="pst'+(x.ok?' ok':'')+'" data-act="mkt" data-n="'+k+'"><span class="pc">'+(x.ok?'✓':'•')+'</span>'+esc(x.t)+'</button>';}).join(''):'<p class="muted small">עוד אין כאן כלום.</p>')+
+  '<div class="padd"><input id="mk-new" placeholder="להוסיף משהו להשלים" maxlength="80"><button class="mini" data-act="mkadd">הוספה</button></div></div>';
+ var tk=hwOpen().filter(isMkaHw);
+ var nx='<div class="exsec"><h3>📅 מטלות ואירועים</h3>'+(D.evs.length||tk.length?D.evs.slice(0,4).map(function(e){return '<div class="kv"><span>'+dayLabel(e.d)+(e.s?' · '+e.s:'')+'</span><b>'+esc(exSubj(e)||e.t)+'</b></div>';}).join('')+tk.map(function(h){return hwRow(h,true);}).join(''):buddyEmpty('אין כרגע מטלות במכ״א','happy'))+'</div>';
+ return '<div class="mkh"><span>🌍</span><h2>מדעי כדור הארץ</h2><p>המטלות של המגמה במקום אחד</p></div>'+nx+todo;}
+function nowCard(){var m=myDay(),done=m.it.length&&!m.it.some(function(x){return !x.ok;});
+ return '<div class="hrow flat md mdw"><img class="mdp" src="'+bpose(done?'happy':'idle')+'" alt=""><div class="hrk">היום שלי'+(done?' · הכול בוצע 🎉':'')+'</div>'+m.it.map(function(x,i){return '<div class="mdi'+(x.ok?' ok':'')+'"><button class="mdc" data-act="mdtog" data-i="'+i+'" aria-label="סימון">'+(x.ok?'✓':'')+'</button><span>'+esc(x.t)+'</span><button class="mdx" data-act="mddel" data-i="'+i+'" aria-label="מחיקה">×</button></div>';}).join('')+
+  '<div class="mda"><input id="mdin" placeholder="להוסיף משהו להיום..." enterkeyhint="done"><button data-act="mdadd" aria-label="הוספה">+</button></div></div>';}
+if(!S.mig53){S.mig53=1;S.inbox.slice().forEach(function(x){if(x.st==='hidden'||x.st==='added'||x.t<Date.now()-7*864e5)return;var z=(x.grp||'')+' '+x.title+' '+x.text;if(x.src==='whatsapp'&&mkaIs(z)){x.task=looksTask(z);autoTask(x);}});save();}
 var hv=(location.hash.match(/v=(\w+)/)||[])[1];if(hv&&/^(hw|focus|cal|home|src)$/.test(hv))VIEW=hv;
 document.addEventListener('visibilitychange',function(){if(!document.hidden)takeNative();});
 render();
