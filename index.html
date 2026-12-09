@@ -1239,7 +1239,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='53';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='54';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -3418,6 +3418,65 @@ function nowCard(){var m=myDay(),done=m.it.length&&!m.it.some(function(x){return
  return '<div class="hrow flat md mdw"><img class="mdp" src="'+bpose(done?'happy':'idle')+'" alt=""><div class="hrk">היום שלי'+(done?' · הכול בוצע 🎉':'')+'</div>'+m.it.map(function(x,i){return '<div class="mdi'+(x.ok?' ok':'')+'"><button class="mdc" data-act="mdtog" data-i="'+i+'" aria-label="סימון">'+(x.ok?'✓':'')+'</button><span>'+esc(x.t)+'</span><button class="mdx" data-act="mddel" data-i="'+i+'" aria-label="מחיקה">×</button></div>';}).join('')+
   '<div class="mda"><input id="mdin" placeholder="להוסיף משהו להיום..." enterkeyhint="done"><button data-act="mdadd" aria-label="הוספה">+</button></div></div>';}
 if(!S.mig53){S.mig53=1;S.inbox.slice().forEach(function(x){if(x.st==='hidden'||x.st==='added'||x.t<Date.now()-7*864e5)return;var z=(x.grp||'')+' '+x.title+' '+x.text;if(x.src==='whatsapp'&&mkaIs(z)){x.task=looksTask(z);autoTask(x);}});save();}
+/* ---------- v54: real faces by gender, mashov+moodle categories, calmer lists ---------- */
+var GF='מיכל שרה רחל לאה רבקה מרים נועה תמר דנה דינה רונית אורית אורלי איריס אסנת אפרת אילנה אילנית אלה אביגיל איילה אסתר בת בתיה גלית גילה דבורה דורית דליה הדס הילה ורד זהבה חגית חוה חנה טלי טליה יעל יפית ירדן יהודית כרמית ליאת ליטל לימור מאיה מורן מירב מירי מלי מעיין נאוה נורית נטע נילי סיגל סיגלית סמדר ענבל ענת עפרה פנינה צילה ציפי קרן ריקי רינה רות שולמית שושנה שירה שירלי שלומית שני שרית תהילה תמי אנה מרינה אולגה אירנה נטליה יוליה ויקטוריה אלינה פאטמה אמל הגר רעות נעמה נעמי עדי עינב עינת אורנה זיוה כלנית ליהי אביטל אוסנת גליה דקלה הדר'.split(' '),
+ GM='יוסי יוסף משה דוד אברהם יצחק יעקב אהרון אהרן אבי אביב אביחי אבנר אדם אהוד אוהד אורי אילן איתי איתן אלון אלי אליהו אמיר אמנון אסף אפי אריאל אריה ארז בועז בן בני ברק גבי גדי גיא גלעד דביר דוב דור דורון דן דרור זאב חיים חנן טוביה יאיר ידידיה יהודה יהונתן יהושע יואב יואל יוחאי יונתן יורם ינון ירון ישי ישראל ליאור מאור מאיר מוטי מיכאל מנחם מנשה מרדכי מתן נדב נחום ניר נתן נתנאל עדו עוז עומר עופר עמוס עמית ערן פנחס צבי קובי רון רועי רז שגיא שחר שי שלום שלמה שמואל שמעון שמוליק שאול תום תומר דימה אלכס סרגיי ולדימיר אנדרי מוחמד אחמד'.split(' ');
+['שחר'].forEach(function(n){GM.splice(GM.indexOf(n),1);});
+function gender(name){var o=(S.gnd||{})[name];if(o)return o;var n=String(name);if(/מחנכת|המורה ש|גברת/.test(n))return 'f';if(/מחנך|הרב /.test(n))return 'm';
+ var w=n.split(/[\s\-\/,()]+/),f=0,m=0;w.forEach(function(x){if(GF.indexOf(x)>=0)f++;if(GM.indexOf(x)>=0)m++;});return f&&!m?'f':m&&!f?'m':'n';}
+function ava(name,group){var h=hsh(name);
+ if(group){var z=String(name),ic=mkaIs(z)?'🌍':/ביוטכ|ביולוג/.test(z)?'🧬':/מתמט/.test(z)?'📐':/אנגלית|english/i.test(z)?'🔤':/היסטור/.test(z)?'🏛️':/ספרות|לשון|עברית/.test(z)?'📖':/תנ/.test(z)?'📜':/מנהיג/.test(z)?'⭐':/ספורט|גופני/.test(z)?'⚽':['👥','💬','🎒','🚌','🎉','📣'][h%6];
+  return '<span class="pf gp" style="background:'+['#dbeafe','#fde68a','#bbf7d0','#fbcfe8','#ddd6fe','#fed7aa','#a5f3fc','#fecaca'][h%8]+'">'+ic+'</span>';}
+ var G=gender(name),bg=[['#93c5fd','#2563eb'],['#f9a8d4','#db2777'],['#86efac','#16a34a'],['#c4b5fd','#7c3aed'],['#fdba74','#ea580c'],['#67e8f9','#0891b2'],['#fcd34d','#d97706']][h%7];
+ if(G==='n'){var ini=String(name).split(/\s+/).slice(0,2).map(function(x){return x.charAt(0);}).join('');return '<span class="pf in" style="background:linear-gradient(145deg,'+bg[0]+','+bg[1]+')">'+esc(ini)+'</span>';}
+ var sk=[['#ffdbc0','#f0b998'],['#f3c4a0','#dfa47c'],['#d9a074','#bd8158'],['#ffe3cf','#f2c4a6']][(h>>>3)%4],hr=['#2b1d14','#5a3520','#9a5427','#141414','#c8913f','#6e2c1b','#8a8f98'][(h>>>6)%7],st=(h>>>9)%4,gl=(h>>>12)%3===0,F=G==='f';
+ function p(d,c){return '<path d="'+d+'" fill="'+c+'"/>';}
+ var back='',front='';
+ if(F){back=st===0?p('M14 30C12 2 52 2 50 30c0 10 3 17 3 22-6 3-12 1-12 1V30H23v23s-6 2-12-1c0-5 3-12 3-22z',hr):st===1?p('M14 28C12 3 52 3 50 28v15c-5 3-10 1-10 1l-1-16H25l-1 16s-5 2-10-1z',hr):st===2?'<circle cx="32" cy="9" r="8" fill="'+hr+'"/>':p('M44 16c14 2 14 22 7 32-2-8-8-9-7-32z',hr);
+  front=p(st===1?'M17 27c-2-24 32-24 30 0l-3-6c-8 0-15-2-19-7-1 5-4 10-8 13z':'M17 29c-3-26 33-26 30 0-3-9-6-11-9-13-5 6-13 9-21 13z',hr);}
+ else{front=st===0?p('M18 25c-3-21 31-21 28 0-2-6-3-8-5-9-6 2-13 2-18 0-3 2-4 4-5 9z',hr):st===1?p('M18 26c-4-18 12-24 24-18 6 3 6 10 4 18l-3-9c-8 1-15-1-19-5-2 5-4 8-6 14z',hr):st===2?'<g fill="'+hr+'"><circle cx="21" cy="17" r="6"/><circle cx="28" cy="12" r="7"/><circle cx="37" cy="12" r="7"/><circle cx="43" cy="18" r="6"/></g>':p('M19 24c-1-17 27-17 26 0-3-8-6-8-13-8s-10 0-13 8z',hr);}
+ var beard=!F&&(h>>>15)%3===0?p('M19 31c1 20 25 20 26 0-2 5-5 6-8 5-3-2-7-2-10 0-3 1-6 0-8-5z',hr):'';
+ var shirt=['#1d4ed8','#0f766e','#be185d','#6d28d9','#c2410c','#334155'][(h>>>17)%6];
+ var face='<rect x="27" y="38" width="10" height="10" rx="4" fill="'+sk[1]+'"/>'+p('M10 64c1-15 11-19 22-19s21 4 22 19z',shirt)+(F?'<path d="M25 46q7 9 14 0" fill="none" stroke="#fde68a" stroke-width="1.4"/>':p('M25 45l7 8 7-8-3-1-4 4-4-4z','#fff'))+
+  '<circle cx="18.5" cy="29" r="3" fill="'+sk[1]+'"/><circle cx="45.5" cy="29" r="3" fill="'+sk[1]+'"/><ellipse cx="32" cy="28" rx="13.5" ry="15" fill="'+sk[0]+'"/>'+beard+
+  '<ellipse cx="26.5" cy="28" rx="2.1" ry="2.5" fill="#1f2937"/><ellipse cx="37.5" cy="28" rx="2.1" ry="2.5" fill="#1f2937"/><circle cx="27.2" cy="27" r=".8" fill="#fff"/><circle cx="38.2" cy="27" r=".8" fill="#fff"/>'+
+  '<path d="M23 23.5q3.5-2 7 0M34 23.5q3.5-2 7 0" fill="none" stroke="'+hr+'" stroke-width="'+(F?1.1:1.8)+'" stroke-linecap="round"/><path d="M32 29.5q-1.6 4 .8 4.4" fill="none" stroke="'+sk[1]+'" stroke-width="1.3" stroke-linecap="round"/>'+
+  '<path d="M27 36.5q5 4 10 0" fill="'+(F?'#e11d48':'none')+'" stroke="'+(F?'#be123c':'#8b3a2b')+'" stroke-width="1.5" stroke-linecap="round"/>'+
+  (F?'<path d="M23.6 26.5l-2-1.4M40.4 26.5l2-1.4" stroke="#1f2937" stroke-width="1.1" stroke-linecap="round"/><circle cx="22.5" cy="33" r="2.6" fill="#fb7185" opacity=".35"/><circle cx="41.5" cy="33" r="2.6" fill="#fb7185" opacity=".35"/><circle cx="18.5" cy="33" r="1.5" fill="#fde047"/><circle cx="45.5" cy="33" r="1.5" fill="#fde047"/>':'');
+ return '<span class="pf" style="background:linear-gradient(145deg,'+bg[0]+','+bg[1]+')"><svg viewBox="0 0 64 64" aria-hidden="true">'+back+face+front+(gl?'<g fill="rgba(255,255,255,.18)" stroke="#1f2937" stroke-width="1.4"><circle cx="26.5" cy="28" r="5"/><circle cx="37.5" cy="28" r="5"/><path d="M31.4 28h1.2"/></g>':'')+'</svg></span>';}
+HUBK=[['t','משוב'],['w','קבוצות וואטסאפ'],['c','קלאסרום'],['m','מודל']];
+function forums(){var F={},box=(S.mbox||{}).inbox||[];
+ function f(kind,name){var k=kind+':'+name;return F[k]||(F[k]={k:k,kind:kind,name:name,t:0,prev:'',nw:0,items:[],convs:[]});}
+ function up(g,t,p){if(t>=g.t){g.t=t;g.prev=p;}}
+ box.forEach(function(c){var m=(c.messages||[])[0]||{},who=pname(c.senderName||m.senderName||c.userNames)||'משוב',g=f('t',who);g.convs.push(c);if(mbNew(c))g.nw++;up(g,Date.parse(c.sendTime||m.sendTime||'')||0,c.subject||m.subject||'');});
+ S.inbox.forEach(function(x){if(x.st==='hidden')return;if(x.src==='mashov'&&box.length)return;var g;
+  if(x.src==='whatsapp')g=f('w',x.grp||'וואטסאפ');else if(x.src==='mashov')g=f('t',pname(x.title.split(' · ')[0])||'משוב');else g=f(x.src==='moodle'?'m':'c',x.grp||nice(subjOf(x.title+' '+x.text))||SRCN[x.src]||'כללי');
+  g.items.push(x);if(x.st==='new')g.nw++;up(g,x.t,(x.src==='whatsapp'&&x.title?x.title+': ':'')+(x.text||x.title));});
+ return Object.keys(F).map(function(k){return F[k];}).sort(function(a,b){return b.t-a.t;});}
+var HUBE={t:'אין הודעות משוב. אפשר לחבר בהגדרות ← מקורות.',w:'אין הודעות וואטסאפ. מסמנים קבוצות בהגדרות ← מקורות.',c:'אין הודעות מקלאסרום.',m:'אין הודעות ממודל.'};
+function viewMsgs(){if(NB&&NB.msMail&&!MB.loaded.inbox){var f0=MB.f;MB.f='inbox';setTimeout(function(){mbLoad('inbox');MB.f=f0;},0);}
+ var G=forums(),body=HUBK.filter(function(k){return HUBF==='all'||HUBF===k[0];}).map(function(k){var a=G.filter(function(g){return g.kind===k[0];});return a.length?'<div class="frh">'+k[1]+' <span>'+a.length+'</span></div><div class="frl">'+a.map(forumRow).join('')+'</div>':'';}).join('');
+ return topbar('הודעות','home')+(NB&&NB.msSend?'<button class="cmpbtn" data-act="tab" data-t="compose">✍️ הודעה חדשה למורה</button>':'')+
+  '<div class="nfc">'+[['all','הכול'],['t','משוב'],['w','וואטסאפ'],['c','קלאסרום'],['m','מודל']].map(function(c){return '<button class="'+(HUBF===c[0]?'on':'')+'" data-act="hubf" data-f="'+c[0]+'">'+c[1]+'</button>';}).join('')+'</div>'+
+  (body||buddyEmpty(HUBE[HUBF]||'עוד אין כאן הודעות.','idle'))+
+  (NB&&NB.msMail?'<button class="link frx" data-act="tab" data-t="mail">נשלח וארכיון של משוב ←</button>':'');}
+var KINDN={t:'משוב',w:'קבוצת וואטסאפ',c:'קלאסרום',m:'מודל'};
+var viewForum0=viewForum;
+viewForum=function(){var g=forums().filter(function(x){return x.k===FK;})[0],h=viewForum0();if(!g)return h;
+ h=h.replace(/(<div class="fhd">)([\s\S]*?)(<div><b>)[\s\S]*?<\/div><\/div>/,function(m,a,av){return a+(g.kind==='t'?'<button class="avb" data-act="gnd" data-n="'+esc(g.name)+'" aria-label="החלפת תמונה">'+ava(g.name,false)+'</button>':ava(g.name,true))+'<div><b>'+esc(g.name)+'</b><small>'+KINDN[g.kind]+(mkaIs(g.name)?' · מכ״א':'')+(g.kind==='t'?' · לחיצה על התמונה מחליפה בן/בת':'')+'</small></div></div>';});
+ return h;};
+ACT.gnd=function(i,el){var n=el.dataset.n;S.gnd=S.gnd||{};S.gnd[n]={f:'m',m:'n',n:'f'}[gender(n)];save();render();};
+function nowCard(){var m=myDay(),done=m.it.length&&!m.it.some(function(x){return !x.ok;});
+ return '<div class="hrow flat md"><div class="hrk">היום שלי'+(done?' · הכול בוצע 🎉':'')+'</div>'+m.it.map(function(x,i){return '<div class="mdi'+(x.ok?' ok':'')+'"><button class="mdc" data-act="mdtog" data-i="'+i+'" aria-label="סימון">'+(x.ok?'✓':'')+'</button><span>'+esc(x.t)+'</span><button class="mdx" data-act="mddel" data-i="'+i+'" aria-label="מחיקה">×</button></div>';}).join('')+
+  '<div class="mda"><input id="mdin" placeholder="להוסיף משהו להיום..." enterkeyhint="done"><button data-act="mdadd" aria-label="הוספה">+</button></div></div>';}
+(function(){var s=document.createElement('style');s.textContent=
+ '.pf{width:52px;height:52px;box-shadow:0 0 0 2px #fff,0 3px 8px rgba(15,23,42,.18)}.pf.in{color:#fff;font-weight:800;font-size:18px;text-shadow:0 1px 2px rgba(0,0,0,.25)}.pf.gp{box-shadow:none}.avb{border:0;background:none;padding:0}'+
+ '.nfc{flex-wrap:wrap}'+
+ '.hwtg .hw .cb,.hdone .hw .cb{color:transparent!important}.hwtg .hw.ok .cb,.hdone .hw.ok .cb{color:#fff!important}'+
+ '.hwtg .hw,.hwtg.lt .hw{border:1px solid #e5e7eb!important}.hwtg .hw::before,.hdone .hw::before{display:none!important}.hwtg .hw i.hlate{display:none}.hwtg .hw.late .in span{color:inherit}'+
+ '.hwtg .hcd2.late{background:#fef2f2!important;color:#b91c1c!important;box-shadow:none!important;border:0!important}.hwtg .hcd2.late b,.hwtg .hcd2.late i{color:#b91c1c!important}'+
+ '.exh .excd .now,.exh .excd .now.late{background:rgba(255,255,255,.2)!important;border:1.5px solid rgba(255,255,255,.45)!important;box-shadow:none!important;color:inherit!important}.exh .excd .now b{color:inherit!important;font-size:22px}';
+ document.head.appendChild(s);})();
 var hv=(location.hash.match(/v=(\w+)/)||[])[1];if(hv&&/^(hw|focus|cal|home|src)$/.test(hv))VIEW=hv;
 document.addEventListener('visibilitychange',function(){if(!document.hidden)takeNative();});
 render();
