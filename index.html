@@ -1239,7 +1239,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='60';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='61';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -4672,6 +4672,146 @@ viewConv=function(){var c=MB.conv,top=function(t,s){return '<div class="mtop"><b
  var draftT=0;
  app.addEventListener('input',function(e){var k=e.target&&e.target.dataset&&e.target.dataset.h3;if(!k)return;st().d[k]=e.target.value;clearTimeout(draftT);draftT=setTimeout(save,500);});
 
+ /* ===== practice patch: answer log + "שליחה לבדיקה" + richer feedback =====
+   INTEGRATION: paste this whole block INSIDE the history v3 IIFE, right before the line
+     " /* ===== styles ===== *\/"   (i.e. after the draft 'input' listener).
+   It must be in that closure: it re-assigns the local functions startQuiz, check, qnext,
+   drawQ, quizEnd, hub, simDone (wrapping the originals; callers pick up the new versions)
+   and adds ACT.h3_send + ACT.h3_tick2. Nothing else in index.html changes.
+   Storage: only a NEW sub-key S.h3.log is written (latest attempt per unit + last sim).
+   S.q / S.h3.u / S.h3.d / xp / streak keys are untouched in shape and meaning. */
+ function hlog(){var h=st();return h.log||(h.log={});}
+ function regName(k){return IT[k]?IT[k][1]:k;}
+ function ansText(q,s){
+  if(q.t==='mc')return s.sel===null?'':q.o[s.sel];
+  if(q.t==='bad')return s.sel===null?'':q.sents[s.sel];
+  if(q.t==='map')return s.sel?regName(s.sel):'';
+  if(q.t==='mt')return q.pairs.map(function(p,k){var d=s.map[k];return p[0]+' → '+(d===undefined?'?':d<0?q.extra:q.pairs[d][1]);}).join('\n');
+  if(q.t==='ord')return s.out.map(function(k,n){return (n+1)+'. '+q.steps[k];}).join('\n');
+  if(q.t==='sort')return q.items.map(function(it,k){return it[0]+' → '+(s.map[k]===undefined?'?':q.cats[s.map[k]]);}).join('\n');
+  return '';
+ }
+ function rightText(q){
+  if(q.t==='mc')return q.o[0];
+  if(q.t==='bad')return q.sents[q.a];
+  if(q.t==='map')return q.a.split('|').map(regName).join(' / ');
+  if(q.t==='mt')return q.pairs.map(function(p){return p[0]+' → '+p[1];}).join('\n');
+  if(q.t==='ord')return q.steps.map(function(t,n){return (n+1)+'. '+t;}).join('\n');
+  if(q.t==='sort')return q.items.map(function(it){return it[0]+' → '+q.cats[it[1]];}).join('\n');
+  return q.model||'';
+ }
+ function logItem(it){var u=UNITS7[V.u];if(!u)return;var L2=hlog()[u.id]||(hlog()[u.id]={t:Date.now(),items:[]});L2.items.push(it);save();}
+
+ /* new attempt: fresh log for this unit (only the log; progress untouched) */
+ var startQuiz0=startQuiz;
+ startQuiz=function(i){hlog()[UNITS7[i].id]={t:Date.now(),items:[]};save();return startQuiz0.apply(this,arguments);};
+
+ /* auto-graded: log after the original check */
+ var check0=check;
+ check=function(){
+  var e=V.queue[V.n],was=V.s.checked;check0.apply(this,arguments);
+  var s=V.s;if(was||!s.checked||e.q.t==='op')return;
+  var q=e.q,frac=s.ok?1:0;
+  if(q.t==='mt')frac=q.pairs.filter(function(_,k){return s.map[k]===k;}).length/q.pairs.length;
+  if(q.t==='ord')frac=s.out.filter(function(v,k){return v===k;}).length/q.steps.length;
+  if(q.t==='sort')frac=q.items.filter(function(it,k){return s.map[k]===it[1];}).length/q.items.length;
+  logItem({t:q.t,q:q.q,a:ansText(q,s),ok:s.ok,f:Math.round(100*frac),r:s.ok?'':rightText(q),again:e.again});
+ };
+
+ /* open answers: capture the draft BEFORE the original qnext deletes it */
+ var qnext0=qnext;
+ qnext=function(){
+  var e=V.queue[V.n];
+  if(e&&V.s&&V.s.checked&&e.q.t==='op'){
+   var tk=V.s.ticks,ck=e.q.ck.filter(function(_,k){return tk['c'+k];}).length;
+   logItem({t:'op',q:e.q.q,a:st().d[e.id]||'',self:ck+'/'+e.q.ck.length,parts:SELF.filter(function(_,k){return tk['p'+k];}).length+'/'+SELF.length});
+  }
+  return qnext0.apply(this,arguments);
+ };
+
+ /* ---- feedback ---- */
+ var KID={mc:'בחרת',bad:'סימנת',map:'לחצת על',mt:'התאמת',ord:'הסדר שלך',sort:'המיון שלך'};
+ var SELF=[['טענה','משפט פתיחה שעונה ישר על השאלה (עמדה / תשובה).'],['מקור ועמוד','שם המקור (ציור, מפה, שיר, הכרזה) ומספר העמוד בספר.'],['הסבר','איך בדיוק המקור מראה את הטענה: "רואים ב... ולכן..."'],['מסקנה','משפט סיכום שחוזר לשאלה.']];
+ var drawQ0=drawQ;
+ drawQ=function(){
+  drawQ0.apply(this,arguments);
+  var e=V.queue[V.n],q=e.q,s=V.s;if(!s.checked)return;
+  if(q.t!=='op'){
+   var fb=app.querySelector('.h3-fb');if(!fb)return;
+   var box=document.createElement('div');box.className='h3-why';
+   var h='';
+   if(!s.ok&&(q.t==='mc'||q.t==='bad'||q.t==='map'))h+='<p><b>'+KID[q.t]+':</b> '+esc(ansText(q,s))+'</p><p><b>'+(q.t==='bad'?'המשפט השגוי באמת:':'התשובה הנכונה:')+'</b> '+esc(rightText(q))+'</p>';
+   h+='<p><b>'+(s.ok?'למה זה נכון?':'למה?')+'</b> '+(q.why?esc(q.why):'חזרו לעמוד בספר ובדקו שוב את הפרט הזה.')+'</p>';
+   if(!s.ok)h+='<p class="h3-tip">טיפ: '+(q.t==='bad'?'בכל משפט חפשו מילה אחת שמשנה את המשמעות (שנה, שם, "תמיד", "אף פעם").':q.t==='ord'?'חפשו קודם את האירוע הראשון ואת האחרון, ואז מלאו את האמצע.':q.t==='mt'||q.t==='sort'?'התחילו מהזוגות שאתם בטוחים בהם, ומה שנשאר כבר קל יותר.':'קראו שוב את השאלה ושימו לב למילת המפתח בה.')+'</p>';
+   box.innerHTML=h;fb.appendChild(box);
+   var old=fb.firstChild&&fb.firstChild.nextSibling;if(old&&old.nodeType===3&&q.why)old.remove(); /* drop duplicate plain "why" */
+  }else{
+   var card=app.querySelector('.h3-card');if(!card)return;
+   var mine=(st().d[e.id]||'').trim();
+   var w=document.createElement('div');w.className='h3-card h3-self';
+   w.innerHTML='<b>בדיקה עצמית: 4 חלקים של תשובה טובה</b><p class="h3-note">השוו כל חלק לתשובה לדוגמה, וסמנו רק מה שבאמת כתבתם.</p>'+
+    SELF.map(function(p,k){var on=s.ticks['p'+k];return '<button class="h3-ck'+(on?' on':'')+'" data-act="h3_tick" data-k="p'+k+'"><i>'+(on?'✓':'')+'</i><span><b>'+(k+1)+'. '+p[0]+'</b> · '+esc(p[1])+'</span></button>';}).join('')+
+    (mine.length<60?'<p class="h3-tip">התשובה קצרה. במבחן כותבים לפחות 4–5 משפטים: טענה, מקור, הסבר, מסקנה.</p>':'')+
+    '<p class="h3-tip">רוצים ציון אמיתי? בסוף היחידה לחצו "שליחה לבדיקה" והדביקו ל־Claude.</p>';
+   card.parentNode.insertBefore(w,card.nextSibling);
+  }
+ };
+
+ /* ---- send for checking ---- */
+ var TN={mc:'בחירה',bad:'מצא את הטעות',map:'מפה',mt:'התאמה',ord:'סידור',sort:'מיון',op:'שאלה פתוחה'};
+ function unitText(u){
+  var L2=hlog()[u.id];if(!L2||!L2.items.length)return '';
+  var out=['## יחידה: '+u.n+' (עמ׳ '+u.pages+')'],n=0;
+  L2.items.forEach(function(it){
+   n++;out.push('');out.push(n+'. ['+TN[it.t]+(it.again?', ניסיון שני':'')+'] '+it.q);
+   if(it.t==='op'){out.push('התשובה שלי:');out.push(it.a.trim()||'(לא נכתב)');out.push('בדיקה עצמית: '+it.self+' סעיפים, מבנה '+it.parts);}
+   else{out.push('התשובה שלי: '+it.a);out.push(it.ok?'תוצאה: נכון':'תוצאה: '+it.f+'% · הנכון: '+it.r);}
+  });
+  return out.join('\n');
+ }
+ function simText(){
+  var L2=hlog().sim;if(!L2)return '';
+  return ['## סימולציית מבחן'].concat(L2.items.map(function(it,k){return '\n'+(k+1)+'. '+it.t+': '+it.q+'\nהתשובה שלי:\n'+it.a+'\nבדיקה עצמית: '+it.self;})).join('\n');
+ }
+ function buildReport(i){
+  var parts=(i===undefined||i===null||i==='')?UNITS7.map(unitText).concat([simText()]):[unitText(UNITS7[i])];
+  parts=parts.filter(Boolean);if(!parts.length)return '';
+  return 'שלום Claude, אני תלמיד/ה שמתכונן/ת למבחן בהיסטוריה (לאומיות, ספר פתוח). בדוק/י בבקשה את התשובות שלי: לכל שאלה פתוחה תן/י ציון מ־10, מה טוב, מה חסר (טענה, מקור ועמוד, הסבר, מסקנה), ואיך לשפר. בשאלות הסגורות הסבר/י בקצרה את הטעויות.\n\n'+parts.join('\n\n');
+ }
+ function copyText(t){
+  function fallback(){var a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;top:0;opacity:0';document.body.appendChild(a);a.select();var ok=false;try{ok=document.execCommand('copy');}catch(_){}a.remove();return ok;}
+  function done(ok){
+   toast(ok?'הועתק. הדביקו בשיחה עם Claude':'לא הצלחתי להעתיק. נסו שוב');
+   try{if(window.Android&&typeof window.Android.share==='function'){window.Android.share(t);return;}}catch(_){}
+   if(navigator.share&&/Android|wv/.test(navigator.userAgent))navigator.share({text:t}).catch(function(){});
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){done(true);},function(){done(fallback());});
+  else done(fallback());
+ }
+ ACT.h3_send=function(i){var t=buildReport(i);if(!t){toast('עוד אין תשובות לשלוח. תרגלו קודם');return;}sfx('tap');copyText(t);};
+ function sendBtn(i){return '<button class="btn ghost h3-send" data-act="h3_send"'+(i!==undefined&&i!==null?' data-i="'+i+'"':'')+'>📋 שליחה לבדיקה</button>';}
+
+ var quizEnd0=quizEnd;
+ quizEnd=function(){var i=V.u;quizEnd0.apply(this,arguments);var f=app.querySelector('.lfoot');if(f)f.insertAdjacentHTML('afterbegin',sendBtn(i));};
+
+ var simDone0=simDone;
+ simDone=function(){
+  var Q3=sq3(),items=V.pick.slice().sort().map(function(n){var c=SIMCK.filter(function(_,k){return V.ticks[n+':'+k];}).length;
+   return {t:Q3[n].t,q:Q3[n].q,a:PARTS.map(function(p){var v=(st().d[skey(n,p[0])]||'').trim();return v?p[1]+': '+v:'';}).filter(Boolean).join('\n')||'(לא נכתב)',self:c+'/'+SIMCK.length};});
+  hlog().sim={t:Date.now(),items:items};
+  simDone0.apply(this,arguments);
+  var f=app.querySelector('.lfoot');if(f)f.insertAdjacentHTML('afterbegin',sendBtn(null));
+ };
+
+ var hub0=hub;
+ hub=function(){
+  hub0.apply(this,arguments);
+  var any=UNITS7.some(function(u){var l=hlog()[u.id];return l&&l.items.length;})||hlog().sim;
+  var head=app.querySelector('.h3-head');
+  if(head&&any)head.insertAdjacentHTML('afterend','<div style="margin-top:10px">'+sendBtn(null)+'<p class="h3-note" style="margin-top:4px">מעתיק את כל התשובות האחרונות שלכם. הדביקו בשיחה עם Claude לבדיקה אמיתית.</p></div>');
+ };
+ /* ===== end practice patch ===== */
+
  /* ===== styles ===== */
  var css=document.createElement('style');
  css.textContent=
@@ -4736,6 +4876,93 @@ viewConv=function(){var c=MB.conv,top=function(t,s){return '<div class="mtop"><b
   var card='<button class="btn" data-act="course" data-c="'+U+'" style="margin:12px 0;background:'+COURSES[U].color+'">מתאמנים למבחן'+(m?' ('+m+'% מוכנות)':'')+'</button>';
   return h.replace('<div class="exsec"><h3>פרטים</h3>',card+'<div class="exsec"><h3>פרטים</h3>');
  };
+})();
+
+/* h_ux.js - UX/UI override for the history course (ES5). Presentation only: never reads or writes S.q / S.h3.
+   Include AFTER the main script (just before body end, or end of main script). Idempotent. */
+(function(){
+ if(window.__huxOn)return;window.__huxOn=1;
+ var css=
+ /* ---- layout safety, 360-400px ---- */
+ '.h3{overflow-x:hidden;max-width:100%}.h3 *{box-sizing:border-box;max-width:100%}.h3 svg{max-width:100%;height:auto}'+
+ '.h3 .lbody{padding-bottom:14px}.h3 .qtitle{margin:6px 0 10px;font-size:21px}.h3 .say{margin:0 0 12px}'+
+ '.h3 .h3-q{font-size:17px;margin:8px 0 12px}.h3 .h3-card{margin-bottom:14px}.h3-note{margin:4px 0 12px}'+
+ /* ---- touch targets >= 44px ---- */
+ '.h3 .h3-opt{min-height:52px;padding:13px 15px;margin-bottom:11px;border-radius:16px;transition:transform .12s,border-color .15s,background .15s,box-shadow .15s}'+
+ '.h3 .h3-term,.h3 .h3-def{min-height:58px;transition:transform .12s,border-color .15s,background .15s}'+
+ '.h3 .h3-chip{min-height:44px;padding:9px 15px}.h3 .h3-sort>div{gap:8px}'+
+ '.h3 .h3-ck{min-height:48px}.h3 .h3-step{min-height:68px}.h3-hint summary,.h3 details>summary{min-height:44px;display:flex;align-items:center}'+
+ '.h3 .lh .x,.h3 .top .back,.h3 .h3-back{min-width:44px;min-height:44px}.h3 .lfoot .btn,.h3 .tbtns .btn{min-height:52px;font-size:17px}'+
+ '.h3 .lh .pbar{height:12px;border-radius:12px;overflow:hidden}.h3 .lh .pbar i{transition:width .5s cubic-bezier(.2,.8,.2,1)}'+
+ '.h3 .h3-stage{padding:8px}.h3-dots{gap:8px;margin:12px 0 6px}.h3-dots i{width:11px;height:11px;transition:transform .2s,background .2s}.h3-dots i.on{transform:scale(1.2)}'+
+ '.h3-ta{font-size:16px;min-height:96px;line-height:1.55}'+
+ /* press feedback (chunky) */
+ '.h3 .h3-opt:active:not(:disabled),.h3 .h3-term:active:not(:disabled),.h3 .h3-def:active:not(:disabled),.h3 .h3-step:active{transform:translateY(3px);border-bottom-width:2px}'+
+ '.h3 .h3-chip:active:not(:disabled){transform:scale(.95)}'+
+ /* ---- screen transitions ---- */
+ '.hux-enter .lbody,.hux-enter.h3 .h3-head,.hux-enter .h3-step{animation:huxIn .32s cubic-bezier(.2,.8,.2,1) both}'+
+ '.hux-enter .h3-step:nth-of-type(2){animation-delay:.05s}.hux-enter .h3-step:nth-of-type(3){animation-delay:.1s}.hux-enter .h3-step:nth-of-type(4){animation-delay:.15s}'+
+ '@keyframes huxIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}'+
+ /* ---- feedback tone ---- */
+ '.h3-fb{border-radius:16px;padding:13px 15px;margin-top:10px;font-size:15.5px}.h3-fb b{font-size:17px;margin-bottom:2px}'+
+ '.h3-fb.ok.hux-new{animation:huxPop .5s cubic-bezier(.2,1.4,.4,1) both}.h3-fb.bad.hux-new{animation:huxSoft .45s ease-out both}'+
+ '.h3 .h3-opt.ok.hux-new,.h3 .h3-term.ok.hux-new{animation:huxPop .5s cubic-bezier(.2,1.4,.4,1) both}'+
+ '.h3 .h3-opt.bad.hux-new{animation:huxNudge .4s ease-out both}'+
+ '@keyframes huxPop{0%{transform:scale(.9);opacity:.2}60%{transform:scale(1.04);opacity:1}100%{transform:scale(1)}}'+
+ '@keyframes huxSoft{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}'+
+ '@keyframes huxNudge{0%,100%{transform:translateX(0)}30%{transform:translateX(-4px)}60%{transform:translateX(3px)}}'+
+ '.hux-cheer{display:block;margin-top:6px;font-weight:800;font-size:14.5px;color:#166534}.h3-fb.bad .hux-cheer{color:#9a3412;font-weight:700}'+
+ '.hux-chip{display:inline-flex;align-items:center;gap:5px;background:#fff7d6;border:2px solid #f5c542;color:#7a4b00;border-radius:999px;padding:3px 12px;font-weight:800;font-size:13.5px;margin-top:6px}'+
+ /* ---- finish celebration ---- */
+ '.h3-end{position:relative;overflow:hidden;padding:16px 0 6px}.h3-end .h3-stars>*{animation:huxStar .6s cubic-bezier(.2,1.5,.4,1) both}'+
+ '.h3-end .h3-stars>*:nth-child(2){animation-delay:.15s}.h3-end .h3-stars>*:nth-child(3){animation-delay:.3s}'+
+ '.h3-end .h3-score{animation:huxPop .6s .35s cubic-bezier(.2,1.4,.4,1) both;color:#1d4ed8}'+
+ '@keyframes huxStar{from{transform:scale(0) rotate(-40deg);opacity:0}to{transform:none;opacity:1}}'+
+ '.hux-conf{position:absolute;top:-10px;font-size:22px;pointer-events:none;animation:huxFall 1.7s ease-in both}'+
+ '@keyframes huxFall{from{transform:translateY(-10px) rotate(0);opacity:1}to{transform:translateY(190px) rotate(260deg);opacity:0}}'+
+ '@media (prefers-reduced-motion:reduce){.hux-enter *,.h3-fb,.h3-opt,.h3-end *,.hux-conf{animation:none!important;transition:none!important}.hux-conf{display:none}}';
+ var st=document.createElement('style');st.id='hux-css';st.textContent=css;document.head.appendChild(st);
+
+ var app=document.getElementById('app');if(!app||!window.MutationObserver)return;
+ var lastKey='',lastFb='',streak=0,cheers={},busy=0;
+ function txt(sel,root){var e=(root||app).querySelector(sel);return e?(e.textContent||'').slice(0,60):'';}
+ var OK=['יפה מאוד!','כל הכבוד!','בדיוק ככה!','מצוין!','חזק!'];
+ var BAD=['זה בסדר, ככה לומדים.','כמעט. נסו שוב בראש שקט.','טעות היא חלק מהלמידה.'];
+ function pick(a){return a[Math.floor(Math.random()*a.length)];}
+ function run(){
+  busy=0;var w=app.querySelector('.wrap.h3');
+  if(!w){lastKey='';lastFb='';streak=0;return;}
+  var lesson=w.classList.contains('lesson');
+  var key=(lesson?'L:':'H:')+txt('.qtitle',w)+'|'+txt('.h3-q',w)+'|'+txt('.say',w);
+  var fresh=key!==lastKey;
+  if(fresh){delete cheers[key];w.classList.add('hux-enter');if(!lesson)streak=0;}
+  /* answer feedback */
+  var fb=w.querySelector('.h3-fb'),fs=fb?(fb.classList.contains('ok')?'ok':'bad'):'';
+  if(fb){
+   var isNew=(key===lastKey&&fs!==lastFb)||(fresh&&!!fs&&!lastFb&&false);
+   if(!cheers[key]){
+    var t;
+    if(fs==='ok'){streak++;t=pick(OK);}else{streak=0;t=pick(BAD);}
+    cheers[key]={t:t,s:streak,fs:fs,anim:1};
+   }
+   var c=cheers[key];
+   if(c.fs===fs){
+    var sp=document.createElement('span');sp.className='hux-cheer';sp.textContent=c.t;fb.appendChild(sp);
+    if(fs==='ok'&&c.s>=3){var ch=document.createElement('span');ch.className='hux-chip';ch.textContent='🔥 '+c.s+' ברצף';fb.appendChild(ch);}
+    if(c.anim){c.anim=0;fb.classList.add('hux-new');var o=w.querySelector('.h3-opt.ok,.h3-opt.bad,.h3-term.ok');if(o)o.classList.add('hux-new');}
+   }
+  }
+  /* finish unit: confetti once per render key */
+  var end=w.querySelector('.h3-end');
+  if(end&&fresh&&!window.matchMedia('(prefers-reduced-motion:reduce)').matches){
+   var em=['⭐','🎉','✨','🌟','🎊','⭐'];
+   for(var i=0;i<12;i++){var s=document.createElement('span');s.className='hux-conf';s.textContent=em[i%em.length];s.style.left=(4+i*8)+'%';s.style.animationDelay=(i*0.07)+'s';end.appendChild(s);}
+   streak=0;
+  }
+  lastKey=key;lastFb=fs;
+ }
+ new MutationObserver(function(){if(!busy){busy=1;requestAnimationFrame(run);}}).observe(app,{childList:true});
+ run();
 })();
 
 var hv=(location.hash.match(/v=(\w+)/)||[])[1];if(hv&&/^(hw|focus|cal|home|src)$/.test(hv))VIEW=hv;
