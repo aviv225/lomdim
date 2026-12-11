@@ -1239,7 +1239,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='61';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='62';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -4395,7 +4395,7 @@ viewConv=function(){var c=MB.conv,top=function(t,s){return '<div class="mtop"><b
     '<span class="stars" aria-label="'+stars+' כוכבים מתוך 3">'+star(stars>=1)+star(stars>=2)+star(stars>=3)+'</span></button>';
   }
   UNITS7.forEach(function(u,k){nodes+=node(k,'','h3_unit',k,stroke(u.ico),(k+1)+'. '+u.n,u.s,starsOf(u),pctOf(u));});
-  var sim=(S.q.h3_sim?S.q.h3_sim.box:0);
+  if(!S.q)S.q={};var sim=(S.q.h3_sim?S.q.h3_sim.box:0);
   nodes+=node(n,'boss','h3_sim',0,ico('boss'),'סימולציית מבחן','3 שאלות, עונים על 2',sim>=4?3:sim>=3?2:sim>0?1:0,sim*25);
   var cu=UNITS7[Math.min(cur,n-1)];
   app.innerHTML='<div class="wrap hasnav h3">'+
@@ -4422,35 +4422,760 @@ viewConv=function(){var c=MB.conv,top=function(t,s){return '<div class="mtop"><b
   top0();
  }
 
- /* ----- explanation player ----- */
- function startStory(i){var x=ust(UNITS7[i].id);V={u:i,m:'story',i:x.sd?0:x.i,k:x.sd?0:x.k,c:null};if(V.i>=UNITS7[i].story.length){V.i=0;V.k=0;}showStory();top0();}
+ /* ----- explanation player: animated "half-video" scenes (h_scenes.js) -----
+    Replaces the old explanation player AND the explanation data (u.story) of all 7 units.
+    Story item kinds:
+      scene  {t,p,s:[beat...]}     beat = [svg, who, text, opt]  opt: {c:1 clear stage, ex:1 everyday example, term:[word,meaning]}
+      check  {ck:1,q,o:[right,...wrong],why,again,art}            (same shape as before, plus optional re-explain art)
+      source {src:[[type,name,page,what it shows]]}
+    Progress is unchanged: S.h3.u[id].i / .k / .sd and S.q.h3_<unit>_s. */
+ var HSK='#f5cfa8',HINK='#1f2937';
+ function an(c,d,h,more){return '<g class="hs-'+c+'" style="--d:'+(d||0)+'s'+(more||'')+'">'+h+'</g>';}
+ function tw(s,sz){return Math.round(String(s).length*sz*0.56+20);}
+ function pill(x,y,s,bg,col,sz){sz=sz||13;var w=tw(s,sz);return '<rect x="'+(x-w/2)+'" y="'+(y-sz)+'" width="'+w+'" height="'+(sz*1.75)+'" rx="'+(sz*0.875)+'" fill="'+(bg||'#fff')+'" stroke="rgba(0,0,0,.18)" stroke-width="1.5"/>'+TX(x,y+sz*0.3,s,sz,col||HINK);}
+ function card(x,y,w,h,lines,bg,col,sz){return B(x,y,w,h,lines,bg,col,sz);}
+ function ar(x1,y1,x2,y2,col,d,bend){
+  col=col||HINK;d=d||0;var mx=(x1+x2)/2+(bend||0),my=(y1+y2)/2-(bend?Math.abs(bend)*0.6:0);
+  var g=Math.atan2(y2-my,x2-mx);function p(a){return (x2-11*Math.cos(g+a)).toFixed(1)+','+(y2-11*Math.sin(g+a)).toFixed(1);}
+  return an('draw',d,'<path pathLength="1" d="M'+x1+' '+y1+' Q'+mx+' '+my+' '+x2+' '+y2+'" stroke="'+col+'" stroke-width="3.5" fill="none" stroke-linecap="round"/>')+
+   an('pop',d+0.55,'<path d="M'+x2+' '+y2+'L'+p(.45)+'L'+p(-.45)+'Z" fill="'+col+'"/>');
+ }
+ function line(d,col,w,delay,dash){return an('draw',delay,'<path pathLength="1" d="'+d+'" stroke="'+col+'" stroke-width="'+(w||3)+'" fill="none" stroke-linecap="round" stroke-linejoin="round"'+(dash?' stroke-dasharray="'+dash+'"':'')+'/>');}
+ function emo(x,y,c,sz,cls,d){return an(cls||'pop',d,'<text x="'+x+'" y="'+y+'" font-size="'+(sz||28)+'" text-anchor="middle">'+c+'</text>');}
+ /* speech balloon inside the picture (2-5 words) */
+ function sb(x,y,s,d,col,tail){var sz=13,w=tw(s,sz),h=30,tx=tail===undefined?x:tail;
+  return an('pop',d||0,'<path d="M'+(x-w/2+12)+' '+y+'h'+(w-24)+'a12 12 0 0 1 12 12v'+(h-24)+'a12 12 0 0 1-12 12H'+(tx+7)+'l-7 9-4-9H'+(x-w/2+12)+'a12 12 0 0 1-12-12v-'+(h-24)+'a12 12 0 0 1 12-12z" fill="#fff" stroke="'+(col||HINK)+'" stroke-width="2"/>'+TX(x,y+h/2+4.5,s,sz,col||HINK));}
+ /* backgrounds */
+ function bg(k){
+  if(k==='room')return R(0,0,360,240,'#fdf3df')+R(0,182,360,58,'#e8d3ad')+R(0,180,360,4,'#d4b98a');
+  if(k==='class')return R(0,0,360,240,'#eef6ee')+R(70,18,220,92,'#1f4d3a',8)+R(66,14,228,100,'none',10)+'<rect x="66" y="14" width="228" height="100" rx="10" fill="none" stroke="#8b5e34" stroke-width="6"/>'+R(0,190,360,50,'#d8c7a5');
+  if(k==='field')return R(0,0,360,240,'#dff1fb')+'<path d="M0 178Q90 160 180 176T360 170V240H0Z" fill="#9fd08a"/>'+'<path d="M0 200Q120 186 240 200T360 196V240H0Z" fill="#84c272"/>';
+  if(k==='city')return R(0,0,360,240,'#e5e7eb')+'<path d="M0 150h30v-60h26v40h20v-70h30v90h24v-50h28v60h22v-80h34v80h26v-40h30v50h26v-30h24v60H0z" fill="#9ca3af"/>'+'<path d="M62 60v-26h8v26M196 58v-30h8v30" stroke="#6b7280" stroke-width="6"/>'+R(0,180,360,60,'#6b7280');
+  if(k==='night')return R(0,0,360,240,'#1e293b')+R(0,182,360,58,'#334155')+O(300,40,16,'#fef3c7');
+  if(k==='hall')return R(0,0,360,240,'#fff7ed')+R(0,0,360,26,'#7c2d12')+'<path d="M0 26q30 30 60 0t60 0 60 0 60 0 60 0 60 0" fill="#9a3412"/>'+R(0,186,360,54,'#c08457');
+  if(k==='sea')return R(0,0,360,240,C.sea,14);
+  return R(0,0,360,240,'#fffdf8');
+ }
+
+ /* ----- characters: simple figures, feet at (0,0), about 110 tall ----- */
+ function arm(d,ex,ey,c,sk,cls){return (cls?'<g class="'+cls+'">':'')+'<path d="'+d+'" stroke="'+c+'" stroke-width="7.5" fill="none" stroke-linecap="round"/><circle cx="'+ex+'" cy="'+ey+'" r="3.8" fill="'+sk+'"/>'+(cls?'</g>':'');}
+ var ARMS={down:[['M-13 -64Q-21 -52 -19 -38',-19,-38],['M13 -64Q21 -52 19 -38',19,-38]],
+  up:[['M-13 -64Q-21 -52 -19 -38',-19,-38],['M13 -64Q24 -76 25 -92',25,-92]],
+  point:[['M-13 -64Q-21 -52 -19 -38',-19,-38],['M13 -64Q26 -62 36 -66',36,-66]],
+  chest:[['M-13 -64Q-21 -52 -19 -38',-19,-38],['M13 -64Q17 -50 3 -54',3,-54]],
+  both:[['M-13 -64Q-25 -76 -27 -92',-27,-92],['M13 -64Q25 -76 27 -92',27,-92]],
+  hips:[['M-13 -64Q-26 -54 -14 -44',-14,-44],['M13 -64Q26 -54 14 -44',14,-44]]};
+ function body(o){
+  var sk=o.skin||HSK,c=o.coat,h='',a=ARMS[o.arms||'down'];
+  if(o.dress)h+='<path d="M-15 -38L-20 -3H20L15 -38Z" fill="'+o.dress+'"/><ellipse cx="-6" cy="-1.5" rx="5.5" ry="3" fill="'+HINK+'"/><ellipse cx="6" cy="-1.5" rx="5.5" ry="3" fill="'+HINK+'"/>';
+  else h+='<rect x="-9.5" y="-38" width="8" height="36" rx="3" fill="'+(o.pants||'#374151')+'"/><rect x="1.5" y="-38" width="8" height="36" rx="3" fill="'+(o.pants||'#374151')+'"/><ellipse cx="-6.5" cy="-1.5" rx="6.5" ry="3.2" fill="'+HINK+'"/><ellipse cx="6.5" cy="-1.5" rx="6.5" ry="3.2" fill="'+HINK+'"/>';
+  h+='<path d="M-15 -33C-17 -53 -14 -69 0 -71C14 -69 17 -53 15 -33Z" fill="'+c+'"/>'+(o.torso||'');
+  h+=arm(a[0][0],a[0][1],a[0][2],o.sleeve||c,sk)+arm(a[1][0],a[1][1],a[1][2],o.sleeve||c,sk,o.wave?'hs-wave':'');
+  h+='<rect x="-3.5" y="-76" width="7" height="7" fill="'+sk+'"/>'+(o.back||'')+'<circle cx="0" cy="-88" r="14.5" fill="'+sk+'"/>';
+  h+='<g class="hs-blink"><circle cx="-5" cy="-89" r="2" fill="'+HINK+'"/><circle cx="5" cy="-89" r="2" fill="'+HINK+'"/></g>';
+  h+='<circle cx="-9" cy="-83" r="2.6" fill="#f87171" opacity=".3"/><circle cx="9" cy="-83" r="2.6" fill="#f87171" opacity=".3"/>';
+  h+='<path d="'+(o.sad?'M-4.5 -78.5Q0 -82 4.5 -78.5':'M-4.5 -81Q0 -77 4.5 -81')+'" stroke="'+HINK+'" stroke-width="1.9" fill="none" stroke-linecap="round"/>';
+  return h+(o.top||'');
+ }
+ var BEARD=function(col,long){return '<path d="M-13 -86Q-14 '+(long?-56:-66)+' 0 '+(long?-52:-62)+'Q14 '+(long?-56:-66)+' 13 -86Q9 -77 0 -78Q-9 -77 -13 -86Z" fill="'+col+'"/>';};
+ var HAIR=function(col){return '<path d="M-14.5 -88Q-15 -104 0 -104Q15 -104 14.5 -88Q10 -97 0 -97Q-10 -97 -14.5 -88Z" fill="'+col+'"/>';};
+ var FIG={
+  kid:function(o){return body({coat:'#14b8a6',pants:'#1e40af',arms:o.arms,wave:o.wave,sad:o.sad,back:'<path d="M10 -96Q24 -92 20 -72Q16 -84 10 -88Z" fill="#7c2d12"/>',top:HAIR('#7c2d12')});},
+  boy:function(o){return body({coat:'#f97316',pants:'#334155',arms:o.arms,wave:o.wave,sad:o.sad,top:'<path d="M-14.5 -90Q-14 -106 0 -105Q14 -106 14.5 -90Q6 -99 -4 -96Q-10 -95 -14.5 -90Z" fill="#1f2937"/>'});},
+  napoleon:function(o){return body({coat:'#1e3a8a',pants:'#f3f4f6',arms:o.arms||'chest',wave:o.wave,sad:o.sad,torso:'<path d="M-4 -70V-36M4 -70V-36" stroke="#fde68a" stroke-width="1.5"/><ellipse cx="-13" cy="-66" rx="6" ry="3" fill="#facc15"/><ellipse cx="13" cy="-66" rx="6" ry="3" fill="#facc15"/>',top:'<path d="M-14 -92Q-15 -100 -6 -101" stroke="#4b2e1a" stroke-width="4" fill="none"/><path d="M-29 -95Q0 -132 29 -95Q0 -104 -29 -95Z" fill="#111827"/><circle cx="0" cy="-104" r="4" fill="#dc2626" stroke="#fff" stroke-width="1.6"/>'});},
+  peasant:function(o){return body({coat:'#a16207',pants:'#78350f',arms:o.arms,wave:o.wave,sad:o.sad,torso:'<path d="M-15 -42H15" stroke="#713f12" stroke-width="3"/>',top:'<ellipse cx="0" cy="-98" rx="25" ry="5.5" fill="#eab308"/><path d="M-11 -98Q-10 -114 0 -114Q10 -114 11 -98Z" fill="#facc15"/>'});},
+  mazzini:function(o){return body({coat:'#111827',pants:'#111827',arms:o.arms,wave:o.wave,sad:o.sad,torso:'<path d="M-5 -70L0 -60L5 -70" fill="#fff"/>',top:HAIR('#111')+BEARD('#111')});},
+  garibaldi:function(o){return body({coat:'#dc2626',pants:'#6b7280',arms:o.arms,wave:o.wave,sad:o.sad,torso:'<path d="M-9 -70L0 -60L9 -70Z" fill="#1f2937"/>',top:BEARD('#b45309',1)+'<rect x="-13" y="-108" width="26" height="12" rx="4" fill="#1f2937"/><path d="M-13 -97H13" stroke="#b45309" stroke-width="2"/>'});},
+  cavour:function(o){return body({coat:'#374151',pants:'#1f2937',arms:o.arms,wave:o.wave,sad:o.sad,torso:'<path d="M-5 -70L0 -62L5 -70" fill="#fff"/>',top:'<path d="M-14 -92Q-15 -98 -10 -100M14 -92Q15 -98 10 -100" stroke="#9ca3af" stroke-width="4" fill="none"/><path d="M-12 -80Q0 -62 12 -80Q0 -72 -12 -80Z" fill="#9ca3af"/><g fill="none" stroke="'+HINK+'" stroke-width="1.6"><circle cx="-5" cy="-89" r="4.6"/><circle cx="5" cy="-89" r="4.6"/><path d="M-0.4 -89H0.4"/></g>'});},
+  king:function(o){return body({coat:'#7e22ce',pants:'#4c1d95',arms:o.arms,wave:o.wave,sad:o.sad,torso:'<path d="M-15 -36H15" stroke="#fff" stroke-width="5"/><path d="M-3 -70V-36" stroke="#fff" stroke-width="5"/>',top:'<path d="M-13 -99L-13 -112L-6 -105L0 -114L6 -105L13 -112L13 -99Z" fill="#facc15" stroke="#ca8a04" stroke-width="1.2"/><path d="M-12 -80Q-6 -84 0 -81Q6 -84 12 -80Q6 -78 0 -79Q-6 -78 -12 -80Z" fill="#4b2e1a"/>'});},
+  herzl:function(o){return body({coat:'#111827',pants:'#111827',arms:o.arms,wave:o.wave,sad:o.sad,torso:'<path d="M-6 -70L0 -60L6 -70Z" fill="#fff"/>',top:HAIR('#111')+BEARD('#111',1)});},
+  father:function(o){return body({coat:'#4b5563',pants:'#1f2937',arms:o.arms,wave:o.wave,sad:o.sad,top:BEARD('#3f2a1d',1)+'<ellipse cx="0" cy="-101" rx="8" ry="3.4" fill="#111827"/>'});},
+  mother:function(o){return body({coat:'#7c3aed',dress:'#7c3aed',arms:o.arms,wave:o.wave,sad:o.sad,top:'<path d="M-16 -86Q-17 -106 0 -106Q17 -106 16 -86Q14 -96 0 -97Q-14 -96 -16 -86Z" fill="#e11d48"/>'});},
+  noble:function(o){return body({coat:'#9d174d',pants:'#fbcfe8',arms:o.arms,wave:o.wave,sad:o.sad,top:'<g fill="#f3f4f6"><circle cx="-13" cy="-92" r="5"/><circle cx="-14" cy="-84" r="5"/><circle cx="13" cy="-92" r="5"/><circle cx="14" cy="-84" r="5"/><path d="M-13 -96Q0 -108 13 -96Q0 -101 -13 -96Z"/></g>'});},
+  priest:function(o){return body({coat:'#111827',dress:'#111827',arms:o.arms,wave:o.wave,sad:o.sad,torso:'<rect x="-4" y="-71" width="8" height="4" fill="#fff"/><path d="M0 -60V-44M-6 -54H6" stroke="#facc15" stroke-width="3"/>',top:'<ellipse cx="0" cy="-101" rx="9" ry="3.5" fill="#111827"/>'});},
+  worker:function(o){return body({coat:'#1d4ed8',pants:'#1e3a8a',arms:o.arms,wave:o.wave,sad:o.sad,torso:'<path d="M-9 -66V-40M9 -66V-40" stroke="#93c5fd" stroke-width="3"/>',top:'<path d="M-15 -96Q0 -110 15 -96L22 -94H-15Z" fill="#6b7280"/>'});},
+  burgher:function(o){return body({coat:'#78350f',pants:'#44403c',arms:o.arms,wave:o.wave,sad:o.sad,torso:'<path d="M-6 -70L0 -50L6 -70Z" fill="#fef3c7"/>',top:'<rect x="-11" y="-124" width="22" height="24" rx="2" fill="#111827"/><rect x="-17" y="-102" width="34" height="4" rx="2" fill="#111827"/>'});},
+  thinker:function(o){return body({coat:'#92400e',pants:'#57534e',arms:o.arms,wave:o.wave,sad:o.sad,top:'<g fill="#e5e7eb"><path d="M-14 -90Q-15 -103 0 -103Q15 -103 14 -90Q8 -98 0 -98Q-8 -98 -14 -90Z"/><circle cx="-15" cy="-86" r="4.4"/><circle cx="15" cy="-86" r="4.4"/></g>'});},
+  officer:function(o){return body({coat:'#1e3a8a',pants:'#b91c1c',arms:o.arms,wave:o.wave,sad:o.sad,torso:'<circle cx="0" cy="-60" r="1.6" fill="#facc15"/><circle cx="0" cy="-50" r="1.6" fill="#facc15"/>',top:'<path d="M-11 -99L-12 -112H12L11 -99Z" fill="#b91c1c"/><rect x="-13" y="-101" width="26" height="4" fill="#1e3a8a"/>'});},
+  kaiser:function(o){return body({coat:'#6b7280',pants:'#374151',arms:o.arms,wave:o.wave,sad:o.sad,top:'<path d="M-14 -96Q0 -112 14 -96Z" fill="#111827"/><path d="M0 -108V-120" stroke="#facc15" stroke-width="3"/><path d="M-13 -81Q-7 -86 0 -82Q7 -86 13 -81Q15 -86 17 -88" stroke="#4b2e1a" stroke-width="2.6" fill="none"/>'});},
+  sultan:function(o){return body({coat:'#14532d',pants:'#111827',arms:o.arms,wave:o.wave,sad:o.sad,top:BEARD('#e5e7eb')+'<path d="M-10 -100L-9 -113H9L10 -100Z" fill="#b91c1c"/><path d="M8 -113Q14 -108 12 -100" stroke="#111" stroke-width="1.5" fill="none"/>'});},
+  soldier:function(o){return body({coat:'#f3f4f6',pants:'#1e3a8a',arms:o.arms,wave:o.wave,sad:o.sad,torso:'<path d="M-15 -60L15 -44M15 -60L-15 -44" stroke="#111827" stroke-width="2"/>',top:'<rect x="-11" y="-116" width="22" height="16" rx="2" fill="#111827"/><rect x="-14" y="-101" width="28" height="3" fill="#111827"/>'});},
+  oldman:function(o){return body({coat:'#57534e',pants:'#292524',arms:o.arms,wave:o.wave,sad:o.sad,top:'<path d="M-14 -88Q-16 -96 -10 -98M14 -88Q16 -96 10 -98" stroke="#d6d3d1" stroke-width="4" fill="none"/>'+BEARD('#d6d3d1')});},
+  fan:function(o){return body({coat:'#16a34a',pants:'#1f2937',arms:o.arms||'up',wave:o.wave,sad:o.sad,torso:'<text x="0" y="-46" font-size="16" font-weight="800" text-anchor="middle" fill="#fff">7</text>',top:'<path d="M-14.5 -90Q-14 -106 0 -105Q14 -106 14.5 -90Q6 -99 -4 -96Q-10 -95 -14.5 -90Z" fill="#a16207"/><path d="M-12 -72H12" stroke="#facc15" stroke-width="5"/>'});}
+ };
+ var WHO={m:'מנחה',kid:'נועה',boy:'יואב',napoleon:'נפוליאון',peasant:'איכר',mazzini:'מאציני',garibaldi:'גריבלדי',cavour:'קאבור',king:'מלך',herzl:'הרצל',father:'אבא יוסף',mother:'אמא חנה',noble:'אציל',priest:'איש כנסייה',worker:'פועל',burgher:'בורגני',thinker:'הוגה',officer:'דרייפוס',kaiser:'הקיסר',sultan:'הסולטן',soldier:'חייל',oldman:'רנאן',fan:'אוהד',vem:'המלך ויטוריו',pinsker:'פינסקר'};
+ function fig(n,o){if(n==='vem')return FIG.king(o||{});if(n==='pinsker')return FIG.cavour(o||{});return (FIG[n]||FIG.kid)(o||{});}
+ /* a character on the stage: x,y = feet; o:{s:scale,f:flip,arms,wave,sad,in:'l'|'r'|'pop'|'up',d:delay,talk:1} */
+ function ch(n,x,y,o){o=o||{};var s=o.s||1,inner='<g transform="translate('+x+','+y+') scale('+(o.f?-s:s)+','+s+')"><g class="hs-bob" style="--b:'+((x*7)%10)/10+'s">'+fig(n,o)+'</g></g>';
+  return o.in?an(o.in,o.d||0,inner):inner;}
+ function fam(x,y,o){o=o||{};var s=o.s||1;return an(o.in||'in',o.d||0,ch('father',x+28*s,y,{s:s,sad:o.sad,arms:o.arms})+ch('mother',x,y,{s:s*0.95,sad:o.sad})+ch('boy',x-26*s,y,{s:s*0.68,sad:o.sad}));}
+ function face(n){if(n==='m')return '<img class="hs-mas" src="'+mas('talk')+'" alt="">';
+  return '<svg class="hs-face" viewBox="-24 -118 48 50" aria-hidden="true"><circle cx="0" cy="-93" r="24" fill="#fff7e6"/>'+fig(n)+'</svg>';}
+ /* small "phone chat" used for everyday examples */
+ function phone(x,title,msgs,d0){d0=d0||0;var h='<g transform="translate('+x+',8)"><rect width="150" height="222" rx="20" fill="#111827"/><rect x="7" y="10" width="136" height="202" rx="14" fill="#ecfdf5"/><rect x="7" y="10" width="136" height="30" rx="14" fill="#15803d"/>'+TX(75,30,title,12,'#fff');
+  msgs.forEach(function(m,i){var y=50+i*32,mine=m[0]===1,w=Math.min(126,tw(m[1],11.5)),bx=mine?137-w:13;
+   h+=an('pop',d0+0.35+i*0.55,'<rect x="'+bx+'" y="'+y+'" width="'+w+'" height="26" rx="10" fill="'+(mine?'#bbf7d0':'#fff')+'" stroke="#d1d5db"/>'+TX(bx+w/2,y+17,m[1],11.5,HINK));});
+  return an('up',d0,h+'</g>');}
+ /* map helpers */
+ function region(x,y,w,h,fill,label,d,cls,sz){return an(cls||'pop',d,'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="9" fill="'+fill+'" stroke="#fff" stroke-width="2.5"/>'+(label?TX(x+w/2,y+h/2+4,label,sz||11.5,HINK):''));}
+ function itMap(from,to,delays,extra){
+  var h=R(0,0,360,300,C.sea,14)+'<path d="M0 0H360V40L216 44L204 16L100 30L38 44L36 70L0 92Z" fill="#e7e2d3"/>'+TX(28,34,'צרפת',12,'#6b6455')+TX(292,28,'אוסטריה',12,'#6b6455');
+  Object.keys(IT).forEach(function(k){var r=IT[k],f0=(from&&from[k])||'#d6d3c4',f1=(to&&to[k])||f0,d=delays&&delays[k]!==undefined?delays[k]:0;
+   h+='<path d="'+r[0]+'" fill="'+f1+'" stroke="#fff" stroke-width="2"'+(f0!==f1?' class="hs-fill" style="--f0:'+f0+';--d:'+d+'s"':'')+'/>'+TX(r[2],r[3],r[1],10.5,'#111');});
+  return h+'<circle cx="186" cy="152" r="5" fill="#111"/>'+TX(186,170,'רומא',11)+(extra||'');
+ }
+ var IU={pie:'#60a5fa',sar:'#60a5fa',lom:'#60a5fa',ven:'#60a5fa',mod:'#60a5fa',tus:'#60a5fa',pap:'#60a5fa',sic:'#60a5fa',isl:'#60a5fa'};
+ /* builders */
+ function S(t,p,beats,vb){return {t:t,p:p,s:beats,vb:vb||'0 0 360 240'};}
+ function K(q,right,wrong,why,again,art){return {ck:1,q:q,o:[right].concat(wrong),why:why,again:again,art:art};}
+ function SRC(list){return {src:list};}
+
+
+ /* ===== shared scenery for several units ===== */
+ function eu1815(d,dim){d=d||0;var c=dim?'dim':'pop';
+  return R(0,0,360,240,C.sea,14)+TX(214,26,'אירופה 1815',15)+
+   region(14,40,38,62,'#d1d5db','בריטניה',d,c,10)+region(30,112,74,66,'#fdba74','צרפת',d+.1,c)+region(8,186,82,46,'#fcd34d','ספרד',d+.15,c)+
+   region(106,40,64,30,'#c4b5fd','פרוסיה',d+.2,c,10)+
+   [[106,74],[128,74],[150,74],[106,94],[128,94],[150,94]].map(function(p,i){return region(p[0],p[1],20,18,'#ddd6fe','',d+.25+i*.04,c);}).join('')+
+   [[112,150],[112,170],[134,170],[134,192]].map(function(p,i){return region(p[0],p[1],20,18,'#fef08a','',d+.3+i*.04,c);}).join('')+
+   region(174,90,82,70,'#fde047','אוסטריה',d+.35,c)+region(260,20,94,150,'#86efac','רוסיה',d+.4,c)+region(180,176,170,56,'#fca5a5','האימפריה העות׳מאנית',d+.45,c);
+ }
+ function eu1920(d){d=d||0;
+  var old=an('crack',d,region(174,90,82,70,'#fde047','אוסטריה',0,'in')+region(260,20,94,150,'#86efac','רוסיה',0,'in')+region(180,176,170,56,'#fca5a5','',0,'in'));
+  var nw=[[106,40,66,70,'#c4b5fd','גרמניה'],[110,148,40,70,'#fef08a','איטליה'],[176,44,60,44,'#93c5fd','פולין'],[176,92,62,22,'#f9a8d4','צ׳כוסלובקיה',9],[176,118,30,22,'#fde047','אוסטריה',8.5],[210,118,40,22,'#bbf7d0','הונגריה',9],[262,10,46,44,'#fed7aa','פינלנד',10],[260,58,30,40,'#a5f3fc','בלטיות',9],[296,48,58,122,'#86efac','רוסיה'],[176,144,58,32,'#e879f9','יוגוסלביה',9],[240,124,48,40,'#38bdf8','רומניה',10],[200,182,40,44,'#bfdbfe','יוון',10],[246,178,104,50,'#fca5a5','טורקיה']];
+  return old+nw.map(function(r,i){return region(r[0],r[1],r[2],r[3],r[4],r[5],d+0.9+i*0.16,'pop',r[6]);}).join('');
+ }
+ function eu1920still(){return R(0,0,360,240,C.sea,14)+TX(300,28,'',15)+region(14,40,38,62,'#d1d5db','בריטניה',0,'in',10)+region(30,112,74,66,'#fdba74','צרפת',0,'in')+region(8,186,82,46,'#fcd34d','ספרד',0,'in');}
+
+ var HS={};
+
+ /* ---------- 1: the phenomenon ---------- */
+ HS.u1=[
+  S('למה אתם שייכים?','17',[
+   [bg('field')+ch('kid',180,222,{s:1.15,in:'up'})+an('pop',.5,pill(70,60,'👨‍👩‍👧 משפחה','#fde68a'))+an('pop',.9,pill(290,62,'🏫 כיתה','#bbf7d0'))+an('pop',1.3,pill(62,128,'⚽ קבוצה','#bfdbfe'))+an('pop',1.7,pill(296,130,'🏙️ עיר','#fbcfe8'))+
+    ar(110,72,158,98,C.gold,.6)+ar(252,74,204,98,C.green,1)+ar(100,128,152,140,C.blue,1.4)+ar(258,132,208,140,C.pink,1.8),
+    'kid','תכירו את נועה. היא שייכת להרבה קבוצות בבת אחת: משפחה, כיתה, קבוצת כדורגל, עיר. כולנו כאלה.',{ex:1}],
+   [bg('field')+'<path d="M24 176l18-22 18 22zM30 176h24v22H30z" fill="#b45309"/><path d="M290 176l22-26 22 26zM296 176h32v22h-32z" fill="#92400e"/><path d="M318 150v-18M311 138h14" stroke="#6b7280" stroke-width="3"/>'+
+    ch('peasant',180,224,{s:1.15,in:'r'})+an('pop',.7,pill(80,52,'הכפר שלי','#fde68a'))+an('pop',1.2,pill(280,52,'הדת שלי','#ddd6fe'))+an('pop',1.7,pill(180,26,'המעמד שלי: איכר','#fecaca')),
+    'peasant','לפני 300 שנה, אם הייתם שואלים איכר "מי אתה?", הוא היה עונה: "אני מהכפר הזה, אני נוצרי, אני איכר". הוא לא היה אומר "אני צרפתי".',{c:1}],
+   [an('down',.2,pill(180,96,'⭐ לאום','#1d4ed8','#fff',20))+an('pulse',1.2,'<circle cx="180" cy="90" r="38" fill="none" stroke="#93c5fd" stroke-width="3"/>'),
+    'm','בעת החדשה נולדה שייכות חדשה וגדולה: *הלאום*. אצל הרבה אנשים היא נעשתה החשובה מכולן, אבל היא לא מחקה את האחרות. היום זה נראה טבעי, אבל פעם זה לא היה קיים.']
+  ]),
+  S('עם, ומדינה משלו','12',[
+   [bg('room')+phone(190,'כיתה ט׳2 💬',[[0,'זוכרים את הטיול? 😂'],[1,'הכי טוב שהיה!'],[0,'אנחנו הכיתה הכי טובה 💪'],[1,'ביחד עד הסוף']])+ch('kid',90,222,{s:1.1,in:'l',d:.1}),
+    'kid','בקבוצת הוואטסאפ של הכיתה כולם מרגישים "אנחנו": זיכרונות משותפים, בדיחות פנימיות, שפה משלכם. ככה בערך מרגיש *עם*.',{ex:1}],
+   [bg('room')+line('M60 190V70L180 24L300 70V190Z','#8b5e34',5,0)+an('pop',.9,pill(180,64,'החדר שלנו','#fde68a'))+an('in',1.2,card(128,90,104,58,['📜 החוקים','שאנחנו קובענו'],'#fff',HINK,12))+
+    ch('kid',110,214,{s:.8,in:'pop',d:1.4,arms:'up',wave:1})+ch('boy',250,214,{s:.8,in:'pop',d:1.6,arms:'both'})+ch('fan',180,214,{s:.7,in:'pop',d:1.8}),
+    'kid','עכשיו דמיינו שהכיתה דורשת: "אנחנו רוצים חדר משלנו, עם חוקים שאנחנו קובעים ונציגים שאנחנו בוחרים". זו כבר לא רק הרגשה. זו דרישה *פוליטית*.',{c:1,ex:1}],
+   [bg('field')+[120,150,180,210,240].map(function(x,i){return an('pop',.1+i*.12,P(x,150,C.blue,1.2));}).join('')+
+    line('M60 60L300 46L322 170L196 204L46 178Z',C.blue,4,.9,'')+an('pop',1.9,flag(180,40,C.blue))+an('in',2.1,pill(180,226,'המדינה שלנו','#dbeafe')),
+    'm','זה הרעיון של *הלאומיות*: לכל עם מגיעה מדינה משלו. הגבולות מסביב למקום שבו העם חי, והשלטון מבטא את התרבות והערכים שלו.',{c:1,term:['לאומיות','השקפה פוליטית: לכל עם זכות למדינה משלו, שמבטאת את התרבות והערכים שלו.']}],
+   [an('pop',.2,pill(180,110,'לאום אחד = מדינה אחת','#1d4ed8','#fff',17)),
+    'm','מדינה כזאת נקראת *מדינת לאום*. לאום אחד, מדינה אחת.',{term:['מדינת לאום','מדינה שגבולותיה ושלטונה משרתים לאום אחד.']}]
+  ]),
+  K('מה דורשת הלאומיות?','שלכל עם תהיה מדינה משלו, בגבולות המקום שבו הוא חי',['שכל העמים יחיו יחד באימפריה אחת גדולה','שהדת תקבע את גבולות המדינה'],
+   'בדיוק: עם, שטח ושלטון משלו. זו מדינת לאום (עמ׳ 12).',
+   'חזרו לכיתה שדורשת "חדר משלנו, עם חוקים שלנו". העם הוא הכיתה, המדינה היא החדר. הלאומיות אומרת: לכל עם מגיע חדר משלו.',
+   bg('room')+line('M60 190V70L180 24L300 70V190Z','#8b5e34',5,0)+an('pop',.8,pill(180,90,'עם ➜ מדינה משלו','#1d4ed8','#fff',16))),
+  S('מה מרגישים בפנים','15',[
+   [bg('field')+R(0,0,360,60,'#bae6fd')+ch('fan',100,222,{in:'up',wave:1})+ch('fan',180,222,{in:'up',d:.2,s:1.1,arms:'both'})+ch('fan',260,222,{in:'up',d:.4,wave:1})+emo(180,48,'⚽',34,'pop',.8)+emo(60,70,'🎉',26,'pop',1)+emo(300,70,'🎉',26,'pop',1.1),
+    'fan','חשבו על אוהדים במגרש. הם לא מכירים זה את זה, אבל כשהקבוצה מבקיעה הם מתחבקים. הם *מרגישים* חלק מאותו דבר.',{ex:1}],
+   [an('pop',.2,'<ellipse cx="180" cy="40" rx="84" ry="26" fill="#fff" stroke="#2563eb" stroke-width="2.5"/><circle cx="182" cy="76" r="6" fill="#fff" stroke="#2563eb" stroke-width="2"/>'+TX(180,46,'אני חלק מהם!',16,C.blue)),
+    'm','בלאומיות קוראים לזה *תודעה לאומית*: אני יודע ומרגיש שאני חלק מלאום, שיש לו דברים משותפים שמבדילים אותו מאחרים.',{term:['תודעה לאומית','ההכרה של אדם שהוא חלק מלאום עם מאפיינים וערכים משותפים.']}],
+   [emo(140,130,'❤️',22,'pop',.2)+emo(220,130,'❤️',22,'pop',.4)+line('M100 120Q140 96 180 116T260 120','#e11d48',3,.5),
+    'm','מהתודעה צומחת *סולידריות*: אכפת לי מבני העם שלי, גם מאלה שלא פגשתי מעולם, ואני מרגיש מחויב אליהם.',{term:['סולידריות לאומית','אחווה, הזדהות ומחויבות כלפי שאר בני הלאום.']}],
+   [bg('paper')+an('in',.1,card(28,168,90,40,['הכפר'],'#bbf7d0'))+an('in',.25,card(135,168,90,40,['הדת'],'#ddd6fe'))+an('in',.4,card(242,168,90,40,['המעמד'],'#fecaca'))+
+    an('up',.9,card(70,60,220,56,['הלאום'],'#1d4ed8','#fff',20))+ar(73,164,120,122,C.gray,1.4)+ar(180,164,180,122,C.gray,1.5)+ar(287,164,240,122,C.gray,1.6),
+    'm','והלאומיות מבקשת שהנאמנות ללאום תעמוד *מעל* הנאמנות לכפר, לדת או למעמד. כך אנשים שונים מאוד מרגישים "אנחנו".',{c:1}]
+  ]),
+  S('סמלים: כמו קבוצת ספורט','15–16',[
+   [bg('field')+ch('fan',120,222,{s:1.2,in:'l',arms:'up'})+an('pop',.7,flag(150,50,'#16a34a'))+emo(230,80,'🎵',30,'pop',1)+emo(270,110,'🎵',24,'pop',1.2)+an('pop',1.4,pill(260,170,'הצבעים, השיר, הסמל','#dcfce7')),
+    'fan','לקבוצה שלי יש צבעים, שיר, סמל וטקס לפני כל משחק. כל אלה אומרים: "אנחנו ביחד".',{ex:1}],
+   [bg('paper')+an('pop',.1,flag(170,80,C.blue))+[['🗣️',70,60,'שפה'],['📖',290,60,'עבר משותף'],['🍲',70,170,'מאכלים'],['👗',290,170,'לבוש'],['🎻',180,200,'שירי עם']].map(function(e,i){return an('pop',.4+i*.3,E(e[1],e[2],e[0],34)+TX(e[1],e[2]+24,e[3],13));}).join(''),
+    'm','לעם יש אותו דבר, רק בגדול: שפה, סיפורים מהעבר, מאכלים, לבוש ושירים. זו *התרבות הלאומית*, הדבק שמחזיק את כולם יחד.',{c:1}],
+   [bg('paper')+[0,1,2,3,4,5,6,7,8].map(function(i){return an('grow',.1+i*.08,R(110,40+i*14,150,14,i%2?'#fff':'#0d5eaf'));}).join('')+an('pop',.9,R(110,40,64,70,'#0d5eaf')+R(110,68,64,14,'#fff')+R(135,40,14,70,'#fff'))+
+    an('pop',1.4,pill(96,196,'✝️ הכנסייה','#fff'))+an('pop',1.8,pill(268,196,'9 פסים = "חופש או מוות"','#fff')),
+    'm','את הזהות מראים בסמלים: דגל, המנון, חגים וטקסים. בספר (עמ׳ 16) יש את דגל יוון: הצלב מסמל את הכנסייה, ו־9 הפסים את ההברות של הסיסמה "חופש או מוות".',{c:1}]
+  ]),
+  S('המפה זזה: 1815 ← 1920','12–14',[
+   [eu1815(0),'m','ככה נראתה אירופה ב־1815: כמה *אימפריות ענקיות* (רוסיה, אוסטריה והעות׳מאנים), ובתוך כל אחת הרבה עמים שונים, תחת שליט שלא מייצג אותם.'],
+   [an('pop',.2,'<rect x="150" y="62" width="130" height="30" rx="10" fill="#fff" stroke="#111" stroke-width="1.5"/>'+TX(215,82,'שלום · Ciao · Szia',12))+an('pulse',.6,'<rect x="174" y="90" width="82" height="70" rx="9" fill="none" stroke="#b91c1c" stroke-width="3"/>'),
+    'm','זה כמו שדוחסים חמש כיתות לחדר אחד, עם מורה שלא מדבר את השפה של אף אחת מהן.',{ex:1}],
+   [an('pulse',.2,'<rect x="102" y="70" width="72" height="46" rx="8" fill="none" stroke="#7c3aed" stroke-width="3"/>')+an('pulse',.5,'<rect x="108" y="146" width="50" height="68" rx="8" fill="none" stroke="#ca8a04" stroke-width="3"/>')+an('pop',.8,pill(110,132,'גרמנים: מפוצלים','#fff',C.purple,11))+an('pop',1.1,pill(72,226,'איטלקים: מפוצלים','#fff','#92400e',11)),
+    'm','ויש גם ההפך: עם אחד שמפוצל להרבה מדינות קטנות, כמו הגרמנים והאיטלקים. כמו כיתה אחת שפיזרו אותה בעשרה חדרים.'],
+   [eu1920still()+TX(214,26,'אירופה 1920',15)+eu1920(.2),
+    'm','ב־1920 המפה כבר אחרת לגמרי: האימפריות *התפרקו*, ובמקומן קמו הרבה *מדינות לאום*. תסתכלו איך הן צצות.',{c:1}],
+   [an('pop',.2,'<rect x="60" y="200" width="240" height="34" rx="17" fill="#1d4ed8"/>'+TX(180,222,'🕊️ חבר הלאומים, 1919',14,'#fff')),
+    'm','אחרי מלחמת העולם הראשונה העולם גם הכיר רשמית בזכות של לאומים להגדרה עצמית, עם הקמת חבר הלאומים (עמ׳ 12).']
+  ]),
+  K('מה רואים כשמשווים את מפת 1815 למפת 1920?','האימפריות הרב־לאומיות התפרקו ונוצרו מדינות לאום',['אירופה התאחדה למדינה אחת','הגבולות כמעט לא השתנו'],
+   'נכון. וזה בדיוק מה שכותבים על המפות האלה במבחן (עמ׳ 13–14).',
+   'ב־1815 היו כמה "קופסאות" ענקיות עם הרבה עמים בפנים. ב־1920 הקופסאות נשברו לחתיכות, ולכל עם חתיכה משלו.',
+   eu1920still()+eu1920(.1)),
+  SRC([['מפה','אירופה 1815 ו־1920','13–14','אימפריות ענקיות ב־1815, מדינות לאום רבות ב־1920.'],
+   ['איור','קטלוג לבוש גרמני לאומי, 1890','16','לבוש "לאומי" כחלק מהזהות של עם.'],
+   ['איור','דגל יוון','16','צלב = הכנסייה, 9 פסים = "חופש או מוות".']])
+ ];
+
+
+ /* more shared pieces */
+ function crowd(x,y,n,col,d,gap){var h='';for(var i=0;i<n;i++)h+=an('pop',(d||0)+i*0.06,P(x+i*(gap||18)-(n-1)*(gap||18)/2,y+(i%2)*6,col||C.blue,1));return h;}
+ function xmark(x,y,d,sz){sz=sz||16;return an('pop',d,'<path d="M'+(x-sz)+' '+(y-sz)+'L'+(x+sz)+' '+(y+sz)+'M'+(x+sz)+' '+(y-sz)+'L'+(x-sz)+' '+(y+sz)+'" stroke="#dc2626" stroke-width="6" stroke-linecap="round"/>');}
+ function vmark(x,y,d){return an('pop',d,'<path d="M'+(x-14)+' '+y+'l10 11 20-24" stroke="#16a34a" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>');}
+ function book(x,y,t,col,d){return an('pop',d,'<g transform="translate('+x+','+y+')"><rect x="-34" y="-24" width="68" height="48" rx="5" fill="'+(col||'#7c2d12')+'"/><rect x="-30" y="-20" width="60" height="40" rx="3" fill="#fffbeb"/><path d="M0 -20V20" stroke="#d6c7a4" stroke-width="2"/>'+TX(0,5,t,10.5,HINK)+'</g>');}
+ function podium(x,y){return '<path d="M'+(x-26)+' '+y+'h52l-6 -40h-40z" fill="#8b5e34"/>';}
+ var EURL='<path d="M30 60Q60 30 110 40T200 30T300 18L350 30V200Q300 230 250 210T150 215T60 200L30 160Z" fill="#e7e2d3" stroke="#c9bfa8" stroke-width="2"/>';
+ function eumap(){return R(0,0,360,240,C.sea,14)+EURL;}
+ function city(x,y,n,d,col){return an('pop',d||0,'<circle cx="'+x+'" cy="'+y+'" r="5" fill="'+(col||HINK)+'"/>'+TX(x,y-9,n,11,HINK));}
+
+ /* ---------- 2: what unites a nation ---------- */
+ HS.u2=[
+  S('עם, ואז לאום','17',[
+   [bg('field')+ch('kid',120,222,{in:'l'})+ch('boy',180,222,{in:'up',d:.2})+ch('fan',240,222,{in:'r',d:.3,arms:'down'})+an('pop',1,pill(180,40,'חבורה ותיקה עם עבר משותף','#fde68a'))+an('pop',1.5,pill(180,80,'= עם','#fff',HINK,18)),
+    'kid','חבורת חברים שמכירים כבר שנים: זיכרונות משותפים, מנהגים, שפה פנימית. זה דומה ל*עם*: קבוצה עם קשר היסטורי ותרבותי.',{ex:1}],
+   [ch('boy',180,222,{arms:'up',wave:1})+an('pop',.2,'<rect x="100" y="104" width="160" height="40" rx="6" fill="#fff" stroke="#1d4ed8" stroke-width="3"/>'+TX(180,130,'נחליט בעצמנו!',15,C.blue))+ar(180,92,180,62,C.blue,.8)+an('pop',1.4,'<rect x="0" y="22" width="360" height="40" fill="none"/>'+pill(180,80,'= לאום','#1d4ed8','#fff',18)),
+    'boy','ברגע שהחבורה אומרת: "אנחנו רוצים לנהל את עצמנו, עם מוסדות משלנו", היא נעשית *לאום*.',{term:['לאום','עם שמביע רצון להגדרה עצמית: מוסדות פוליטיים משלו, בדרך כלל מדינה.']}]
+  ]),
+  S('אין מתכון אחד','17',[
+   [bg('paper')+ch('thinker',70,226,{in:'l'})+an('up',.3,'<rect x="140" y="20" width="190" height="196" rx="10" fill="#fff" stroke="#d6c7a4" stroke-width="3"/>'+TX(235,50,'📜 מתכון ללאום',16))+
+    ['שפה אחת','דת אחת','מוצא אחד','גבולות טבעיים'].map(function(t,i){return an('in',.6+i*.3,TX(235,88+i*34,t,14))+an('draw',1.9+i*.25,'<path pathLength="1" d="M168 '+(83+i*34)+'H302" stroke="#dc2626" stroke-width="4"/>');}).join(''),
+    'thinker','הוגי דעות ניסו לכתוב "מתכון" קבוע ללאום: שפה, דת, מוצא... ובכל פעם מצאו לאום שאין לו אחד מהם. *אין נוסחה אחת*.'],
+   [bg('paper')+an('pop',.2,card(30,60,140,90,['❤️ רצון','לחיות יחד'],'#fecaca',HINK,15))+an('pop',.6,card(190,60,140,90,['🧠 תודעה:','אנחנו אחד ושונים'],'#dbeafe',HINK,14))+an('in',1.1,pill(180,190,'את שני אלה יש תמיד','#fde68a')),
+    'm','אבל שני דברים יש תמיד: *הרצון* של האנשים לחיות יחד במסגרת לאומית, ו*התודעה* שהם אחד ושונים מאחרים.',{c:1}]
+  ]),
+  S('שתי דרכים להיות לאום','17',[
+   [bg('city')+'<rect x="150" y="70" width="70" height="110" rx="6" fill="#7c2d12"/><circle cx="208" cy="128" r="4" fill="#facc15"/>'+an('pop',.2,'<rect x="110" y="30" width="150" height="34" rx="8" fill="#fff" stroke="#111" stroke-width="2"/>'+TX(185,52,'מסכימים לחוקים? היכנסו!',12.5))+
+    ch('kid',40,226,{s:.8,in:'l',d:.4})+ch('worker',80,226,{s:.8,in:'l',d:.7})+ch('boy',115,226,{s:.8,in:'l',d:1})+an('pop',1.5,pill(300,110,'🇺🇸 ארה״ב','#fff'))+an('pop',1.8,pill(300,146,'🇫🇷 צרפת המהפכנית','#fff')),
+    'm','דרך א׳: לאום של *ערכים פוליטיים*. כמו מועדון: מי שמסכים לעקרונות ונאמן לחוקים יכול להצטרף. דוגמאות בספר: ארצות הברית והמהפכה הצרפתית.'],
+   [bg('room')+ch('oldman',70,222,{in:'l',arms:'point'})+ch('kid',150,222,{in:'pop',d:.3,s:.75})+[['🗣️','שפה'],['🎎','מנהגים'],['📜','עבר משותף'],['🌳','מוצא'],['✡️✝️☪️','דת'],['🏞️','מולדת']].map(function(e,i){var x=215+(i%2)*80,y=46+Math.floor(i/2)*52;return an('pop',.6+i*.3,'<rect x="'+(x-36)+'" y="'+(y-22)+'" width="72" height="44" rx="10" fill="#fff" stroke="#d6c7a4" stroke-width="2"/>'+E(x,y+2,e[0],e[0].length>3?15:20)+TX(x,y+17,e[1],10.5));}).join(''),
+    'm','דרך ב׳: לאום של *תרבות*, קצת כמו משפחה גדולה: שפה, מנהגים, עבר משותף, תחושה של מוצא משותף, דת ואהבה למולדת. רוב הלאומים באירופה במאה ה־19 הלכו בדרך הזאת.',{c:1}],
+   [an('pop',.2,'<rect x="174" y="20" width="168" height="160" rx="12" fill="rgba(255,253,248,.72)"/>')+vmark(215,50,.5)+vmark(295,102,.8)+vmark(215,154,1.1)+an('pop',1.4,pill(258,212,'מספיק חלק מהם!','#fde68a')),
+    'm','ולא חייבים את כולם! יש לאומים שהסתפקו בחלק מהמאפיינים.']
+  ]),
+  K('מישהו אומר: "כדי להיות לאום חייבים גם שפה, גם דת, גם מוצא וגם עבר משותף". מה נכון?','לא מדויק: אין נוסחה אחת, ויש לאומים שנשענים רק על חלק מהמאפיינים',['נכון, בלי כל הארבעה אין לאום','נכון, אבל רק בלאום של ערכים פוליטיים'],
+   'בדיוק. מה שתמיד יש הוא רצון לחיות יחד ותודעה של "אנחנו" (עמ׳ 17).',
+   'זוכרים את המתכון שכל השורות בו נמחקו? אין מתכון קבוע. כמו שיש משפחות שלא מדברות אותה שפה ועדיין הן משפחה.',
+   bg('paper')+an('up',0,'<rect x="85" y="20" width="190" height="196" rx="10" fill="#fff" stroke="#d6c7a4" stroke-width="3"/>'+TX(180,50,'📜 מתכון ללאום',16))+['שפה אחת','דת אחת','מוצא אחד'].map(function(t,i){return TX(180,95+i*40,t,14)+an('draw',.6+i*.3,'<path pathLength="1" d="M115 '+(90+i*40)+'H245" stroke="#dc2626" stroke-width="4"/>');}).join('')),
+  S('רנאן: מה הופך קבוצה לאומה?','15',[
+   [bg('hall')+podium(180,200)+ch('oldman',180,170,{in:'up',arms:'point',s:.95})+crowd(180,232,7,'#6b7280',.6,40)+an('pop',.9,sb(280,46,'מהי אומה?',0)),
+    'oldman','ב־1882 שאל ההוגה הצרפתי ארנסט רנאן בהרצאה: "מהי אומה?". התשובה שלו מפורסמת, ויש לה שני חלקים.'],
+   [bg('night')+'<g fill="#93c5fd">'+[40,90,140,200,260,320].map(function(x,i){return an('down',i*.1,'<path d="M'+x+' '+(20+i%3*14)+'l-4 12" stroke="#93c5fd" stroke-width="2.5"/>');}).join('')+'</g>'+
+    ch('kid',120,222,{in:'l',sad:1})+ch('boy',180,222,{in:'l',d:.2,sad:1})+ch('fan',240,222,{in:'l',d:.4,sad:1,arms:'down'})+an('pop',1.2,pill(180,96,'עברנו את זה יחד 💪','#fde68a')),
+    'm','חלק 1, העבר: חשבו על חברים שעברו יחד טיול קשה בגשם. הקושי המשותף מחבר לתמיד. לפי רנאן, אומה זוכרת עבר משותף, ובמיוחד *קורבנות* שהקריבו יחד.',{c:1,ex:1}],
+   [bg('room')+phone(105,'החבורה 💬',[[0,'ממשיכים ביחד?'],[1,'ברור ✅'],[0,'גם אני ✅'],[1,'כל יום מחדש ❤️']]),
+    'm','חלק 2, ההווה: *רצון* להמשיך לחיות יחד, כמו לבחור כל יום מחדש להישאר בקבוצה. בספר: אומה היא "ביטוי של סולידריות עזה בין בני אדם".',{c:1,ex:1}],
+   [bg('paper')+['מוצא','שפה','דת','גבולות'].map(function(t,i){var x=55+i*83;return an('pop',.1+i*.2,card(x-36,40,72,44,[t],'#f3f4f6'))+xmark(x,62,.9+i*.2,14);}).join('')+an('up',1.8,card(60,130,240,64,['❤️ ההחלטה והרגש','של האנשים'],'#dcfce7',HINK,16)),
+    'oldman','לפי רנאן לא המוצא, השפה, הדת או הגבולות קובעים. *ההחלטה והרגש* של בני האדם קובעים.',{c:1}]
+  ]),
+  K('לפי רנאן, מה הופך קבוצה לאומה?','עבר משותף של הקרבה, ורצון בהווה להמשיך לחיות יחד',['שפה ודת משותפות','גבולות טבעיים כמו הרים ונהרות'],
+   'נכון: עבר משותף + רצון בהווה (עמ׳ 15).',
+   'נזכרו בחברים מהטיול בגשם (עבר שעברו יחד) ובקבוצה שבוחרת כל יום להמשיך (רצון בהווה). רנאן בכוונה לא שם במרכז שפה, דת או גבולות.',
+   bg('paper')+an('pop',.1,card(20,70,150,80,['⏪ עבר:','הקרבה משותפת'],'#fde68a',HINK,15))+an('pop',.5,card(190,70,150,80,['▶️ הווה:','רצון להמשיך'],'#bbf7d0',HINK,15))),
+  S('מיהו בן הלאום?','18',[
+   [bg('city')+ch('kid',110,226,{in:'l'})+an('pop',.6,sb(110,88,'Bonjour!',0))+an('pop',1,pill(260,60,'🇫🇷 צרפת','#fff',HINK,15))+an('in',1.3,card(200,90,130,60,['שפה ותרבות =','חלק מהזהות'],'#dbeafe',HINK,12.5)),
+    'kid','גם בתוך התנועות התווכחו מי שייך. בצרפת, השפה והתרבות נחשבו חלק בלתי נפרד מהזהות, שהוגדרה ברצון פוליטי משותף.'],
+   [bg('city')+ch('boy',250,226,{in:'r'})+an('pop',.6,sb(250,88,'Guten Tag!',0))+an('pop',1,pill(90,60,'🇩🇪 גרמניה','#fff',HINK,15))+an('in',1.3,card(30,90,130,60,['אימצת את השפה?','אתה איתנו'],'#fef3c7',HINK,12.5)),
+    'boy','בגרמניה רבים הסכימו לקבל גם מי שלא נולד לגרמנים הקדומים, אם *אימץ את התרבות*, למשל את השפה.',{c:1}],
+   [bg('room')+ch('kid',70,222,{in:'l',s:.9})+book(70,80,'הלב, 1888','#b91c1c',.3)+[['👨‍👩‍👧','משפחה'],['🌾','אדמת האבות'],['🏘️','העיר'],['🗣️','השפה'],['📚','הספרים']].map(function(e,i){return an('pop',.7+i*.3,E(170+i%3*70,70+Math.floor(i/3)*80,e[0],28)+TX(170+i%3*70,94+Math.floor(i/3)*80,e[1],12));}).join(''),
+    'kid','ובספר האיטלקי "הלב" (1888) ילד מסביר למה הוא אוהב את איטליה: המשפחה, האדמה שבה קבורים אבותיו, העיר, השפה, הספרים והאנשים סביבו.',{c:1}]
+  ]),
+  S('שיר כמקור: "מהי המולדת הגרמנית?"','31',[
+   [bg('paper')+ch('thinker',60,226,{in:'l',arms:'point'})+[['בוואריה',130,40],['סקסוניה',220,40],['פרוסיה',300,40]].map(function(r,i){return region(r[1]-38+0,r[2],76,44,'#ddd6fe',r[0],.4+i*.4)+xmark(r[1],r[2]+22,.7+i*.4,12);}).join('')+an('pop',.3,sb(140,116,'זו המולדת? לא!',0,HINK,100)),
+    'thinker','המשורר ארנדט כתב את השיר ב־1813, בזמן המלחמה בנפוליאון. הוא שואל: המולדת היא בוואריה? סקסוניה? פרוסיה? ועונה: לא, לא!'],
+   [an('pop',.4,'<rect x="96" y="100" width="250" height="60" rx="14" fill="#7c3aed"/>'+TX(221,138,'גרמניה כולה: מולדת אחת',16,'#fff')),
+    'thinker','הוא רוצה *מולדת אחת לכל הגרמנים*, ולא נסיכויות קטנות ונפרדות.'],
+   [bg('field')+crowd(110,200,5,'#7c3aed',.1,24)+ch('napoleon',290,222,{in:'r',d:.5,s:.9})+an('pop',1.1,pill(290,96,'האויב','#fee2e2','#b91c1c'))+ar(180,180,246,180,'#b91c1c',1.3),
+    'm','והוא מגדיר את הגרמנים גם לפי מי שהם *לא*: האויב הצרפתי. אויב משותף מלכד, כמו כיתה שמתאחדת לפני משחק נגד כיתה מתחרה.',{c:1,ex:1}]
+  ]),
+  SRC([['שיר','ארנדט, "מהי המולדת הגרמנית?" (1813)','31','מולדת אחת לכל הגרמנים, ואויב משותף.'],
+   ['איור','לבוש גרמני לאומי, 1890','16','מאפיינים תרבותיים מאחדים.'],
+   ['איור','האחים גרים מספרים סיפור','44','פולקלור כבסיס לזהות.']])
+ ];
+
+
+ function puzzle(d,lab){var P4=[['💡','רעיונות',20,20,'#fde68a'],['⚔️','אירועים פוליטיים',184,20,'#fecaca'],['🏭','שינויים בחיים',20,124,'#bbf7d0'],['🚂','טכנולוגיה',184,124,'#bfdbfe']];
+  return P4.map(function(p,i){return an(['l','r','l','r'][i],(d||0)+i*.35,'<rect x="'+p[2]+'" y="'+p[3]+'" width="156" height="96" rx="16" fill="'+p[4]+'" stroke="#fff" stroke-width="4"/>'+E(p[2]+78,p[3]+46,p[0],32)+TX(p[2]+78,p[3]+78,lab?lab[i]:p[1],13.5));}).join('');}
+ function rails(n,d){var L=[['M60 120L130 110','M130 110L190 100'],['M190 100L260 70','M130 110L120 170','M190 100L200 170','M60 120L50 70','M200 170L280 160','M260 70L320 60','M120 170L60 190','M190 100L230 140','M280 160L330 130','M50 70L120 50']];
+  var a=n?L[0].concat(L[1]):L[0];return a.map(function(p,i){return line(p,'#7c2d12',4,(d||0)+i*.18,'');}).join('');}
+
+ /* ---------- 3: causes ---------- */
+ HS.u3=[
+  S('למה זה קרה? פאזל של 4 חלקים','20, 38',[
+   [bg('paper')+puzzle(.1),'m','תופעה גדולה כמו לאומיות לא קורית מסיבה אחת. היא כמו פאזל: רק ארבעה חלקים יחד יוצרים את התמונה. נעבור עליהם אחד אחד.']
+  ]),
+  S('איך היה העולם לפני','21–22, 26',[
+   [bg('hall')+an('up',.1,'<path d="M150 150h60v-50h-60z" fill="#b45309"/><path d="M150 100v-26h60v26" fill="#92400e"/>')+ch('king',180,150,{in:'down',d:.3})+ch('priest',260,200,{in:'r',d:.8,arms:'point',f:1})+an('pop',1.3,sb(275,70,'האל רוצה בזה',0)),
+    'king','פעם: בראש עמד *מלך*. הוא ירש את הכתר מאבא שלו, ואמרו שהאל רוצה בזה. הכנסייה קבעה גם מה נכון ומה אמת.'],
+   [crowd(90,226,5,'#78350f',.2,22)+an('pop',1,pill(90,180,'נתינים','#fff')),
+    'peasant','וכל השאר היו *נתינים*: הם לא בחרו את השליט, והזכויות שלהם לא היו שוות. את כל זה הרעיונות החדשים התחילו לערער.']
+  ]),
+  S('הנאורות: תחשבו בעצמכם!','20–22',[
+   [bg('class')+TX(180,70,'2 + 2 = 5',26,'#fff')+ch('oldman',290,222,{in:'r',arms:'point',f:1})+an('pop',.6,sb(285,140,'כי אני אמרתי!',0))+ch('kid',90,222,{in:'l',d:.3,arms:'up'})+an('pop',1.3,sb(90,130,'רגע, אבדוק בעצמי 💡',0)),
+    'kid','דמיינו מורה שעונה על כל שאלה: "ככה, כי אני אמרתי". הנאורות (המאה ה־17–18) אמרה: אל תקבלו את זה. את האמת מגלים *בשכל ובהיגיון*, וכל אדם מסוגל.',{ex:1}],
+   [bg('paper')+ch('thinker',100,222,{in:'l'})+emo(100,80,'💡',40,'pop',.5)+an('in',.9,card(170,70,170,70,['"להעז להשתמש','בשכל שלך"'],'#fef3c7',HINK,15))+an('pop',1.4,pill(255,170,'קאנט','#fff')),
+    'thinker','הפילוסוף קאנט: נאורות היא *להעז* להשתמש בשכל שלך, בלי שמישהו אחר יחליט בשבילך.',{c:1}],
+   [bg('paper')+an('crack',.4,'<path d="M150 90L150 60L165 75L180 55L195 75L210 60L210 90Z" fill="#facc15"/>'+TX(180,120,'כי האל רוצה',14))+an('pop',1.4,card(90,140,180,60,['השלטון צריך','הצדקה חדשה: העם'],'#dbeafe',HINK,14)),
+    'm','ואם שואלים "למה דווקא הוא?", צריך להצדיק את השלטון מחדש, למשל ב*רצון העם*. והכנסייה מאבדת את הסמכות לקבוע הכול. זה נקרא *חילון*.',{c:1,term:['חילון','ירידה בסמכות הדת והכנסייה: האדם, ולא כוח עליון, אחראי לגורלו.']}]
+  ]),
+  S('זכויות טבעיות וריבונות העם','22, 24',[
+   [bg('room')+ch('kid',90,222,{in:'up',s:.9})+an('pop',.4,'<rect x="150" y="40" width="190" height="150" rx="16" fill="#fff" stroke="#16a34a" stroke-width="3"/>'+TX(245,66,'🎒 נולדתי עם:',15,C.green))+['חיים','ביטחון','קניין','חופש מחשבה וביטוי'].map(function(t,i){return an('in',.8+i*.3,TX(245,96+i*24,'✓ '+t,13));}).join(''),
+    'm','לפי הנאורות, כל אדם נולד עם "תיק" של *זכויות טבעיות*: חיים, ביטחון, קניין, כבוד, חופש מחשבה וביטוי. אף מלך לא נתן אותן, ולכן גם לא יכול לקחת.'],
+   [an('pop',.2,card(40,200,280,34,['ג׳ון לוק: שלטון שפוגע בזכויות? מותר להחליף!'],'#fee2e2',HINK,12.5)),
+    'thinker','ג׳ון לוק הוסיף: שלטון שפוגע בזכויות האלה מאבד את ההצדקה שלו, ומותר להחליף אותו.'],
+   [bg('class')+TX(180,62,'בחירות לוועד הכיתה',17,'#fff')+an('up',.3,'<rect x="150" y="130" width="60" height="50" rx="4" fill="#fff" stroke="#111" stroke-width="2"/><rect x="165" y="126" width="30" height="6" fill="#111"/>')+[0,1,2].map(function(i){return an('down',.8+i*.4,'<rect x="172" y="'+(90)+'" width="16" height="22" fill="#fde68a" stroke="#111"/>');}).join('')+ch('kid',80,226,{in:'l',s:.8})+ch('boy',280,226,{in:'r',s:.8}),
+    'm','*ריבונות העם*: כמו בחירות לוועד הכיתה. הכוח בא מהתלמידים, והוועד פועל בשמם ולמענם.',{c:1,ex:1,term:['ריבונות העם','מקור הסמכות לשלטון הוא העם, והשלטון פועל בשמו ולמענו.']}],
+   [bg('paper')+an('pop',.2,TX(180,70,'אבל מי זה "העם"? 🤔',20))+ar(180,92,180,140,C.blue,.6)+an('pop',1.2,pill(180,170,'הלאום, במדינה משלו','#1d4ed8','#fff',17)),
+    'm','ואז עולה שאלה: מי זה בכלל "העם"? התשובה של הלאומיות: *הלאום*. ורק במדינה משלו הוא באמת שולט בעצמו.',{c:1}]
+  ]),
+  K('איך הרעיון "ריבונות העם" קשור ללאומיות?','אם מקור השלטון הוא העם, העם רוצה לשלוט בעצמו במדינה משלו',['הוא חיזק את כוחם של המלכים','הוא קבע שהכנסייה תבחר את השליט'],
+   'נכון: אם העם הוא הריבון, צריך לדעת מיהו העם, וזה הלאום (עמ׳ 22–24).',
+   'כמו בבחירות לוועד: הכוח בא מהתלמידים. ואם הכוח בא מהעם, העם רוצה "ועד" משלו, כלומר מדינה משלו.'),
+  S('הרומנטיקה: מה מיוחד בנו?','23',[
+   [bg('room')+ch('mother',90,222,{in:'l',arms:'point'})+ch('kid',190,222,{in:'r',s:.75,d:.3})+an('pop',.8,sb(110,80,'פעם, בכפר שלנו...',0))+emo(290,90,'🌲',40,'pop',1.1)+emo(290,160,'🏰',36,'pop',1.4),
+    'mother','הנאורות חיפשה כללים שמתאימים לכל בני האדם. הרומנטיקה (סוף המאה ה־18) אמרה: מה *מיוחד* בנו? הרגש, הנפש, הטבע, העבר. כמו סבתא שמספרת סיפורים מהכפר.',{ex:1}],
+   [bg('paper')+ch('thinker',70,222,{in:'l'})+[['Deutsch',200,60,'#ddd6fe'],['Français',290,100,'#fed7aa'],['Italiano',200,140,'#fef08a'],['Polski',290,180,'#fecaca']].map(function(r,i){return an('pop',.4+i*.3,pill(r[1],r[2],r[0],r[3],HINK,14));}).join(''),
+    'thinker','ההוגה הגרמני *הרדר*: האנושות מחולקת לאומות לפי תרבות, והדבר החשוב ביותר בתרבות הוא *השפה*.',{c:1}],
+   [bg('field')+'<path d="M260 176l18-22 18 22zM266 176h24v22h-24z" fill="#b45309"/>'+ch('burgher',120,222,{in:'l'})+book(200,110,'אגדות עם','#166534',.8)+ar(270,150,232,124,C.green,.5),
+    'burgher','הרומנטיקנים נסעו לכפרים ואספו אגדות ושירי עם (*פולקלור*). כך נתנו לכל עם "חומרי בניין" לתרבות לאומית (איור, עמ׳ 23).',{c:1}]
+  ]),
+  K('מישהו אוסף בכפרים שירים ואגדות ישנות כדי להראות כמה העם שלו מיוחד. איזה זרם זה?','רומנטיקה',['נאורות','חילון'],
+   'נכון: הרומנטיקה חיפשה את הייחוד, הרגש והעבר (עמ׳ 23).',
+   'נאורות = "תחשבו בשכל, כללים לכולם". רומנטיקה = "מה מיוחד בנו": סבתא, אגדות, שפה. איסוף אגדות = רומנטיקה.'),
+  S('המהפכה האמריקאית','25–26',[
+   [bg('sea')+'<path d="M40 30h80v60H40z" fill="#d1d5db"/>'+TX(80,66,'בריטניה',12)+'<path d="M240 120h110v110H240z" fill="#bbf7d0"/>'+TX(295,180,'אמריקה',13)+an('move',.2,emo(170,90,'💰',30,'in',0),';--x0:90px;--y0:60px;--t:1.6s')+an('pop',1.5,sb(295,100,'מיסים בלי ייצוג!',0)),
+    'm','המתיישבים באמריקה שילמו מיסים לבריטניה, אבל לא היה להם אף נציג בפרלמנט. כמו לשלם לוועד שלא נתנו לכם לבחור. ב־1775 התחילו קרבות.',{ex:1}],
+   [bg('paper')+an('up',.1,'<rect x="100" y="30" width="160" height="160" rx="6" fill="#fef3c7" stroke="#b45309" stroke-width="3"/>'+TX(180,62,'4 ביולי 1776',15)+TX(180,96,'כל בני האדם',13)+TX(180,116,'נבראו שווים',13)+TX(180,146,'העם רשאי להחליף',12)+TX(180,164,'שלטון שפוגע בו',12))+emo(60,60,'🎆',34,'pop',1)+emo(300,70,'🎆',30,'pop',1.3),
+    'm','ב־4 ביולי 1776 הכריזו על עצמאות: כל בני האדם נבראו שווים, ולעם מותר להחליף שלטון שפוגע בזכויות שלו.',{c:1}],
+   [ar(100,200,280,200,C.blue,.2,-30)+an('pop',.9,pill(190,226,'השראה לאירופה, בעיקר לצרפת','#dbeafe')),
+    'm','כך נולד עם חדש: "אזרחי ארצות הברית". זו הייתה דוגמה והשראה לאירופה, ובעיקר לצרפת.']
+  ]),
+  S('המהפכה הצרפתית, 1789','26–27',[
+   [bg('paper')+an('up',.1,'<path d="M180 30L210 80H150Z" fill="#c4b5fd"/>')+TX(180,72,'כמורה',11)+an('up',.4,'<path d="M150 80H210L240 130H120Z" fill="#f9a8d4"/>')+TX(180,112,'אצולה',13)+an('up',.7,'<path d="M120 130H240L300 220H60Z" fill="#fde68a"/>')+TX(180,186,'המעמד השלישי: כמעט כולם',13),
+    'm','בצרפת היו שלושה מעמדות. למעטים למעלה (כמורה ואצולה) היו זכויות יתר, וכמעט כל העם היה למטה, במעמד השלישי.'],
+   [crowd(180,226,8,'#1d4ed8',.1,22)+an('down',.6,'<path d="M160 20L160 0L170 10L180 -4L190 10L200 0L200 20Z" fill="#facc15" transform="translate(0,190) rotate(30 180 10)"/>'),
+    'm','המעמד השלישי דרש שוויון וכוח פוליטי. המהפכה הדיחה את המלך לואי ה־16.'],
+   [bg('field')+an('grow',.1,R(110,30,46,80,'#1d4ed8')+R(156,30,46,80,'#fff')+R(202,30,46,80,'#dc2626'))+an('pop',.8,pill(180,140,'הכוח בא מהעם','#fff',HINK,17))+emo(110,190,'🎵',30,'pop',1.2)+emo(250,190,'🗽',30,'pop',1.4),
+    'm','מעכשיו הכוח לא "מחסד האל" אלא *מהעם*. לצרפת היו סמלים חדשים, ותנועות לאומיות אחרות העתיקו את הסמלים, הסיסמאות ודרכי הפעולה.',{c:1}]
+  ]),
+  K('מה ההשפעה העיקרית של המהפכה הצרפתית על הלאומיות?','היא הראתה אומה ריבונית: השלטון בא מהעם',['היא החזירה את המלך לשלטון','היא חיזקה את הכנסייה'],
+   'נכון (עמ׳ 26–27).','זוכרים את הפירמידה שהתהפכה והדגל החדש? הכוח עבר מהמלך אל העם, וזה המודל שאחרים העתיקו.'),
+  S('נפוליאון: משחרר או כובש?','27–31',[
+   [eumap()+an('pop',.3,'<path d="M60 70Q120 60 200 70T260 120L230 200Q150 210 70 190Z" fill="#93c5fd" opacity=".85"/>')+ch('napoleon',140,180,{in:'l',s:.9})+an('pop',1.2,pill(280,40,'1812','#fff',HINK,16)),
+    'napoleon','אני נפוליאון. במלחמות המהפכה הייתי גנרל, ב־1799 נעשיתי שליט ואחר כך קיסר. עד 1812 שלטתי בחלק עצום מאירופה (מפה, עמ׳ 29).'],
+   [bg('field')+ch('napoleon',90,222,{in:'l',arms:'up',wave:1})+an('pop',.5,sb(110,90,'באתי לשחרר אתכם!',0))+crowd(260,214,5,C.green,.9,22)+emo(260,140,'🎉',30,'pop',1.4),
+    'napoleon','בהתחלה אמרתי לעמים: "באתי לשחרר אתכם!" (הכרזה, עמ׳ 28). ביטלתי חוקים ישנים והפצתי את רעיונות המהפכה. כמו תלמיד חדש שמבטיח: "אציל אתכם מהמורה הקשוח".',{c:1,ex:1}],
+   [bg('paper')+an('out',.1,'<g>'+Array.apply(null,Array(40)).map(function(_,i){return R(30+i%10*18,40+Math.floor(i/10)*18,14,14,'#ddd6fe',3);}).join('')+'</g>')+an('pop',1,R(210,50,130,80,'#a78bfa',12)+TX(275,96,'38 מדינות',15))+TX(110,140,'~300 נסיכויות',13),
+    'napoleon','ביטלתי את הקיסרות הגרמנית הישנה, שהיו בה כ־300 נסיכויות, והקמתי ברית של 38 מדינות. זה צעד לעבר אחדות.',{c:1}],
+   [bg('field')+ch('napoleon',250,222,{in:'r',arms:'point',f:1})+ch('peasant',90,222,{in:'l',sad:1})+an('move',.8,emo(120,150,'💰',26,'in'),';--x0:0px;--y0:0px')+an('move',.8,emo(200,150,'💰',26,'in'),';--x0:-80px;--y0:0px;--t:1.2s')+an('pop',1.3,sb(250,96,'חיילים ומיסים!',0)),
+    'peasant','אבל מהר התברר: הוא דרש חיילים ומיסים, הושיב את קרוביו על כיסאות המלכות, וחוקיו פגעו במנהגים שלנו. ה"משחרר" התנהג ככובש.',{c:1}],
+   [bg('night')+[0,1,2,3].map(function(i){return an('l',.1+i*.1,P(70+i*26,200,'#1e3a8a',1.2)+'<path d="M'+(80+i*26)+' 186h22" stroke="#111" stroke-width="3"/>');}).join('')+an('pop',.8,'<path d="M230 200l20-40 20 40z" fill="#fde68a" opacity=".9"/>')+crowd(270,206,3,'#e5e7eb',1,24)+an('pop',1.4,pill(180,40,'גויה, "3 במאי 1808" (עמ׳ 30)','#fff')),
+    'm','קמה התנגדות. הציור של גויה "3 במאי 1808" (עמ׳ 30) מראה חיילים צרפתים יורים באזרחים ספרדים.',{c:1}],
+   [bg('field')+crowd(110,214,6,'#b91c1c',.1,22)+an('pop',.5,flag(60,120,'#b91c1c'))+ch('napoleon',290,222,{in:'r',sad:1})+ar(180,190,250,190,'#b91c1c',.8),
+    'm','והטוויסט: נלחמו בו *בשם הלאום*. השנאה לכובש איחדה את העמים. לכן אפשר לטעון שנפוליאון קידם את הלאומיות, וגם שעיכב אותה.',{c:1}]
+  ]),
+  S('איך עונים: קידם או עיכב?','28–31',[
+   [bg('paper')+[['1. עמדה: "לדעתי קידם/עיכב"','#fde68a'],['2. נימוק או שניים מהחומר','#bbf7d0'],['3. מקור: שם + עמוד','#bfdbfe'],['4. פרט מהמקור + איך הוא מוכיח','#fecaca'],['5. משפט סיום','#ddd6fe']].map(function(r,i){return an('up',.1+i*.35,card(50,190-i*40,260,34,[r[0]],r[1],HINK,13));}).join(''),
+    'm','תשובה טובה נבנית כמו מגדל: עמדה, נימוקים, מקור (שם ועמוד), *פרט מתוך המקור והסבר איך הוא מוכיח*, וסיום. שלב 4 הוא זה שהכי שוכחים.'],
+   [an('pop',.2,'<rect x="250" y="8" width="104" height="40" rx="8" fill="#fff" stroke="#dc2626" stroke-width="3"/>'+TX(302,33,'תרשים (עמ׳ 32)',11))+xmark(302,28,.7,14),
+    'm','מקור = ציור, איור, הכרזה, שיר או מפה. תרשים זרימה (כמו בעמ׳ 32) *אינו* מקור.']
+  ]),
+  K('איזה מהבאים הוא מקור שמותר להביא בתשובה?','ההכרזה של נפוליאון בעמ׳ 28',['תרשים הגורמים בעמ׳ 32','תיבת הסיכום בסוף הפרק'],
+   'נכון: הכרזה היא מקור.','מקורות = מה שנוצר בזמן ההוא: ציור, הכרזה, שיר, מפה. תרשים ותיבת סיכום כתבו כותבי הספר.'),
+  S('חיים חדשים: חילון, עיר ומפעל','32–35',[
+   [bg('field')+an('out',.6,'<path d="M60 200V120l40-40 40 40v80z" fill="#a8a29e"/><path d="M100 60v30M90 70h20" stroke="#57534e" stroke-width="4"/>')+an('grow',1,'<path d="M240 200V60" stroke="#111" stroke-width="4"/>'+R(240,60,70,46,'#2563eb'))+an('pop',1.6,pill(270,140,'חגים, סמלים, חינוך לאומי','#fff',HINK,11)),
+    'm','פעם הכנסייה עיצבה הכול: חינוך, חגים, קהילה וזהות. כשהשפעתה ירדה (*חילון*), הלאומיות נכנסה למקום שהתפנה.'],
+   [bg('city')+an('pop',.1,'<path d="M300 140v-50h20v50" fill="#57534e"/>')+emo(310,80,'💨',26,'float',.3)+ch('worker',40,226,{in:'l',d:.3})+ar(70,200,200,200,HINK,.8),
+    'worker','במאה ה־19 האוכלוסייה הוכפלה, והתחילה *המהפכה התעשייתית*. מיליונים עברו מהכפר לעיר, לעבוד במפעלים, בצפיפות ובתנאים קשים.',{c:1}],
+   [bg('city')+ch('worker',180,226,{sad:1,s:1.05})+an('pop',.3,sb(70,60,'Servus!',0))+an('pop',.6,sb(290,70,'Moin!',0))+an('pop',1,TX(180,104,'מי אני? לאן אני שייך?',15)),
+    'worker','בעיר איבדתי את המשפחה ואת הקהילה, ומסביב זרים שמדברים בלהגים אחרים. כמו לעבור לבית ספר ענק שלא מכירים בו אף אחד. זה *משבר זהות*.',{c:1,ex:1}],
+   [an('pop',.2,flag(110,90,C.blue))+crowd(250,214,4,C.blue,.5,22)+an('pop',1.1,pill(180,50,'אתה שייך לעם גדול!','#dbeafe')),
+    'm','הלאומיות ענתה: "אתה שייך לעם גדול!". היא נתנה זהות, גאווה ו*שפה רשמית אחת* שטשטשה את ההבדלים.']
+  ]),
+  K('למה פועל שעבר מהכפר לעיר היה "פתוח" לרעיון הלאומי?','הוא איבד את הקהילה המוכרת וחיפש שייכות וזהות',['כי בעיר לא היו בכלל מפעלים','כי הכנסייה חייבה אותו'],
+   'נכון: משבר זהות בעיר, והלאומיות כמענה (עמ׳ 34–35).','חשבו על הילד החדש בבית הספר הענק: הוא מחפש לאן להשתייך. הלאומיות הציעה לו "קבוצה" גדולה.'),
+  S('רכבות: הרשת החברתית של המאה ה־19','36–38',[
+   [eumap()+TX(300,226,'1840',18)+rails(0,.2),'m','ב־1840 היו באירופה רק כמה מסילות ברזל (מפה, עמ׳ 36).'],
+   [R(270,206,80,30,C.sea)+TX(300,226,'1880',18)+rails(1,.1)+an('move',.5,emo(120,112,'🚂',24,'in'),';--x0:-60px;--y0:8px;--t:2.4s'),
+    'm','ב־1880 כבר רשת צפופה (עמ׳ 37). זה "עידן הרכבת": אנשים, סחורות ועיתונים נוסעים מהר.'],
+   [bg('paper')+[['🚂','רכבת'],['📰','עיתון'],['📨','טלגרף'],['🏫','בית ספר']].map(function(e,i){return an('pop',.2+i*.3,E(60+i*80,110,e[0],40)+TX(60+i*80,145,e[1],13));}).join('')+an('in',1.5,pill(180,200,'שפה ותרבות לאומית לכל פינה','#fde68a')),
+    'm','ביחד עם עיתונים, טלגרף ובתי ספר, הרכבות קירבו בני לאום רחוקים והפיצו שפה ותרבות אחת. כמו שהרשתות מפיצות היום טרנד בשנייה.',{c:1,ex:1}]
+  ]),
+  S('הכול בתמונה אחת','38–39',[
+   [bg('paper')+puzzle(.1,['רעיונות: נאורות, רומנטיקה','פוליטיקה: מהפכות, נפוליאון','חברה: חילון, עיר, מפעל','עזרה: רכבות ותקשורת']),
+    'm','רעיונות מקדמים את הרעיון, אירועים פוליטיים מקימים תנועות, שינויים חברתיים יוצרים צורך בזהות, וטכנולוגיה מפיצה. את התרשים הזה משתמשים רק לסדר את התשובה, לא כמקור.']
+  ]),
+  SRC([['הכרזה','"נפוליאון כמשחרר העמים" (1797)','28','נפוליאון מבטיח חירות.'],['מפה','כיבושי נפוליאון, 1812','29','כמה אירופה הייתה בשליטתו.'],['ציור','גויה, "3 במאי 1808"','30','התנגדות לכובש.'],['שיר','ארנדט, "מהי המולדת הגרמנית?"','31','אחדות מול נפוליאון.'],['ציור','חתימת הצהרת העצמאות האמריקאית','25','השראה מאמריקה.'],['מפה','מסילות 1840 ו־1880','36–37','רשת שמפיצה תרבות.']])
+ ];
+
+
+ function stairs(on,labels,d){var h='';for(var i=0;i<4;i++){var x=20+i*82,y=200-i*42;h+=an('up',(d||0)+i*.15,'<rect x="'+x+'" y="'+y+'" width="82" height="'+(240-y)+'" fill="'+(i===on?'#f97316':i<on?'#fdba74':'#e5e7eb')+'" stroke="#fff" stroke-width="3"/>'+TX(x+41,y+22,'שלב '+(i+1),13)+(labels?TX(x+41,y+40,labels[i],10.5):''));}return h;}
+
+ /* ---------- 4: characteristics and patterns ---------- */
+ HS.u4=[
+  S('מי הוביל? הבורגנות','40–41',[
+   [bg('paper')+an('down',.1,card(110,14,140,40,['אצולה: כוח ישן'],'#f9a8d4'))+an('up',.4,card(30,190,300,40,['המוני איכרים'],'#fde68a'))+an('pop',.9,card(80,96,200,52,['בורגנות: מעמד בינוני','סוחרים, תעשיינים, עורכי דין'],'#bfdbfe',HINK,12.5)),
+    'm','באירופה היו אצילים עם כוח ישן והמוני איכרים. באמצע צמח מעמד חדש: *הבורגנות*, עירונים בתעשייה, במסחר ובמקצועות חופשיים. מהם באו רוב פעילי התנועות הלאומיות.'],
+   [ch('burgher',300,222,{in:'r',arms:'up'})+an('pop',.6,sb(250,70,'זכויות וכוח!',0)),
+    'burgher','האצולה רצתה לשמור על הישן. אנחנו, הבורגנים, רצינו משטר שיגן על הזכויות שלנו וייתן לנו כוח, וראינו בלאומיות דרך לזה. וגם היינו משכילים ופתוחים לרעיונות חדשים.']
+  ]),
+  S('מנהיג מסוג חדש','41–42',[
+   [bg('class')+ch('boy',90,222,{in:'l',s:.9})+an('pop',.4,sb(90,110,'אבא שלי המנהל',0))+ch('kid',270,222,{in:'r',s:.9,arms:'up',wave:1,d:.3})+an('pop',.8,sb(270,110,'יש לי תוכנית! 📣',0))+crowd(270,236,4,C.green,1.2,20),
+    'kid','בבחירות לנשיא המועצה: מי מנצח? לא מי שאבא שלו המנהל, אלא מי שיודע לדבר ולסחוף. ככה גם המנהיגים הלאומיים.',{ex:1}],
+   [bg('hall')+podium(180,200)+ch('mazzini',180,170,{in:'up',arms:'up',wave:1})+crowd(180,232,8,'#475569',.6,38)+emo(60,80,'🚂',28,'pop',1)+an('pop',1.2,flag(290,60,'#16a34a')),
+    'mazzini','אני מאציני, בן לרופא, משפטן (עמ׳ 42). לא נולדתי לאצולה. הכוח שלי בא מ*כריזמה*, מנאומים ומהיכולת להקים תנועה. והשתמשתי בכלים מודרניים: סמלים, עיתונים ורכבות.',{c:1,term:['כריזמה','כוח משיכה אישי שגורם לאנשים ללכת אחרי המנהיג.']}]
+  ]),
+  K('מה מאפיין מנהיג של תנועה לאומית במאה ה־19?','כוחו בא מכריזמה ומיכולת להוביל המונים, ולא מירושה',['הוא תמיד בן למשפחת מלוכה','הכנסייה ממנה אותו'],
+   'נכון (עמ׳ 41–42).','זוכרים את הבחירות? המנצחת הייתה זו עם הנאום, לא זה עם האבא המנהל. מנהיג לאומי = כריזמה, לא ירושה.'),
+  S('שתי מטרות','43',[
+   [bg('paper')+an('pop',.1,card(20,20,150,40,['🏛️ מטרה פוליטית'],'#fecaca',HINK,14))+an('crack',.8,'<rect x="20" y="80" width="150" height="70" rx="10" fill="#fde047"/>')+an('pop',1.6,R(20,80,70,70,'#93c5fd',10)+R(100,80,70,70,'#86efac',10))+TX(95,175,'להתנתק מאימפריה',12)+
+     an('pop',.4,R(196,84,26,26,'#ddd6fe',5)+R(230,84,26,26,'#ddd6fe',5)+R(264,84,26,26,'#ddd6fe',5)+R(298,84,26,26,'#ddd6fe',5))+an('pop',1.9,R(196,116,128,34,'#a78bfa',8))+TX(260,175,'או לאחד מדינות קטנות',12),
+    'm','לכל תנועה לאומית היו שתי מטרות. הראשונה *פוליטית*: מדינת לאום. או לצאת מאימפריה גדולה, או לאחד הרבה מדינות קטנות למדינה אחת.'],
+   [an('pop',.1,card(190,20,150,40,['💬 מטרה תרבותית'],'#bfdbfe',HINK,14))+crowd(180,226,7,C.blue,.6,26)+an('pop',1.4,pill(180,196,'"אנחנו עם אחד!"','#fff')),
+    'm','השנייה *חברתית־תרבותית*: לנטוע תודעה לאומית בהמונים, לאחד אותם ולגייס אותם למאבק.']
+  ]),
+  S('איך נאבקו? רחוב, ואז צבא','43',[
+   [bg('city')+crowd(110,214,6,'#b91c1c',.1,22)+an('pop',.4,flag(60,120,'#b91c1c'))+[0,1,2].map(function(i){return ch('soldier',250+i*30,224,{in:'r',d:.9+i*.1,s:.8});}).join('')+xmark(180,100,1.6,20),
+    'm','רבות ניסו קודם *מהפכה עממית*: להוציא המונים לרחובות. אבל לשליטים היה צבא מאומן, ורוב הניסיונות נכשלו.'],
+   [bg('hall')+ch('garibaldi',120,222,{in:'l'})+ch('vem',240,222,{in:'r',d:.2,f:1})+an('pop',.9,'<path d="M150 160h60" stroke="#facc15" stroke-width="8" stroke-linecap="round"/>')+an('pop',1.2,pill(180,50,'🤝 ברית עם שליט שיש לו צבא','#fde68a')),
+    'garibaldi','לכן חיפשו *ברית עם שליטים* שיש להם צבא, שאהדו את הרעיון או רצו להשתמש בו. ואז מלחמות ומשא ומתן מדיני. בקריקטורה בעמ׳ 43 אני עוזר למלך "לנעול" את המגף של איטליה.',{c:1}]
+  ]),
+  S('העבודה התרבותית: האחים גרים','44',[
+   [bg('room')+ch('oldman',60,222,{in:'l',arms:'point',sad:0})+ch('thinker',190,222,{in:'r',d:.2,s:.9})+ch('thinker',250,222,{in:'r',d:.35,s:.9})+book(220,70,'אגדות גרים','#1d4ed8',1),
+    'm','בהתחלה היו מעט תומכים, בעיקר משכילים. הם גיבשו *שפה לאומית*, כתבו היסטוריה ואספו סיפורים ושירים. דוגמה (עמ׳ 44): *האחים גרים* אספו אגדות כדי להבין את השפה וההיסטוריה של העם הגרמני.'],
+   [bg('paper')+[['📰','עיתונים'],['🏫','חינוך'],['🎭','מועדונים'],['⛺','תנועות נוער']].map(function(e,i){return an('pop',.2+i*.3,E(60+i*80,110,e[0],40)+TX(60+i*80,145,e[1],13));}).join(''),
+    'm','ואת התרבות הפיצו בחינוך, בעיתונים, באגודות, במועדונים ובתנועות נוער.',{c:1}]
+  ]),
+  S('ארבעת השלבים: כמו להקים מועדון','45–47',[
+   [bg('paper')+stairs(0,['מגדירים','מפיצים','נאבקים','מבססים'],.1)+ch('thinker',61,198,{in:'pop',d:.8,s:.55}),
+    'm','החוקר מירוסלב הרוך תיאר 4 שלבים. כמו להקים מועדון: *שלב 1*: כמה משכילים מגדירים מי שייך ומה מייחד אותנו: שפה תקנית, היסטוריה, פולקלור.',{ex:1}],
+   [bg('paper')+stairs(1,['מגדירים','מפיצים','נאבקים','מבססים'])+ch('burgher',143,156,{in:'pop',s:.55})+emo(143,50,'📣',28,'pop',.4),
+    'm','*שלב 2*: מפיצים: תעמולה, חינוך, אגודות, עיתונים וספרות, עד שהתרבות נעשית של כולם, כמו מועדון שמגייס חברים ברשתות.',{c:1}],
+   [bg('paper')+stairs(2,['מגדירים','מפיצים','נאבקים','מבססים'])+ch('garibaldi',225,114,{in:'pop',s:.55})+an('pop',.5,pill(120,40,'1. מאבק עממי ➜ נכשל','#fee2e2'))+an('pop',1,pill(240,40,'2. ברית עם צבא','#dcfce7')),
+    'm','*שלב 3*: עם תמיכה רחבה יוצאים ל*מאבק פוליטי*. קודם מאבק עממי, שבדרך כלל נכשל; אחר כך ברית עם שליטים ומעצמות שיש להם צבא.',{c:1}],
+   [bg('paper')+stairs(3,['מגדירים','מפיצים','נאבקים','מבססים'])+an('pop',.3,flag(307,40,C.blue))+ch('kid',307,72,{in:'pop',s:.5,arms:'up'}),
+    'm','*שלב 4*: יש מדינה, אבל לא כולם כבר מרגישים חלק. עכשיו המדינה משתמשת בחינוך, בחוקים ובכלכלה כדי לבנות נאמנות. רוב התנועות לא הגיעו לשלב הזה במאה ה־19.',{c:1}]
+  ]),
+  S('"אביב העמים" 1848–1849','46, 50',[
+   [eumap()+[[100,110],[200,110],[150,80],[230,150],[140,170],[260,90]].map(function(p,i){return emo(p[0],p[1],'🔥',26,'pop',.2+i*.25);}).join('')+an('pop',1.8,pill(180,226,'1848: גל מהפכות','#fff')),
+    'm','ב־1848–1849 שטף את אירופה גל מהפכות לאומיות, מאיטליה ועד גרמניה ואוסטריה־הונגריה. כמו טרנד שמתפשט ממדינה למדינה.',{ex:1}],
+   [an('pop',.1,pill(180,30,'בהתחלה: חוקות ופרלמנטים ✅','#dcfce7')),'m','בהתחלה זה נראה כמו הצלחה: שליטים ברחו או הבטיחו חוקות וזכויות, והוקמו פרלמנטים.'],
+   [eumap()+[0,1,2].map(function(i){return ch('soldier',140+i*40,220,{in:'down',d:.1+i*.15,s:.8});}).join('')+an('pop',1,pill(180,40,'המעצמות דיכאו ❌','#fee2e2','#b91c1c')),
+    'm','אבל זה נמשך זמן קצר: המעצמות דיכאו את המהפכות. הלקח: צריך בעלי ברית עם צבא. ובכל זאת, הוכח שהלאומיות היא כוח שאי אפשר להתעלם ממנו (הפגנה רומנית, עמ׳ 46; קריקטורה, עמ׳ 50).',{c:1}]
+  ]),
+  K('מה השתנה בדרך המאבק אחרי כישלון "אביב העמים"?','עברו ממאבק עממי למאבק שנשען על צבא ומדיניות של שליטים ומעצמות',['ויתרו על הרעיון הלאומי','עברו רק לכתיבת שירים'],
+   'נכון (עמ׳ 46).','ההמונים ברחוב הובסו על ידי חיילים. המסקנה: לחבור למי שיש לו צבא, כמו גריבלדי והמלך.'),
+  S('מה עזר ומה עיכב','47–48',[
+   [bg('paper')+'<path d="M180 60V200M120 200h120" stroke="#57534e" stroke-width="6"/>'+an('pop',.2,'<path d="M60 90H300" stroke="#57534e" stroke-width="5"/>')+an('up',.5,card(10,100,140,110,['✅ עזר:','עצמאות בעבר','שפה אחידה','בורגנות חזקה','שליטים תומכים'],'#dcfce7',HINK,12))+an('up',.9,card(210,100,140,110,['❌ עיכב:','שליטים שמרנים','הכנסייה','עם מפוצל','חברה כפרית'],'#fee2e2',HINK,12)),
+    'm','עזר: זיכרון של עצמאות בעבר, שפה אחידה, שלטון חלש או שנוא, בורגנות חזקה ותמיכה של מעצמות. עיכב: שליטים שמרנים והכנסייה, עם מפוצל בשפה ובדת, וחברה כפרית בלי בורגנות.']
+  ]),
+  SRC([['קריקטורה','גריבלדי ו"המגף" של איטליה','43','ברית בין תנועה לאומית למלך.'],['ציור','האחים גרים מספרים סיפור','44','עבודה תרבותית: פולקלור.'],['ציור','הפגנה רומנית, 1848','46','מאבק עממי עם דגלים.'],['קריקטורה','שרדר על אביב העמים, 1849','50','כישלון המהפכות.']])
+ ];
+
+ /* ---------- 5: Italy ---------- */
+ var ITV='0 0 360 300';
+ HS.u5=[
+  S('איטליה ב־1815: פאזל מפורק','51–52',[
+   [itMap(null,all('#93c5fd'),null)+ch('napoleon',300,290,{in:'r',s:.8}),
+    'napoleon','מאות שנים איטליה לא הייתה מדינה אחת. בסוף המאה ה־18 אני כבשתי אותה ואיחדתי אותה תחת צרפת.'],
+   [itMap(all('#93c5fd'),IT1815,{pie:.2,sar:.2,lom:.5,ven:.5,mod:.8,tus:1,pap:1.2,sic:1.4,isl:1.4})+an('pop',1.8,pill(80,270,'1815','#fff',HINK,18)),
+    'm','כשנפוליאון הובס, החזירו את המצב הקודם: חצי האי שוב התפרק לממלכות ונסיכויות. כמו פאזל שמישהו פירק.',{c:1}]
+  ],ITV),
+  S('מי שלט איפה?','52–53',[
+   [itMap(null,IT1815)+an('pulse',.2,'<path d="M100 30L150 22L204 16L216 44L190 54L198 74L164 66L140 70L114 60Z" fill="none" stroke="#b91c1c" stroke-width="4"/>')+ch('soldier',255,110,{in:'r',s:.6,d:.4})+an('pop',.8,pill(260,40,'אוסטריה שולטת','#fee2e2','#b91c1c')),
+    'soldier','בצפון, לומברדיה וונציה היו בשלטון ישיר של *אוסטריה*.'],
+   [an('pulse',.1,'<path d="M38 44L100 30L114 60L106 86L82 96L56 92L36 70Z" fill="none" stroke="#7c3aed" stroke-width="4"/>')+ch('vem',40,150,{in:'l',s:.55,d:.2})+an('pop',.6,pill(70,165,'מלך איטלקי','#fff',C.purple,11)),
+    'vem','פיימונטה־סרדיניה הייתה הממלכה היחידה עם מלך איטלקי.'],
+   [ch('priest',230,215,{in:'pop',s:.55,d:.2})+an('pop',.6,pill(300,240,'האפיפיור','#fff','#92400e',12)),
+    'priest','במרכז: מדינת האפיפיור. הוא גם שליט וגם מנהיג קדוש למיליוני קתולים. ושאר המדינות היו קטנות, עם שליטים שנתמכו בכוחות זרים.']
+  ],ITV),
+  K('מי היה המכשול הזר העיקרי לאיחוד איטליה?','אוסטריה, ששלטה בצפון ותמכה בשליטים אחרים',['ספרד','בריטניה'],
+   'נכון (עמ׳ 52–53).','תסתכלו על הצפון במפה: לומברדיה וונציה היו של אוסטריה, והיא גם גיבתה שליטים אחרים. מי שרוצה לאחד צריך לגבור עליה.'),
+  S('אגודות סתרים: הקרבונרי','53',[
+   [bg('night')+[60,180,300].map(function(x,i){return an('in',.2+i*.3,P(x-14,200,'#111827',1.3)+P(x+14,200,'#111827',1.3)+emo(x,150,'🕯️',22,'float',i*.3));}).join('')+an('pop',1.2,pill(180,40,'קרבונרי: אגודות סתרים','#fff')),
+    'm','התנועה האיטלקית התחילה בתחילת המאה ה־19 ב*אגודות סתרים* כמו הקרבונרי: קודם נגד נפוליאון, אחר כך נגד אוסטריה והמלכים הזרים. הן עוררו מרידות (ציור, עמ׳ 53).'],
+   [xmark(120,150,.2,12)+xmark(240,150,.4,12)+ch('soldier',180,232,{in:'down',d:.6,s:.8}),
+    'm','אבל כל אגודה פעלה לבד, הקשר ביניהן היה רופף, לא היו מספיק תומכים, והמרידות דוכאו באכזריות.']
+  ]),
+  S('מה עזר ומה הקשה?','53',[
+   [bg('paper')+an('up',.2,card(10,20,160,200,['✅ עזר:','חצי אי אחד','האימפריה הרומית','היסטוריה','תרבות וספרות'],'#dcfce7',HINK,13))+an('up',.7,card(190,20,160,200,['❌ הקשה:','שליטים מדכאים','האפיפיור','צפון עשיר / דרום עני','להגים שונים'],'#fee2e2',HINK,13)),
+    'm','זהות איטלקית נבנתה על הגאוגרפיה, על העבר של האימפריה הרומית ועל התרבות. אבל: שליטים דיכאו, האפיפיור התנגד, הצפון התעשייתי והדרום העני היו שונים מאוד, ו*להגים* שונים הקשו להבין זה את זה. כמו קבוצה שכל אחד מדבר בה סלנג אחר.',{ex:1}]
+  ]),
+  S('מאציני ו"איטליה הצעירה", 1831','42, 53–54',[
+   [bg('hall')+ch('mazzini',90,222,{in:'l',arms:'up'})+an('grow',.6,'<path d="M170 200V40" stroke="#111" stroke-width="4"/>'+R(170,40,50,80,'#16a34a')+R(220,40,50,80,'#fff')+R(270,40,50,80,'#dc2626'))+an('pop',1.4,card(170,130,150,40,['אחדות · עוצמה · חירות'],'#fff',HINK,13)),
+    'mazzini','אחרי הכישלונות הקמתי ב־1831 את "איטליה הצעירה": תנועה אחת, עם עקרונות ברורים. הדגל שלנו: ירוק, לבן ואדום, "אחדות, עוצמה וחירות" (עמ׳ 54).'],
+   [an('pop',.2,card(30,20,150,46,['📚 חינוך + ⚔️ מרד'],'#fef3c7',HINK,13))+an('pop',.7,'<g stroke="#57534e" stroke-width="4"><path d="M20 140V230M40 140V230M60 140V230"/></g>'),
+    'mazzini','הדרך שלי: חינוך ומרד ביחד, ואיטליה כאומה אחת של אחים. נאסרתי והוגליתי, אבל הפעילות נמשכה, וגם סופרים ומלחינים יצרו תרבות לאומית.']
+  ]),
+  S('1848 באיטליה','54',[
+   [bg('city')+crowd(130,214,7,'#16a34a',.1,22)+an('pop',.5,flag(60,120,'#16a34a'))+an('pop',1,pill(180,40,'שליטים בורחים, חוקות ✅','#dcfce7')),
+    'm','ב־1848 ההמונים יצאו לרחובות, בעיקר בדרום ובוונציה. בהתחלה: שליטים ברחו, אחרים נתנו חוקות.'],
+   [[0,1,2].map(function(i){return ch('soldier',250+i*30,224,{in:'r',d:.1+i*.1,s:.85});}).join('')+an('pop',.9,card(80,70,200,56,['הלקח: רק צבא','שיכול לנצח את אוסטריה'],'#fff',HINK,13)),
+    'm','אבל הצבא האוסטרי דיכא הכול. הלקח: רק *כוח צבאי ומדיני* שיכול להביס את אוסטריה יאחד את איטליה.']
+  ]),
+  K('מה למדו האיטלקים מכישלון 1848?','שרק כוח צבאי ומדיני שיוכל להביס את אוסטריה יביא איחוד',['שאין צורך במאבק','שאפשר לסמוך על האפיפיור'],
+   'נכון (עמ׳ 54).','ההמונים ברחוב נגד צבא אוסטרי מאומן הפסידו. מכאן: צריך צבא של מדינה, וזו פיימונטה.'),
+  S('צוות האיחוד','55',[
+   [bg('hall')+ch('mazzini',50,222,{in:'up'})+an('pop',.4,pill(50,110,'💡 הרעיון','#fff'))+ch('cavour',140,222,{in:'up',d:.6})+an('pop',1,pill(140,110,'♟️ דיפלומטיה','#fff'))+ch('garibaldi',230,222,{in:'up',d:1.2})+an('pop',1.6,pill(230,110,'⚔️ החרב','#fff'))+ch('vem',315,222,{in:'up',d:1.8,s:.95})+an('pop',2.2,pill(315,110,'👑 הכתר','#fff')),
+    'm','תחשבו על זה כמו צוות בסרט: *מאציני* נתן את הרעיון, *קאבור* את הדיפלומטיה, *גריבלדי* את החרב, והמלך *ויטוריו אמנואלה השני* מפיימונטה את הכתר.',{ex:1}],
+   [an('pop',.2,sb(140,40,'צבא, כלכלה, בעל ברית',0)),'cavour','אני קאבור, ראש ממשלת פיימונטה. שכנעתי את המלך, חיזקתי את הצבא ואת הכלכלה, וחיפשתי בעל ברית חזק.'],
+   [an('pop',.2,sb(230,40,'החולצות האדומות!',0)),'garibaldi','אני גריבלדי, מלח. חזרתי באביב העמים בראש מתנדבים, "החולצות האדומות", והעמדתי אותם לרשות פיימונטה.']
+  ]),
+  S('האיחוד על המפה','55–56',[
+   [itMap(null,IT1815)+ch('cavour',90,290,{in:'l',s:.55})+ch('napoleon',140,290,{in:'r',s:.55,d:.2})+an('pop',.8,pill(115,210,'🤝 1858','#fff'))+an('pop',1.2,pill(290,288,'ניס וסבויה ➜ לצרפת','#fef3c7',HINK,11)),
+    'cavour','1858: חתמתי על ברית עם קיסר צרפת, נפוליאון ה־3. צרפת תעזור נגד אוסטריה, ופיימונטה תמסור לה את ניס וסבויה.'],
+   [itMap(IT1815,mix(IT1815,{lom:'#60a5fa',pie:'#60a5fa',sar:'#60a5fa'}),{lom:.3})+an('pop',.2,pill(300,270,'1859','#fff',HINK,18)),
+    'm','1859: מלחמה באוסטריה. *לומברדיה* מצטרפת.',{c:1}],
+   [itMap(mix(IT1815,{lom:IU.pie,pie:IU.pie,sar:IU.pie}),mix(IU,{ven:'#f2a3a3',pap:'#f6b26b'}),{mod:.2,tus:.4,sic:1.4,isl:1.2})+line('M80 90Q170 220 236 276',C.red,4,.6,'6 6')+ch('garibaldi',260,250,{in:'pop',d:1.1,s:.5})+an('pop',1.8,'<path d="M178 132h18" stroke="#b91c1c" stroke-width="6"/>')+an('pop',1.8,pill(150,110,'עצור! ✋','#fee2e2','#b91c1c',11))+an('pop',.1,pill(300,270,'1860','#fff',HINK,18)),
+    'garibaldi','1860: מדינות המרכז מצטרפות, ואני נוחת בסיציליה ומשחרר את הדרום. בשערי רומא קאבור עצר אותי: פגיעה באפיפיור הייתה מעוררת התנגדות בינלאומית.',{c:1}],
+   [itMap(mix(IU,{ven:'#f2a3a3',pap:'#f6b26b'}),mix(IU,{ven:'#f2a3a3',pap:'#f6b26b'}))+emo(80,60,'👑',34,'pop',.2)+an('pop',.5,pill(300,270,'1861','#fff',HINK,18)),
+    'vem','1861: מוכרזת *ממלכת איטליה*, ואני מלכה. אבל ונציה ורומא עדיין בחוץ.',{c:1}],
+   [itMap(mix(IU,{ven:'#f2a3a3',pap:'#f6b26b'}),mix(IU,{pap:'#f6b26b'}),{ven:.3})+an('pop',.1,pill(300,270,'1866','#fff',HINK,18)),
+    'm','1866: *ונציה* מצטרפת, בניצול החולשה של אוסטריה.',{c:1}],
+   [itMap(mix(IU,{pap:'#f6b26b'}),IU,{pap:.3})+an('pop',.1,pill(300,270,'1870','#fff',HINK,18))+an('pulse',1,'<circle cx="186" cy="152" r="12" fill="none" stroke="#b91c1c" stroke-width="3"/>')+emo(60,230,'🎉',34,'pop',1.2),
+    'm','1870: בניצול החולשה של צרפת, מדינת האפיפיור מסופחת ו*רומא* נעשית הבירה. האיחוד הושלם!',{c:1}]
+  ],ITV),
+  K('מתי הושלם איחוד איטליה?','ב־1870, עם צירוף רומא',['ב־1861, כשהוכרזה הממלכה','ב־1848, באביב העמים'],
+   'נכון (עמ׳ 56).','ב־1861 עוד חסרו שתי חתיכות בפאזל: ונציה (1866) ורומא (1870). רק כשרומא הצטרפה הפאזל הושלם.'),
+  S('אחרי האיחוד','57',[
+   [bg('city')+ch('kid',80,222,{in:'l'})+an('pop',.4,sb(80,100,'Ciao!',0))+ch('boy',280,222,{in:'r'})+an('pop',.7,sb(280,100,'Sciàu!',0))+an('pop',1.2,pill(180,40,'מדינה אחת, אבל עוד לא עם אחד','#fff')),
+    'm','המדינה החדשה התמודדה עם פערים בין צפון לדרום ועם עוינות האפיפיור, שנשאר ברומא. לכן המשיכה לבנות תרבות לאומית, סמלים, טקסים ושפה איטלקית רשמית במקום הלהגים. (זה בדיוק שלב 4.)']
+  ]),
+  S('איטליה ב־4 השלבים','57',[
+   [bg('paper')+stairs(3,['משכילים','אגודות','מרד ➜ צבא','מדינה בונה'],.1),
+    'm','1: בהשפעת המהפכה ונפוליאון, משכילים מגדירים זהות איטלקית. 2: אגודות מפיצות. 3: מרידות עד 1848, ואחרי הכישלון מאבק צבאי בהנהגת קאבור, 1861–1870. 4: המדינה מבססת נאמנות. השלבים גם חפפו.']
+  ]),
+  SRC([['מפה','איטליה 1815','52','חצי אי מפוצל, הצפון בידי אוסטריה.'],['מפה','איטליה 1858–1870','56','שלבי האיחוד.'],['איור','דגל "איטליה הצעירה"','54','אחדות, עוצמה וחירות.'],['ציור','מפגש מחתרתי של אגודת סתרים','53','ראשית המאבק.'],['קריקטורה','גריבלדי, המלך והמגף','43','ברית בין תנועה למלך.']])
+ ];
+
+
+ function shtetl(){return bg('field')+'<g fill="#a16207">'+[30,90,270,320].map(function(x){return '<path d="M'+(x-20)+' 176l20-20 20 20zM'+(x-16)+' 176h32v20h-32z"/>';}).join('')+'</g>';}
+ function world(){return R(0,0,360,240,C.sea,14)+'<path d="M10 40Q60 20 110 50L120 150Q80 200 40 170L10 120Z" fill="#d9f99d"/>'+TX(60,110,'אמריקה',13)+'<path d="M200 30Q260 10 350 30V140Q300 150 250 130L210 110Z" fill="#e7e2d3"/>'+TX(280,70,'אירופה',13)+'<path d="M300 170h40v50h-40z" fill="#fde68a"/>'+TX(320,200,'א״י',12);}
+
+ /* ---------- 6: causes of Zionism ---------- */
+ HS.u6=[
+  S('היהודים לפני הלאומיות','72',[
+   [shtetl()+fam(180,224,{in:'up'})+an('pop',.8,pill(180,40,'קהילה נפרדת','#fff')),
+    'father','אנחנו משפחה יהודית בקהילה משלנו. גם אנחנו וגם השכנים ראינו בנו קבוצה נבדלת. עד המאה ה־19 המעמד המשפטי שלנו היה שונה, וכדי לקבל זכויות שוות היה צריך להמיר דת.'],
+   [an('pop',.2,card(10,60,110,46,['❌ שטח משלנו'],'#fee2e2',HINK,12))+an('pop',.5,card(10,112,110,46,['❌ שפה מדוברת אחת'],'#fee2e2',HINK,11.5))+an('pop',.8,card(240,60,110,46,['✅ זיכרון היסטורי'],'#dcfce7',HINK,12))+an('pop',1.1,card(240,112,110,46,['✅ דת משותפת'],'#dcfce7',HINK,12)),
+    'father','לא היה לנו שטח משלנו ולא שפה מדוברת אחת. אבל הייתה לנו תודעה היסטורית חזקה ודת משותפת.']
+  ]),
+  S('מה חדש בציונות?','72–73',[
+   [bg('city')+'<rect x="40" y="120" width="8" height="70" fill="#6b7280"/><rect x="24" y="100" width="40" height="26" rx="4" fill="#facc15"/>'+TX(44,118,'🚌',14)+ch('father',110,222,{in:'l'})+an('pop',.6,sb(120,80,'מחכים למשיח...',0)),
+    'father','לפי המסורת הדתית, הגלות היא עונש משמיים, והגאולה תבוא רק עם *המשיח*. כמו לחכות בתחנה לאוטובוס: אסור ללכת ברגל.',{ex:1}],
+   [ch('kid',270,222,{in:'r',arms:'up',wave:1})+an('pop',.6,sb(260,80,'נבנה בעצמנו!',0)),
+    'kid','החידוש של הציונות: היהודים הם *אומה*. בני אדם יכולים לפעול עכשיו, לחדש חיים יהודיים בארץ ישראל, במסגרת עצמאית וריבונית.']
+  ]),
+  S('מה עיכב? 1: הדת','73',[
+   [bg('room')+ch('father',120,222,{in:'l',arms:'point'})+an('pop',.5,sb(130,70,'"דחיקת הקץ" אסורה!',0))+an('pop',1,card(200,120,150,60,['לאומיות חילונית =','סכנה לדת?'],'#fef3c7',HINK,12.5)),
+    'father','ההנהגה הדתית אמרה: אסור לעלות בהמונים ולהקים מדינה, זו "*דחיקת הקץ*", זירוז הגאולה בידי אדם. וגם האופי החילוני של הלאומיות נראה כסכנה לזהות הדתית.']
+  ]),
+  S('מה עיכב? 2: האמנציפציה','73–76',[
+   [bg('room')+phone(190,'צרפת 🇫🇷',[[0,'ברוכים הבאים! 🎉'],[0,'מעכשיו שווי זכויות'],[0,'רק תהיו נאמנים לנו'],[1,'אנחנו צרפתים! ✅']])+ch('father',90,222,{in:'l',arms:'up'}),
+    'father','*אמנציפציה* = קיבלנו שוויון זכויות כאזרחים. כמו שמצרפים אותך סוף סוף לקבוצה של הכיתה: "ברוך הבא! רק תהיה נאמן לנו".',{ex:1,term:['אמנציפציה','מתן שוויון זכויות אזרחי ליהודים.']}],
+   [eumap()+an('pop',.2,'<path d="M30 60Q60 30 110 40L120 210L60 200L30 160Z" fill="#86efac" opacity=".85"/>')+an('pop',.8,'<path d="M110 40Q150 34 200 30L210 210L120 210Z" fill="#bbf7d0" opacity=".85"/>')+an('pop',1.4,pill(290,120,'מזרח: אין אמנציפציה','#fee2e2','#b91c1c',12)),
+    'm','צרפת הייתה הראשונה, אחרי המהפכה. במאה ה־19 האמנציפציה התפשטה במערב ובמרכז אירופה, אבל *לא* במזרח (מפה, עמ׳ 74).',{c:1}],
+   [bg('paper')+an('pop',.2,card(60,40,240,56,['"צרפתים בני דת משה"'],'#dbeafe',HINK,16))+an('in',.8,card(20,120,100,60,['השכלה'],'#fff'))+an('in',1.1,card(130,120,100,60,['יהדות','רפורמית'],'#fff'))+an('in',1.4,card(240,120,100,60,['הסנהדרין','של נפוליאון'],'#fff'))+an('pop',1.9,pill(180,214,'= דת, לא לאום','#fde68a')),
+    'm','רבים ראו את עצמם "צרפתים בני דת משה": דת, לא לאום. המשכילים רצו להשתלב, הרפורמים ויתרו על הציפייה לשוב לארץ, והסנהדרין של נפוליאון אישר שצרפת היא המולדת (עמ׳ 75). כל זה עיכב לאומיות יהודית.',{c:1}]
+  ]),
+  K('למה האמנציפציה עיכבה את צמיחת הציונות?','כי היהודים ראו את עצמם חלק מהלאום של המדינה שבה חיו, ולא לאום נפרד',['כי היא אסרה על יהודים ללמוד','כי היא ניתנה רק במזרח אירופה'],
+   'נכון (עמ׳ 73–76).','כשמצרפים אותך לקבוצה של הכיתה, אין סיבה לפתוח קבוצה משלך. "צרפתי בן דת משה" לא חושב על מדינה יהודית.'),
+  S('גורם 1: חילון','77–78',[
+   [shtetl()+fam(180,224,{})+an('out',.3,emo(180,70,'🕍',40,'in'))+an('pop',1,pill(180,60,'מה מחבר אותנו עכשיו?','#fff')),
+    'mother','במאה ה־19 גם הרבה יהודים התרחקו מהמצוות, והדת כבר לא איחדה את כולם.'],
+   [an('pop',.2,card(10,90,120,60,['📜 עבר ותרבות','= זהות'],'#dbeafe',HINK,12))+an('pop',.6,card(230,90,120,60,['🛠️ לפעול','עכשיו'],'#dcfce7',HINK,12))+book(180,200,'רומי וירושלים','#7c2d12',1),
+    'm','החילון עזר: העבר והתרבות היהודית נעשו בסיס לזהות לאומית, ואפשר היה לחשוב על גאולה בידי אדם. משה הס כתב שהיהודים הם אומה, וקרא למדינה בארץ ישראל (עמ׳ 78).']
+  ]),
+  S('גורם 2: אנטישמיות מודרנית','79–81',[
+   [bg('paper')+ch('father',90,222,{in:'l'})+an('pop',.5,card(160,40,180,60,['שנאה ישנה = דתית','"תחליף דת ויעזבו אותך"'],'#fef3c7',HINK,12))+an('move',1,emo(90,110,'👕',30,'in'),';--x0:80px;--y0:-30px'),
+    'm','השנאה הישנה הייתה *דתית*: אם ממירים דת, "מפסיקים להיות יהודי". כמו להחליף חולצה.',{ex:1}],
+   [an('pop',.2,card(160,120,180,60,['אנטישמיות מודרנית =','"גזע": אי אפשר לשנות'],'#fee2e2',HINK,12))+xmark(90,110,.8,14),
+    'm','האנטישמיות המודרנית (המאה ה־19) טענה שהיהודים הם *גזע* זר ומזיק. את זה אי אפשר "להחליף". היא הופיעה בספרות, בטענות כלכליות ובמפלגות שדרשו לבטל את האמנציפציה.'],
+   [bg('city')+ch('officer',180,222,{in:'pop',sad:1})+crowd(180,236,9,'#6b7280',.6,34)+an('pop',1.1,card(30,30,130,40,['מסמכים מזויפים'],'#fff',HINK,12))+an('pop',1.4,pill(270,50,'פרשת דרייפוס','#fee2e2','#b91c1c')),
+    'officer','אני אלפרד דרייפוס, קצין יהודי בצבא צרפת. האשימו אותי בריגול לפי מסמכים מזויפים והגלו אותי, וצרפת נשטפה באנטישמיות. אם זה קורה בצרפת, אולי האמנציפציה לא פותרת כלום? (עמ׳ 81)',{c:1}]
+  ]),
+  K('מה ההבדל בין שנאת ישראל המסורתית לאנטישמיות המודרנית?','המסורתית דתית ואפשר להמיר דת; המודרנית רואה ביהודים גזע שאי אפשר לשנות',['אין הבדל','המודרנית דתית והמסורתית גזענית'],
+   'נכון (עמ׳ 79–80).','החולצה: את הדת אפשר "להחליף" (מסורתית). את ה"גזע", לפי האנטישמים, אי אפשר (מודרנית).'),
+  S('גורם 3: מזרח אירופה','82–83',[
+   [eumap()+an('pop',.1,'<path d="M200 30Q260 10 350 30V200Q300 220 250 210L200 210Z" fill="#fca5a5" opacity=".6"/>')+TX(290,60,'רוסיה',15)+an('pulse',.6,'<path d="M200 60L240 50L250 200L205 205Z" fill="#b91c1c" opacity=".55"/>')+an('pop',1,pill(150,140,'תחום המושב','#fff','#b91c1c',13))+an('pop',1.4,pill(110,40,'כ־80% מיהודי העולם','#fff')),
+    'm','בסוף המאה ה־19 כ־80% מיהודי העולם חיו תחת רוסיה, בלי אמנציפציה. רובם הורשו לגור רק ב*תחום המושב* (מפה, עמ׳ 83).'],
+   [shtetl()+emo(60,140,'🔥',34,'pop',.2)+emo(300,140,'🔥',34,'pop',.5)+fam(180,224,{sad:1})+an('pop',.9,pill(180,40,'פרעות 1881–1882','#fee2e2','#b91c1c',15)),
+    'father','ב־1881–1882 היו *פרעות* קשות, והשלטון עמד מנגד ואף עודד. זה זעזע גם את מי שקיווה לאמנציפציה.',{c:1}],
+   [bg('paper')+an('grow',.3,R(90,90,60,120,'#d1d5db'))+TX(120,80,'כולם',13)+an('grow',.6,R(210,198,60,12,'#b91c1c'))+TX(240,188,'יהודים: 10%',13)+an('pop',1,pill(180,40,'גזרות: מכסה בבתי ספר, הגבלת מגורים','#fff',HINK,12)),
+    'm','אחר כך *גזרות*: צמצום אזורי המגורים, איסור מסחר ביום ראשון, ומכסה בבתי ספר ובאוניברסיטאות (10% בתחום המושב, 3–5% בערים אחרות). יחד עם גידול באוכלוסייה, זו הייתה מצוקה כלכלית קשה.',{c:1}]
+  ]),
+  S('לאן הולכים? הגירה','83–84, 86',[
+   [world()+ar(220,80,100,90,C.blue,.2,-30)+an('pop',1,pill(140,40,'רובם: לאמריקה','#dbeafe'))+ar(250,120,315,175,'#ca8a04',1.4,20)+an('pop',2.1,pill(250,206,'מעטים: לארץ ישראל','#fde68a',HINK,12)),
+    'm','רוב העוזבים פנו מערבה, בעיקר לארצות הברית (מפה, עמ׳ 84, 1881–1914). מעטים טענו שהגירה למערב לא תפתור את הבעיה, ושהתשובה היא ארץ ישראל.']
+  ]),
+  S('גורם 4: הדוגמה של עמי אירופה','85',[
+   [bg('paper')+[['#16a34a','איטליה'],['#7c3aed','גרמניה'],['#0d5eaf','יוון']].map(function(f,i){return an('pop',.2+i*.3,flag(60+i*60,50,f[0])+TX(72+i*60,104,f[1],11));}).join('')+ch('kid',280,222,{in:'r',arms:'up',d:1})+an('pop',1.4,sb(270,80,'גם אנחנו עם!',0)),
+    'kid','במאה ה־19 עמים רבים נאבקו למדינה. משכילים יהודים אמרו: גם לנו יש היסטוריה, שפה (עברית), דת, תרבות ומולדת לשוב אליה.'],
+   [crowd(110,214,4,'#6b7280',.1,22)+an('pop',.5,sb(110,130,'אתם זרים!',0))+ar(160,190,230,190,'#b91c1c',.8),
+    'm','ויותר מזה: הרבה תנועות לאומיות *דחו* את היהודים כזרים. הדחייה חיזקה את הרצון בלאומיות משלהם (מקס נורדאו, עמ׳ 85).']
+  ]),
+  S('התוצאה: חיבת ציון','86–87',[
+   [bg('field')+ch('boy',100,222,{in:'r',s:.9})+ch('kid',150,222,{in:'r',s:.9,d:.2})+emo(260,150,'🌱',30,'grow',.8)+an('pop',1,pill(200,40,'ביל״ו ואגודות חובבי ציון','#fff')),
+    'm','אחרי הפרעות קמו אגודות ברוסיה וברומניה, כמו *ביל״ו*. הם קנו אדמות וחלקם עלו, אבל רבים לא החזיקו מעמד.'],
+   [bg('room')+ch('pinsker',90,222,{in:'l',arms:'point'})+book(240,110,'אוטואמנציפציה','#1d4ed8',.4)+an('pop',1,pill(240,170,'שחררו את עצמכם!','#fde68a')),
+    'pinsker','אני ליאון פינסקר, רופא. כתבתי: כל עוד היהודים עם בלי מולדת, השנאה לא תיעלם. הפתרון בידינו: לשחרר את עצמנו ולרכוש מדינה (עמ׳ 87).',{c:1}],
+   [xmark(320,40,.3,12),'m','ב־1884 ניסו לאחד את האגודות, אבל קשיים כלכליים ומחלוקות מנעו מהתנועה להיות תנועת המונים. את זה ינסה הרצל.']
+  ]),
+  S('שימו לב למקור אחד','80',[
+   [bg('paper')+an('pop',.2,card(80,60,200,80,['הקריקטורה בעמ׳ 80:','נאצית, מאוחרת!'],'#fee2e2','#991b1b',15)),
+    'm','הקריקטורה האנטישמית בעמ׳ 80 פורסמה בגרמניה הנאצית, עשרות שנים אחרי צמיחת הציונות. כדי להוכיח משהו על המאה ה־19 עדיף מקור אחר.']
+  ]),
+  SRC([['מפה','תחום המושב','83','היהודים הוגבלו לאזור אחד ברוסיה.'],['מפה','ההגירה היהודית 1881–1914','84','רוב המהגרים לאמריקה.'],['מפה','הענקת אמנציפציה ליהודים','74','מערב כן, מזרח לא.'],['איור','שער "אוטואמנציפציה"','87','פינסקר: לשחרר את עצמנו.']])
+ ];
+
+
+ /* ---------- 7: Herzl ---------- */
+ var BASEL=[130,125];
+ HS.u7=[
+  S('מי היה הרצל?','89',[
+   [bg('city')+ch('herzl',180,224,{in:'up'})+an('pop',.6,pill(80,40,'וינה','#fff'))+an('pop',1,pill(280,40,'משפטן ועיתונאי','#fff')),
+    'herzl','אני תאודור הרצל. נולדתי למשפחה יהודית אמידה, שדיברה גרמנית והשתלבה בחברה. למדתי משפטים, אבל אהבתי לכתוב מחזות ועיתונות.'],
+   [an('pop',.2,card(20,80,120,60,['אגודת סטודנטים','➜ עזבתי'],'#fee2e2',HINK,12))+an('pop',.7,card(220,80,120,60,['1891: כתב','בפריז'],'#dbeafe',HINK,12)),
+    'herzl','בווינה עזבתי אגודת סטודנטים כשחבריה דיברו נגד יהודים. מ־1891 הייתי כתב בפריז, וגם שם ראיתי אנטישמיות, מאה שנה אחרי האמנציפציה.']
+  ]),
+  S('מה שינה את דעתו','90',[
+   [bg('room')+ch('herzl',90,222,{in:'l'})+emo(90,80,'💡',34,'pop',.3)+an('pop',.6,card(150,50,190,56,['חינוך וסובלנות','יפתרו את השנאה'],'#dcfce7',HINK,13)),
+    'herzl','בהתחלה חשבתי: חינוך וסובלנות יפסיקו את האנטישמיות, והיהודים יתקבלו כשווים.'],
+   [an('crack',.1,'<rect x="150" y="50" width="190" height="56" rx="10" fill="#dcfce7"/>')+ch('officer',250,222,{in:'r',d:.5,sad:1,s:.9})+crowd(250,236,5,'#6b7280',.9,22)+an('pop',1.3,pill(250,60,'דרייפוס','#fee2e2','#b91c1c')),
+    'herzl','בפריז, ובמיוחד בפרשת דרייפוס, ראיתי שגם יהודים שמתאמצים להשתלב נדחים. חוקרים מתווכחים כמה זה השפיע, אבל זה היה לפחות זרז. ב־1894–1895 שיניתי את דעתי.']
+  ]),
+  S('"מדינת היהודים" (1896): הבעיה','90–91',[
+   [bg('paper')+book(180,70,'מדינת היהודים','#1e3a8a',.1)+an('in',.6,card(30,120,140,60,['חלק 1:','הבעיה'],'#fee2e2',HINK,14))+an('in',.9,card(190,120,140,60,['חלק 2:','התוכנית'],'#dcfce7',HINK,14)),
+    'herzl','ב־1896 פרסמתי ספר קצר בשני חלקים: הבעיה, ותוכנית מפורטת לפתרון. כתבתי שהיהודים הם "עם אחד".'],
+   [bg('paper')+ch('father',90,222,{in:'l',sad:1})+emo(90,90,'🩹',30,'pop',.4)+an('pop',.9,card(160,50,180,64,['אמנציפציה = פלסטר','השנאה חוזרת'],'#fef3c7',HINK,13))+ar(140,180,300,180,'#b91c1c',1.2)+an('pop',1.8,pill(260,212,'המהגרים "נושאים" את השנאה','#fff',HINK,11)),
+    'herzl','האנטישמיות לא תיעלם. אמנציפציה היא כמו פלסטר על פצע שחוזר, ומי שמהגר "נושא" איתו את השנאה למקום החדש. לכן הפתרון היחיד הוא *מדיני ולאומי*: מדינה ליהודים.',{c:1,ex:1}]
+  ]),
+  S('הספר: איך עושים את זה?','91–92',[
+   [bg('paper')+an('up',.2,card(20,40,150,80,['🏛️ אגודת היהודים','מגעים ותכנון'],'#dbeafe',HINK,13))+an('up',.6,card(190,40,150,80,['💰 החברה היהודית','רכוש וכלכלה'],'#dcfce7',HINK,13))+an('pop',1.2,pill(180,160,'הכרה בינלאומית + חסות מעצמות','#fde68a',HINK,12)),
+    'herzl','הצעתי שני ארגונים: "אגודת היהודים" לפוליטיקה ולתכנון, ו"החברה היהודית" לכסף ולרכוש. צריך הכרה בינלאומית, חסות של מעצמות ותכנון מסודר.'],
+   [an('pop',.2,pill(90,212,'ארגנטינה?','#fff'))+an('pop',.5,pill(270,212,'ארץ ישראל?','#fff')),
+    'herzl','ואיפה? בספר לא נתתי תשובה חד־משמעית, והזכרתי גם את ארגנטינה. העיקר להציל את העם; המקום משני (עמ׳ 92).']
+  ]),
+  K('לפי "מדינת היהודים", מה הפתרון לשאלת היהודים?','פתרון מדיני לאומי: מדינה ליהודים, בהכרה בינלאומית',['עוד אמנציפציה','הגירה לאמריקה'],
+   'נכון (עמ׳ 91).','הפלסטר (אמנציפציה) לא עובד, והגירה רק מעבירה את השנאה. מה נשאר? בית משלנו, מוכר בעולם.'),
+  S('מחפשים תומכים','92–93',[
+   [bg('hall')+ch('burgher',70,222,{in:'l',sad:1})+an('pop',.5,sb(80,90,'לא מציאותי',0))+ch('thinker',270,222,{in:'r',arms:'up',wave:1,d:.4})+an('pop',.9,sb(270,90,'אני בפנים!',0)),
+    'herzl','פניתי לעשירים כמו הברון רוטשילד והברון הירש. הם סירבו: זה נראה לא מציאותי ומסוכן. אבל משכילים כמו מקס נורדאו, ו"חובבי ציון" ממזרח אירופה, התלהבו.'],
+   [an('pop',.2,'<rect x="140" y="20" width="80" height="60" rx="4" fill="#fff" stroke="#111" stroke-width="2"/>'+TX(180,46,'די ועלט',13)+TX(180,66,'📰',16))+an('pop',.8,pill(180,110,'➜ קונגרס!','#fde68a',HINK,16)),
+    'herzl','הקמתי שבועון בגרמנית (עמ׳ 93), ואז החלטתי: כדי שזו תהיה תנועה אמיתית, צריך *קונגרס* של נציגים מכל העולם.']
+  ]),
+  S('באזל, 1897','93–95',[
+   [eumap()+city(BASEL[0],BASEL[1],'באזל',0,'#b91c1c')+[[290,50],[280,110],[230,80],[200,140],[260,170],[90,100],[170,60],[320,90]].map(function(p,i){return an('move',.2+i*.15,'<circle cx="'+BASEL[0]+'" cy="'+BASEL[1]+'" r="5" fill="#1d4ed8"/>',';--x0:'+(p[0]-BASEL[0])+'px;--y0:'+(p[1]-BASEL[1])+'px;--t:1.6s');}).join('')+an('pop',2,pill(250,220,'כ־250 צירים','#fff',HINK,14)),
+    'm','רצו במינכן, אבל רבנים בגרמניה התנגדו, ולכן הקונגרס עבר ל*באזל*. הגיעו כ־250 צירים, הרבה מרוסיה ומאוסטרו־הונגריה (מפה, עמ׳ 95).'],
+   [bg('hall')+podium(180,200)+ch('herzl',180,170,{in:'up',arms:'up'})+crowd(180,232,8,'#111827',.4,38)+an('pop',1,sb(270,50,'בבאזל ייסדתי...',0)),
+    'herzl','רציתי טקס מכובד ועיתונאים, שירשים את העולם. ביומני כתבתי בערך: "בבאזל ייסדתי את מדינת היהודים", ושתוך 50 שנה כולם יכירו בזה (עמ׳ 97).',{c:1}]
+  ]),
+  S('תוכנית באזל','96',[
+   [bg('paper')+an('up',.1,'<rect x="20" y="20" width="320" height="90" rx="10" fill="#fef3c7" stroke="#b45309" stroke-width="3"/>'+TX(180,50,'"בית מולדת לעם ישראל בארץ ישראל,',13)+TX(180,76,'מובטח לפי משפט הכלל"',13)+TX(180,98,'(= החוק הבינלאומי)',11,'#92400e'))+
+    [['🌾','התיישבות'],['🤝','ארגון'],['❤️','רגש לאומי'],['🏛️','הסכמת ממשלות']].map(function(e,i){return an('pop',.8+i*.3,E(311-i*87,160,e[0],30)+TX(311-i*87,190,e[1],11.5));}).join(''),
+    'm','זה המצע הרשמי, וכדאי לדעת את המשפט. *משפט הכלל* = החוק הבינלאומי. והאמצעים: התיישבות, ארגון היהודים, חיזוק הרגש הלאומי, והשגת הסכמת הממשלות.'],
+   [an('pop',.2,pill(180,224,'"בית מולדת" = מעורפל בכוונה','#dbeafe',HINK,13)),
+    'm','"בית מולדת" נוסח מעורפל בכוונה. כמו לקבוע עם חברים "ניפגש אחר הצהריים": כולם מסכימים. כך הסכימו גם מי שרצה קודם התיישבות וגם מי שרצה קודם הסכמת מעצמות, והממשלות לא נבהלו.',{ex:1}]
+  ]),
+  K('מה פירוש "מובטח לפי משפט הכלל" בתוכנית באזל?','שהבית הלאומי יקבל הכרה וערובה לפי החוק הבינלאומי',['שהבית יוקם לפי ההלכה','שכל יהודי חייב לעלות'],
+   'נכון (עמ׳ 96).','"משפט הכלל" = החוק של כל העמים, החוק הבינלאומי. כלומר: העולם יכיר ויבטיח.'),
+  S('ההסתדרות הציונית','96–97',[
+   [bg('paper')+emo(40,60,'🪙',32,'pop',.1)+TX(40,92,'שקל',12)+ar(70,60,120,60,HINK,.4)+an('pop',.8,card(120,36,100,48,['🗳️ בוחרים','צירים'],'#fff',HINK,12))+ar(222,60,262,60,HINK,1.1)+an('pop',1.5,card(262,30,90,60,['קונגרס','= פרלמנט'],'#dbeafe',HINK,12))+
+    ar(306,94,306,130,HINK,1.8)+an('pop',2.2,card(232,132,120,50,['ועד פועל + נשיא'],'#fde68a',HINK,12))+an('pop',2.6,card(20,140,180,60,['🌳 קק״ל: קרקעות','🏦 בנק התיישבות'],'#dcfce7',HINK,12)),
+    'm','מי ששילם "*שקל*" (דמי חבר) היה חבר, גם נשים. החברים בחרו צירים לקונגרס, שהתכנס כמו פרלמנט. הקונגרס בחר ועד פועל ונשיא (הרצל). ויש מוסדות כלכליים: בנק וקק״ל לקניית קרקעות. מבנה דמוקרטי, ששרד גם אחריו.']
+  ]),
+  S('קודם צ׳רטר','98–99',[
+   [bg('field')+'<path d="M260 200V120" stroke="#78350f" stroke-width="10"/><circle cx="260" cy="100" r="44" fill="#4ade80"/>'+an('pop',.4,'<rect x="226" y="110" width="60" height="40" fill="#b45309"/>')+ch('kid',110,222,{in:'l',arms:'point'})+an('pop',1,'<rect x="70" y="40" width="110" height="60" rx="6" fill="#fff" stroke="#111" stroke-width="2"/>'+TX(125,66,'📜 אישור',14)+TX(125,88,'מהעירייה',12)),
+    'kid','רוצים לבנות בית עץ בפארק? קודם משיגים אישור מהעירייה. אחרת יבואו ויפרקו אותו.',{ex:1}],
+   [ch('herzl',180,222,{in:'up',s:.9})+an('pop',.5,pill(180,30,'קודם צ׳רטר, אחר כך התיישבות','#fde68a',HINK,13)),
+    'herzl','זו "*ציונות מדינית*": קודם *צ׳רטר*, אישור רשמי מהשלטון וערובה בינלאומית, ורק אז התיישבות המונית. ארץ ישראל הייתה בידי העות׳מאנים, אז פניתי לגרמניה, לסולטן, לרוסיה ולבריטניה.',{c:1,term:['צ׳רטר','אישור רשמי מהשלטון להתיישבות, עם ערובה בינלאומית.']}]
+  ]),
+  S('סיבוב אצל השליטים','99–101',[
+   [eumap()+ch('kaiser',230,200,{in:'r',s:.8})+ch('herzl',120,200,{in:'l',s:.8})+an('pop',.8,pill(180,30,'1898: 3 פגישות','#fff'))+an('pop',1.2,pill(90,80,'😊 ➜ 😐 ➜ 🥶','#fff',HINK,14))+xmark(300,60,1.8,12),
+    'herzl','גרמניה הייתה בעלת ברית של העות׳מאנים, וקיוויתי שהקיסר ישפיע על הסולטן. ב־1898 נפגשנו שלוש פעמים: בהתחלה הוא היה אוהד, ובירושלים כבר קריר ולא התחייב לכלום. (התמונה בעמ׳ 100 היא פוטומונטאז׳.)'],
+   [eumap()+ch('sultan',260,200,{in:'r',s:.8})+ch('herzl',120,200,{in:'l',s:.8})+an('pop',.8,sb(120,70,'נעזור עם החובות',0))+an('pop',1.4,sb(260,70,'רק לפזר, לא לרכז',0))+xmark(320,130,2,12),
+    'sultan','ב־1901 הרצל הציע לעזור בתשלום החובות שלי תמורת צ׳רטר. הסכמתי רק שיהודים יתפזרו באימפריה, לא שיתרכזו בארץ. וגם העשירים לא נתנו את הכסף.',{c:1}],
+   [eumap()+ch('herzl',120,200,{in:'l',s:.8})+ch('soldier',260,200,{in:'r',s:.8})+an('pop',.8,pill(260,40,'רוסיה, 1903','#fff'))+xmark(320,90,1.4,12),
+    'herzl','אחרי פרעות קישינב (1903) נפגשתי עם שר הפנים הרוסי פלווה, שנחשב אחראי להן. רבים כעסו עליי. ביקשתי תמיכה בהגירה ולחץ על הסולטן. ללא תוצאות.',{c:1}]
+  ]),
+  S('אל־עריש, 1902','101–103',[
+   [R(0,0,360,240,'#fde68a',14)+'<path d="M0 170Q90 150 180 170T360 160V240H0Z" fill="#fbbf24"/>'+emo(300,50,'☀️',40,'spin',0)+ch('herzl',110,222,{in:'l'})+emo(240,130,'💧',30,'pop',.6)+xmark(240,124,1.1,18),
+    'herzl','בריטניה שלטה בשטחים רבים. הצעתי התיישבות זמנית ליד הארץ: קפריסין או *אל־עריש* בסיני. אבל מצרים התנגדה, וועדת מומחים קבעה שאין מספיק *מים* (עמ׳ 103).']
+  ]),
+  K('מה משותף לניסיונות עם הקיסר, הסולטן ורוסיה?','הרצל לא השיג מהם צ׳רטר',['כולם נתנו צ׳רטר','כולם הציעו את אוגנדה'],
+   'נכון: הרבה פגישות, אף צ׳רטר.','נזכרו ב־X האדום אחרי כל פגישה. המטרה הייתה צ׳רטר, ואף שליט לא נתן.'),
+  S('הצעת אוגנדה, 1903','104–105',[
+   [R(0,0,360,240,C.sea,14)+'<path d="M40 20h90v60H40z" fill="#e7e2d3"/>'+TX(85,54,'אירופה',12)+'<path d="M200 60h40v30h-40z" fill="#fde68a"/>'+TX(220,80,'א״י',11)+'<path d="M120 100Q200 90 260 120L250 230H140Z" fill="#bbf7d0"/>'+TX(200,170,'אפריקה',13)+an('pulse',.8,'<circle cx="230" cy="200" r="14" fill="#16a34a" opacity=".7"/>')+ar(220,94,230,184,'#b91c1c',.4,30)+an('pop',1.2,pill(290,214,'רחוק!','#fee2e2','#b91c1c')),
+    'm','ב־1903 הציע שר המושבות הבריטי צ׳מברליין שטח במזרח אפריקה (בין קניה לאוגנדה של היום) למושבה יהודית בחסות בריטית. רחוק מארץ ישראל (מפה, עמ׳ 105).'],
+   [an('pop',.2,card(20,20,170,50,['אין צ׳רטר + קישינב','= צריך מקלט דחוף'],'#fff',HINK,12)),
+    'herzl','לא השגתי צ׳רטר על הארץ, ופרעות קישינב דרשו מקלט מהר. לכן הבאתי את ההצעה לקונגרס השישי.']
+  ]),
+  S('הוויכוח: בעד ונגד','104–106',[
+   [bg('hall')+R(178,26,4,214,'#7c2d12')+ch('herzl',90,222,{in:'l'})+an('pop',.5,card(20,30,150,70,['בעד: "מקלט לילה"','פתרון מיידי, זמני'],'#dcfce7',HINK,12)),
+    'herzl','בעד (אני, נורדאו, בעיקר ממרכז ומערב אירופה): הצלה מיידית, "*מקלט לילה*" זמני ולא תחליף לארץ, והישג מדיני שאסור לוותר עליו.'],
+   [ch('father',270,222,{in:'r',arms:'point',f:1})+an('pop',.5,card(190,30,150,70,['נגד: "אין ציונות','בלי ציון"'],'#fee2e2',HINK,12)),
+    'father','נגד (בעיקר צירי רוסיה, "ציוני ציון"): זו סטייה מתוכנית באזל, אין לנו קשר לאוגנדה, וההתיישבות שם תסיים את הדרך לארץ. ושימו לב: דווקא אנחנו, מהמקום עם המצוקה הכי גדולה, התנגדנו.']
+  ]),
+  K('למה המתנגדים ראו בתוכנית אוגנדה בעיה?','היא סטתה מתוכנית באזל, שקבעה את ארץ ישראל כבית הלאומי',['כי השטח היה קטן מדי','כי בריטניה דרשה כסף'],
+   'נכון (עמ׳ 104–106).','תוכנית באזל אמרה "בארץ ישראל". אוגנדה היא לא ציון, ומכאן "אין ציונות בלי ציון".'),
+  S('"קונגרס הבוכים" ומה אחר כך','106',[
+   [bg('hall')+crowd(180,220,7,'#374151',.1,30)+[0,1,2].map(function(i){return emo(120+i*60,150,'😢',22,'pop',.6+i*.2);}).join('')+an('pop',1.3,pill(180,50,'"אם אשכחך ירושלים"','#fff',HINK,14)),
+    'herzl','הצעתי פשרה: לשלוח משלחת לבדוק. היא עברה ברוב. המתנגדים יצאו לאולם אחר, ישבו על הרצפה ובכו, ומכאן "*קונגרס הבוכים*". פייסתי אותם וציטטתי "אם אשכחך ירושלים".'],
+   [bg('paper')+emo(80,110,'🕯️',40,'float',.2)+TX(80,160,'1904: הרצל מת',13)+an('pop',.8,card(170,70,170,80,['1905: התוכנית','נדחתה; זנגוויל','מקים את יט״א'],'#fff',HINK,12.5)),
+    'm','ביולי 1904 הרצל מת, באמצע המשבר. ב־1905 הקונגרס השביעי דחה את התוכנית. התומכים, בראשות ישראל זנגוויל, הקימו את יט״א לחיפוש שטח אחר; היא נכשלה ופורקה ב־1925.',{c:1}]
+  ]),
+  S('מה השיג הרצל?','107',[
+   [bg('paper')+[['צ׳רטר',0],['ארגון',1],['מגעים מדיניים',1],['תודעה: תנועה מוכרת',1]].map(function(r,i){return an('in',.2+i*.35,card(60,20+i*50,240,40,[r[0]],r[1]?'#dcfce7':'#fee2e2',HINK,14))+(r[1]?vmark(90,40+i*50,.5+i*.35):xmark(90,40+i*50,.5+i*.35,10));}).join(''),
+    'm','צ׳רטר הוא לא השיג. אבל: ארגון חזק (שם נכשלו חובבי ציון), מגעים מדיניים שהניחו בסיס להכרה בהמשך, ותנועה שהפכה ממשהו שולי לתנועה מוכרת. לכן כינו אותו "*חוזה המדינה*".']
+  ]),
+  SRC([['מפה','מאין הגיעו צירי הקונגרס הראשון','95','תנועה של יהודים מכל אירופה.'],['מפה','תוכנית אל־עריש, 1902','103','ניסיון קרוב לארץ שנכשל.'],['מפה','השטח לפי תוכנית אוגנדה','105','רחוק מארץ ישראל.'],['איור','כריכת "מדינת היהודים" ו"די ועלט"','92–93','הספר והעיתון של הרצל.']])
+ ];
+
+
+ /* attach the new explanations to the units (ids u1..u7 are unchanged) */
+ UNITS7.forEach(function(u){if(HS[u.id])u.story=HS[u.id];});
+
+ function hsText(s){return esc(s).replace(/\*([^*]+)\*/g,'<b>$1</b>').replace(/\n/g,'<br>');}
+ function startStory(i){var x=ust(UNITS7[i].id),s=UNITS7[i].story;V={u:i,m:'story',i:x.sd?0:x.i,k:x.sd?0:x.k,c:null};
+  if(V.i>=s.length){V.i=0;V.k=0;}var it=s[V.i];if(!it.s||V.k>=it.s.length)V.k=0;showStory();top0();}
  function savePos(){var x=ust(UNITS7[V.u].id);if(!x.sd){x.i=V.i;x.k=V.k;save();}}
  function storyPct(){var s=UNITS7[V.u].story,all=0,got=0;s.forEach(function(it,n){var c=it.s?it.s.length:1;all+=c;if(n<V.i)got+=c;});return Math.round(100*(got+V.k+1)/(all+1));}
+ function hsStage(vb,art,label,tap){
+  return '<div class="hs-stage">'+(tap?'<button class="hs-tap" data-act="h3_next" aria-label="לשלב הבא">':'<div class="hs-tap">')+
+   '<svg viewBox="'+vb+'" class="hs-svg" role="img" aria-label="'+esc(label)+'">'+art+'</svg>'+(tap?'</button>':'</div>')+
+   '<button class="hs-replay" data-act="hs_replay" aria-label="להפעיל שוב את האנימציה">'+stroke('<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>')+'</button></div>';
+ }
+ function hsSay(who,text,o){o=o||{};
+  return '<div class="hs-say">'+'<div class="hs-who">'+face(who)+'<small>'+esc(WHO[who]||'')+'</small></div>'+
+   '<div class="bubble big hs-bub">'+(o.ex?'<span class="hs-ex">דוגמה מהחיים</span>':'')+hsText(text)+'</div></div>'+
+   (o.term?'<div class="hs-term"><b>מונח לזכור: '+esc(o.term[0])+'</b><span>'+esc(o.term[1])+'</span></div>':'');
+ }
  function showStory(){
   var u=UNITS7[V.u],it=u.story[V.i];
   var back=(V.i>0||V.k>0)?btn('אחורה','h3_prev',null,'ghost h3-back'):'';
   if(it.ck){
-   var c=V.c||(V.c={order:shuffle(it.o.map(function(_,n){return n;})),pick:null,tries:0});
+   var c=V.c||(V.c={order:shuffle(it.o.map(function(_,n){return n;})),pick:null});
    var ok=c.pick===0;
    var opts=c.order.map(function(n){return '<button class="h3-opt'+(c.pick===n?(n===0?' ok':' bad'):'')+'" data-act="h3_ck" data-i="'+n+'"'+(c.pick!==null?' disabled':'')+'>'+esc(it.o[n])+'</button>';}).join('');
-   var fb=c.pick===null?'':ok?'<div class="h3-fb ok"><b>נכון</b>'+esc(it.why)+'</div>':'<div class="h3-fb bad"><b>עוד לא. נסביר אחרת:</b>'+esc(it.again)+'</div>';
+   var fb=c.pick===null?'':ok?'<div class="h3-fb ok"><b>נכון!</b>'+hsText(it.why)+'</div>':
+    '<div class="h3-fb bad"><b>עוד לא. בואו נסביר אחרת:</b>'+hsText(it.again)+'</div>'+(it.art?hsStage('0 0 360 240','<g class="hs-now">'+it.art+'</g>',it.again,false):'');
    lesson('h3_unit0',storyPct(),'<h2 class="qtitle">בדיקה קצרה</h2>'+say(c.pick===null?'idle':ok?'happy':'sad',it.q)+opts+fb,
     '<div class="tbtns">'+back+(c.pick===null?'':ok?btn('ממשיכים','h3_next'):btn('נסו שוב','h3_again'))+'</div>');
    return;
   }
   if(it.src){
-   var cards=it.src.map(function(r){return '<div class="h3-card"><span class="h3-tag">'+esc(r[0])+'</span><span class="h3-pg">עמ׳ '+esc(r[2])+'</span><b>'+esc(r[1])+'</b><p><em>מה רואים:</em> '+esc(r[3])+'</p><p><em>מה כותבים:</em> '+esc(r[4])+'</p></div>';}).join('');
-   lesson('h3_unit0',storyPct(),'<h2 class="qtitle">המקורות לנושא הזה</h2>'+say('talk','פתחו את הספר ושימו פתקית בעמודים האלה. אלה מקורות שמותר להביא בתשובה.')+cards,
+   var cards=it.src.map(function(r){return '<div class="h3-card hs-src"><span class="h3-tag">'+esc(r[0])+'</span><span class="h3-pg">עמ׳ '+esc(r[2])+'</span><b>'+esc(r[1])+'</b><p>'+esc(r[3])+'</p></div>';}).join('');
+   lesson('h3_unit0',storyPct(),'<h2 class="qtitle">מקורות לפתקיות</h2>'+say('talk','שימו פתקית בעמודים האלה. אלה מקורות שמותר להביא בתשובה במבחן.')+cards,
     '<div class="tbtns">'+back+btn(V.i===u.story.length-1?'סיימתי את ההסבר':'ממשיכים','h3_next')+'</div>');
    return;
   }
-  var parts=it.clear?it.s[V.k][0]:it.s.slice(0,V.k).map(function(s){return s[0];}).join('');
-  var art=it.clear?'<g class="h3-in">'+parts+'</g>':parts+'<g class="h3-in">'+it.s[V.k][0]+'</g>';
-  var dots=it.s.map(function(_,n){return '<i'+(n<=V.k?' class="on"':'')+'></i>';}).join('');
+  var from=0,n;for(n=V.k;n>0;n--){if(it.s[n][3]&&it.s[n][3].c){from=n;break;}}
+  var old='';for(n=from;n<V.k;n++)old+=it.s[n][0];
+  var b=it.s[V.k],o=b[3]||{};
+  var art=(old?'<g class="hs-still">'+old+'</g>':'')+'<g class="hs-now">'+b[0]+'</g>';
+  var dots=it.s.map(function(_,m){return '<i'+(m<=V.k?' class="on"':'')+'></i>';}).join('');
   var last=V.i===u.story.length-1&&V.k===it.s.length-1;
-  lesson('h3_unit0',storyPct(),'<h2 class="qtitle">'+esc(it.t)+'</h2><div class="h3-pgline">בספר: עמ׳ '+esc(it.p)+'</div>'+
-   '<button class="h3-stage" data-act="h3_next" aria-label="לשלב הבא"><svg viewBox="'+it.vb+'" class="h3-svg" aria-hidden="true">'+art+'</svg></button>'+
-   '<div class="h3-dots">'+dots+'</div>'+say('talk',it.s[V.k][1]),
+  lesson('h3_unit0',storyPct(),'<h2 class="qtitle">'+esc(it.t)+'</h2>'+(it.p?'<div class="h3-pgline">בספר: עמ׳ '+esc(it.p)+'</div>':'')+
+   hsStage(it.vb||'0 0 360 240',art,b[2],true)+'<div class="h3-dots">'+dots+'</div>'+hsSay(b[1]||'m',b[2],o),
    '<div class="tbtns">'+back+btn(last?'סיימתי את ההסבר':'המשך','h3_next')+'</div>');
  }
  function storyNext(){
@@ -4470,6 +5195,43 @@ viewConv=function(){var c=MB.conv,top=function(t,s){return '<div class="mtop"><b
   if(V.k>0)V.k--;else if(V.i>0){V.i--;var it=u.story[V.i];V.k=it.s?it.s.length-1:0;if(it.ck){V.c={order:shuffle(it.o.map(function(_,n){return n;})),pick:0};}}
   savePos();showStory();
  }
+ ACT.hs_replay=function(){if(!V||V.m!=='story')return;var y=window.scrollY;showStory();window.scrollTo(0,y);};
+
+ /* styles for the animated scenes (own <style>, does not touch the other h3 styles) */
+ (function(){
+  if(document.getElementById('hs-css'))return;
+  var s=document.createElement('style');s.id='hs-css';
+  s.textContent=
+  '.h3 .hs-stage{position:relative;margin:0}.h3 .hs-tap{display:block;width:100%;padding:0;margin:0;background:#fffdf8;border:2px solid #d6c7a4;border-radius:18px;overflow:hidden;box-shadow:0 5px 0 rgba(0,0,0,.08);font:inherit;color:#1f2937}.h3 button.hs-tap{cursor:pointer}'+
+  '.hs-svg{display:block;width:100%;height:auto;max-height:46vh;direction:rtl}.hs-svg text{font-family:inherit;paint-order:stroke;stroke:rgba(255,255,255,.75);stroke-width:2.5px;stroke-linejoin:round}'+
+  '.h3 .hs-replay{position:absolute;top:8px;left:8px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.88);color:#374151;display:grid;place-items:center;padding:7px;box-shadow:0 1px 4px rgba(0,0,0,.2);cursor:pointer}.hs-replay svg{width:18px;height:18px}'+
+  '.hs-say{display:flex;gap:10px;align-items:flex-start;margin-top:4px}.hs-who{flex:none;width:62px;text-align:center}.hs-who small{display:block;font-size:11.5px;font-weight:800;line-height:1.2;margin-top:2px;color:inherit}'+
+  '.hs-face{width:58px;height:60px;display:block;margin:0 auto}.hs-mas{width:60px;height:auto;display:block;margin:0 auto}'+
+  '.h3 .hs-bub{font-size:16px;line-height:1.6;font-weight:600}.hs-bub b{font-weight:800;color:inherit;background:rgba(250,204,21,.32);border-radius:5px;padding:0 3px}'+
+  '.hs-ex{display:block;width:fit-content;font-size:11.5px;font-weight:800;background:#fde68a;color:#713f12;border-radius:999px;padding:1px 10px;margin-bottom:4px}'+
+  '.hs-term{margin:10px 0 2px;background:#eff6ff;border:2px solid #93c5fd;border-radius:14px;padding:8px 12px;color:#1e3a8a;line-height:1.5;font-size:14.5px}.hs-term b{display:block;font-weight:800}'+
+  '.hs-src p{margin:4px 0 0}'+
+  /* motion */
+  '.hs-svg g[class^="hs-"]{transform-box:fill-box;transform-origin:50% 50%}'+
+  '.hs-now .hs-in{animation:hsIn .6s var(--d) both}.hs-now .hs-pop{animation:hsPop .5s var(--d) cubic-bezier(.3,1.6,.5,1) both}'+
+  '.hs-now .hs-l{animation:hsL .9s var(--d) cubic-bezier(.2,.8,.3,1) both}.hs-now .hs-r{animation:hsR .9s var(--d) cubic-bezier(.2,.8,.3,1) both}.hs-now .hs-up{animation:hsUp .7s var(--d) cubic-bezier(.2,.8,.3,1) both}.hs-now .hs-down{animation:hsDown .8s var(--d) ease-in both}'+
+  '.hs-now .hs-draw path{stroke-dasharray:1;animation:hsDraw 1s var(--d) ease-in-out both}.hs-now .hs-dim{animation:hsDim .8s var(--d) both}.hs-dim{opacity:.22}'+
+  '.hs-now .hs-out{animation:hsOut .7s var(--d) both}.hs-out{opacity:0}.hs-now .hs-crack{animation:hsCrack 1.1s var(--d) both}.hs-crack{opacity:0}'+
+  '.hs-now .hs-fill{animation:hsFill 1s var(--d) both}.hs-now .hs-shake{animation:hsShake .6s var(--d) 2 both}.hs-grow{transform-origin:50% 100%!important}.hs-now .hs-grow{animation:hsGrow .9s var(--d) both}'+
+  '.hs-pulse{animation:hsPulse 1.6s var(--d) ease-in-out infinite}.hs-spin{animation:hsSpin 6s linear infinite}.hs-float{animation:hsFloat 3s var(--d) ease-in-out infinite}'+
+  '.hs-bob{animation:hsBob 2.6s var(--b,0s) ease-in-out infinite}.hs-svg g.hs-blink{animation:hsBlink 4s 1s infinite}.hs-svg g.hs-wave{animation:hsWave 1s ease-in-out infinite;transform-origin:0 100%}'+
+  '.hs-move{animation:hsMove var(--t,2s) var(--d) ease-in-out both}'+
+  '@keyframes hsIn{from{opacity:0;transform:translateY(10px)}}@keyframes hsPop{from{opacity:0;transform:scale(.3)}}'+
+  '@keyframes hsL{from{opacity:0;transform:translateX(-160px)}}@keyframes hsR{from{opacity:0;transform:translateX(160px)}}@keyframes hsUp{from{opacity:0;transform:translateY(60px)}}@keyframes hsDown{from{opacity:0;transform:translateY(-90px)}}'+
+  '@keyframes hsDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@keyframes hsDim{from{opacity:1}}@keyframes hsOut{from{opacity:1}}'+
+  '@keyframes hsCrack{0%{opacity:1;transform:none}35%{opacity:1;transform:rotate(-3deg)}55%{opacity:1;transform:rotate(3deg)}100%{opacity:0;transform:translateY(16px) scale(.9)}}'+
+  '@keyframes hsFill{from{fill:var(--f0)}}@keyframes hsShake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}@keyframes hsGrow{from{transform:scaleY(0)}}'+
+  '@keyframes hsPulse{50%{transform:scale(1.12)}}@keyframes hsSpin{to{transform:rotate(360deg)}}@keyframes hsFloat{50%{transform:translateY(-6px)}}'+
+  '@keyframes hsBob{50%{transform:translateY(-2.5px)}}@keyframes hsBlink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}@keyframes hsWave{50%{transform:rotate(-22deg)}}'+
+  '@keyframes hsMove{from{transform:translate(var(--x0,0),var(--y0,0))}}'+
+  '@media (prefers-reduced-motion:reduce){.hs-svg *{animation:none!important}}';
+  document.head.appendChild(s);
+ })();
 
  /* ----- video ----- */
  function videoScreen(i){
