@@ -1239,7 +1239,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='66';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='67';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -2046,7 +2046,7 @@ function shChg(){var t=today(),out=[],cur='',k=shKeys(),G=(S.shpx||S.sh.px||{}).
  (S.sh.rows||[]).forEach(function(r){if(!/שינוי/.test(r.v||''))return;var x=String(r.txt||'').replace(/\s+/g,' ').trim();
   var dm=x.match(/^יום\s+\S+,?\s*(\d{1,2})\s+(\S+)/);if(dm){var mi=HMON.indexOf(dm[2]);if(mi>=0){var y=pd(t).getFullYear();if(mi<pd(t).getMonth()-3)y++;cur=dstr(new Date(y,mi,+dm[1]));}return;}
   if(/^מעודכן/.test(x)||!x)return;
-  if(k.length&&!k.some(function(q){return x.indexOf(q)>=0;}))return;
+  if(!shLineMine(x))return;
   var hr=(x.match(/^שעו?רי?ם?\s*([\d\s\-–]+)\|/)||[])[1],body=x.replace(/^[^|]*\|\s*/,'');
   var sub='';G.concat((S.sh.grp||[]).map(function(q){var p=q.split('|');return {sub:p[0],tch:p[1]};})).forEach(function(g){if(!sub&&g.sub&&body.indexOf(g.sub)>=0)sub=g.sub.replace(/\s*\d+$/,'');});
   var cx=/ביטול|בוטל/.test(body),ex=/מבחן/.test(body),lab=cx?'בוטל':ex?'מבחן':/חדר/.test(body)?'שינוי חדר':'שינוי';
@@ -2864,9 +2864,23 @@ function msCard(){
 /* ---------- Shahaf ---------- */
 var SHERR={expired:'החיבור פג. צריך להתחבר שוב',no_school:'החשבון לא משויך לבית ספר שעובד עם שחף',no_class:'לא מצאתי את הכיתה שלך',no_classes:'לא הצלחתי לקבל את רשימת הכיתות',no_answer:'אין תשובה משחף. בדוק אינטרנט',no_token:'הכניסה לא הושלמה',error:'שגיאה בחיבור'};
 function shInfo(){try{return JSON.parse(NB.shInfo());}catch(e){return {on:false};}}
-function ttTeachers(){var o={};for(var d=0;d<6;d++)lessonsOf(d).forEach(function(x){String(x.tch||'').split(/[\s,\/]+/).forEach(function(w){if(w.length>=4)o[w]=1;});});return Object.keys(o);}
+function ttTeachers(){var o={};for(var d=0;d<6;d++)lessonsOf(d).forEach(function(x){String(x.tch||'').split(/[,\/]+/).forEach(function(n){n=n.replace(/\s+/g,' ').trim();if(n.length>=4)o[n]=1;});});return Object.keys(o);}
+/* a change line is mine only if it names one of MY teachers in full (and not for another group of that teacher) */
+function shLineMine(x){
+ var w=shNorm(x),man=String(S.sh.keys||'').split(/[,\u060c\n]/).map(function(q){return shNorm(q);}).filter(function(q){return q.length>1;});
+ if(man.some(function(q){return w.indexOf(q)>=0;}))return true;
+ var me=myTch(),G=S.sh.grp||[];G.forEach(function(k){var p=k.split('|');me.push({sub:p[0],tch:p[1]||''});});
+ if(!me.length)return !man.length;
+ function pre(t){return shNorm(String(t||'').split(/[\s,]+/)[0]).slice(0,4);}
+ function has(t){return String(t||'').split(/[,\/]+/).some(function(n){var ws=n.split(/\s+/).map(shNorm).filter(function(q){return q.length>1;});return ws.length&&ws.every(function(q){return w.indexOf(q)>=0;});});}
+ var hit=me.filter(function(m){return has(m.tch);});if(!hit.length)return false;
+ var subs=hit.map(function(m){return pre(m.sub);}).filter(function(q){return q.length>=3;});
+ if(subs.some(function(q){return w.indexOf(q)>=0;}))return true;
+ var other=((S.sh.px||{}).grp||[]).some(function(g){var q=pre(g.sub);return q.length>=3&&subs.indexOf(q)<0&&w.indexOf(q)>=0&&has(g.tch);});
+ return !other;
+}
 function shKeys(){return String(S.sh.keys||'').split(/[,،\n]/).map(function(x){return x.trim();}).filter(function(x){return x.length>1;}).concat((S.sh.grp||[]).map(function(k){return k.split('|')[1];})).concat(ttTeachers());}
-function shMine(){var k=shKeys();return (S.sh.rows||[]).filter(function(r){return !k.length||k.some(function(x){return r.txt.indexOf(x)>=0;});});}
+function shMine(){return (S.sh.rows||[]).filter(function(r){return shLineMine(r.txt||'');});}
 /* Shahaf exams/events: parsed from the raw answer into {d,s,e,t,who,room,x}; groups from the timetable. */
 var HMON=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
 function shNorm(s){return String(s||'').replace(/[\s'"״׳\-]/g,'');}
