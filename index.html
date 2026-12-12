@@ -1239,7 +1239,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='64';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='65';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -4429,6 +4429,9 @@ viewConv=function(){var c=MB.conv,top=function(t,s){return '<div class="mtop"><b
       check  {ck:1,q,o:[right,...wrong],why,again,art}            (same shape as before, plus optional re-explain art)
       source {src:[[type,name,page,what it shows]]}
     Progress is unchanged: S.h3.u[id].i / .k / .sd and S.q.h3_<unit>_s. */
+ /* all drawing helpers and scene data live in this closure, so no name can shadow the app (S, V, card, save...) */
+ var HS=(function(){
+
  var HSK='#f5cfa8',HINK='#1f2937';
  function an(c,d,h,more){return '<g class="hs-'+c+'" style="--d:'+(d||0)+'s'+(more||'')+'">'+h+'</g>';}
  function tw(s,sz){return Math.round(String(s).length*sz*0.56+20);}
@@ -5130,13 +5133,33 @@ viewConv=function(){var c=MB.conv,top=function(t,s){return '<div class="mtop"><b
   SRC([['מפה','מאין הגיעו צירי הקונגרס הראשון','95','תנועה של יהודים מכל אירופה.'],['מפה','תוכנית אל־עריש, 1902','103','ניסיון קרוב לארץ שנכשל.'],['מפה','השטח לפי תוכנית אוגנדה','105','רחוק מארץ ישראל.'],['איור','כריכת "מדינת היהודים" ו"די ועלט"','92–93','הספר והעיתון של הרצל.']])
  ];
 
+ /* short version: each unit keeps about half of its steps. [item index, optional list of beats to keep] */
+ (function(){
+  var KEEP={
+   u1:[1,2,4,[5,[0,2,4]],7],
+   u2:[0,2,[4,[0,2,3]],5,8],
+   u3:[0,[2,[0,2]],[3,[0,1,3]],4,5,8,9,[10,[0,2,3,5]],[13,[0,1,3]],16,17],
+   u4:[0,1,6,[7,[0,2]],8,10],
+   u5:[1,2,5,8,[9,[1,2,3,5]],10,13],
+   u6:[[0,[0]],2,[3,[0,2]],4,5,6,[8,[0,1]],[10,[0]],[11,[0,2]],13],
+   u7:[[0,[0]],1,3,4,[6,[0]],7,8,[11,[0,2]],14,15,18,19]
+  };
+  Object.keys(KEEP).forEach(function(id){var full=HS[id];
+   HS[id]=KEEP[id].map(function(k){var n=k.length?k[0]:k,it=full[n];
+    if(!k.length||!it.s)return it;
+    var c={};for(var p in it)c[p]=it[p];c.s=k[1].map(function(b){return it.s[b];});return c;});
+  });
+ })();
+
+ return HS;
+ })();
 
  /* attach the new explanations to the units (ids u1..u7 are unchanged) */
  UNITS7.forEach(function(u){if(HS[u.id])u.story=HS[u.id];});
 
  function hsText(s){return esc(s).replace(/\*([^*]+)\*/g,'<b>$1</b>').replace(/\n/g,'<br>');}
  function startStory(i){var x=ust(UNITS7[i].id),s=UNITS7[i].story;V={u:i,m:'story',i:x.sd?0:x.i,k:x.sd?0:x.k,c:null};
-  if(V.i>=s.length){V.i=0;V.k=0;}var it=s[V.i];if(!it.s||V.k>=it.s.length)V.k=0;showStory();top0();}
+  if(V.i>=s.length){V.i=s.length-1;V.k=0;}if(V.i<0)V.i=0;var it=s[V.i];if(!it.s||V.k>=it.s.length)V.k=it.s?it.s.length-1:0;if(V.k<0)V.k=0;showStory();top0();}
  function savePos(){var x=ust(UNITS7[V.u].id);if(!x.sd){x.i=V.i;x.k=V.k;save();}}
  function storyPct(){var s=UNITS7[V.u].story,all=0,got=0;s.forEach(function(it,n){var c=it.s?it.s.length:1;all+=c;if(n<V.i)got+=c;});return Math.round(100*(got+V.k+1)/(all+1));}
  function hsStage(vb,art,label,tap){
