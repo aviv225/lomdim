@@ -1239,7 +1239,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='70';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='71';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -3310,9 +3310,9 @@ function wkRel(ds){if(ds===today())return 'היום';if(ds===addD(today(),1))ret
 function perT(h){var n=String(h||'').match(/\d+/g)||[];if(!n.length)return ['',''];var a=BELLS[+n[0]-1]||['',''],b=BELLS[+(n[1]||n[0])-1]||a;return [a[0],b[1]];}
 function sysUpd(){var t=today(),now=hhmm(),u=[];
  myChg().forEach(function(c){var b=BELLS[c.p-1]||['',''];if(c.d<t||(c.d===t&&b[1]&&b[1]<=now))return;var nm=chgName(c),cx=c.st==='canceled',ex=c.st==='exam';
-  u.push({r:cx,t:cx?'ביטול שיעור':ex?'מבחן ב'+nm:(STL[c.st]||'שינוי'),n:cx||!ex?nm:'',s:ex?wkRel(c.d)+' · '+b[0]+'-'+b[1]+(c.room?' · חדר: '+c.room:''):wkRel(c.d)+' בשעה '+b[0]+(c.room&&!cx?' · חדר: '+c.room:''),o:c.d+b[0]});});
+  u.push({r:cx,t:cx?'ביטול שיעור':ex?'מבחן ב'+nm:(STL[c.st]||'שינוי'),n:cx||!ex?nm:'',s:ex?wkRel(c.d)+' · '+b[0]+'-'+b[1]+(c.room?' · חדר: '+c.room:''):wkRel(c.d)+' בשעה '+b[0]+(c.room&&!cx?' · חדר: '+c.room:''),o:c.d+b[0],raw:'משוב | '+c.d+' | שעה '+c.p+' | '+(c.name||'-')+' | '+(c.tch||'בלי מורה')});});
  shChg().forEach(function(c){if(c.d&&c.d<t)return;var tm=perT(c.h),rm=(c.x.match(/חדר:?\s*([^\s|]+)/)||[])[1]||'',ex=c.lab==='מבחן',sb=nice(c.sub);
-  u.push({r:c.cx,t:c.cx?'ביטול שיעור':ex?'מבחן ב'+sb:c.lab,n:ex?'':sb,s:ex?wkRel(c.d||t)+' · '+tm[0]+'-'+tm[1]+(rm?' · חדר: '+rm:''):wkRel(c.d||t)+(tm[0]?' בשעה '+tm[0]:'')+(rm&&!c.cx?' · חדר: '+rm:''),o:(c.d||t)+tm[0]});});
+  u.push({r:c.cx,t:c.cx?'ביטול שיעור':ex?'מבחן ב'+sb:c.lab,n:ex?'':sb,s:ex?wkRel(c.d||t)+' · '+tm[0]+'-'+tm[1]+(rm?' · חדר: '+rm:''):wkRel(c.d||t)+(tm[0]?' בשעה '+tm[0]:'')+(rm&&!c.cx?' · חדר: '+rm:''),o:(c.d||t)+tm[0],raw:'שחף | '+(c.d||'בלי תאריך')+' | שעה '+(c.h||'-')+' | '+c.x});});
  var seen={};u=u.filter(function(x){if(/^מבחן/.test(x.t))return false;var k=x.t+'|'+x.n+'|'+x.s;if(seen[k])return false;seen[k]=1;return true;});
  return u.sort(function(a,b){return a.o<b.o?-1:1;});}
 function tcdTxt(ms){if(ms<=0)return 'עבר המועד';var due=dstr(new Date(Date.now()+ms)),dd=Math.round((pd(due)-pd(today()))/864e5);
@@ -3355,7 +3355,7 @@ function nowCard(){var m=myDay();
   '<div class="mda"><input id="mdin" placeholder="להוסיף משהו להיום..." enterkeyhint="done"><button data-act="mdadd" aria-label="הוספה">+</button></div></div>';}
 function viewDash(){
  var t=today(),lim=addD(t,10),n=Date.now(),up=sysUpd(),exs=allEvents().filter(function(e){return e.type==='exam'&&e.d<=lim&&Date.parse(e.d+'T'+(e.e||e.s)+':00')>=n;}).sort(function(a,b){return (a.d+a.s)<(b.d+b.s)?-1:1;});
- var ud='<div class="hrow flat sm"><div class="hrk">עדכוני מערכת:</div>'+(up.length?up.slice(0,5).map(function(u){return '<div class="hu2"><div><b class="'+(u.r?'rd':'')+'">'+esc(u.t)+'</b>'+(u.n?' '+esc(u.n):'')+'</div><small>'+esc(u.s)+'</small>'+'</div>';}).join('')+(up.length>5?'<small class="muted">ועוד '+(up.length-5)+'</small>':''):'<span class="okmsg">✓ אין שינויים</span>')+'</div>';
+ var ud='<div class="hrow flat sm"><div class="hrk">עדכוני מערכת:</div>'+(up.length?up.slice(0,5).map(function(u){return '<div class="hu2"><div><b class="'+(u.r?'rd':'')+'">'+esc(u.t)+'</b>'+(u.n?' '+esc(u.n):'')+'</div><small>'+esc(u.s)+'</small><small class="muted" style="display:block;font-size:10px">v'+APPV+' · '+esc(u.raw||'')+'</small>'+'</div>';}).join('')+(up.length>5?'<small class="muted">ועוד '+(up.length-5)+'</small>':''):'<span class="okmsg">✓ אין שינויים</span>')+'</div>';
  var ex='<div class="hrow flat sm"><div class="hrk">'+(exs.length>1?'המבחנים הקרובים:':'המבחן הבא:')+'</div>'+(exs.length?exs.map(function(e){return '<button class="exr" data-act="exd" data-id="'+esc(e.id)+'"><div><b>'+esc(exSubj(e))+'</b><div class="hrs">'+wkRel(e.d)+' · '+e.s+(e.e?'–'+e.e:'')+(e.room?' · חדר '+esc(e.room):'')+'</div></div><span class="bpill">'+cdShort(e)+'</span></button>';}).join(''):'<span class="muted small">אין מבחנים ב-10 הימים הקרובים</span>')+'</div>';
  return buddyHead()+(SHELLUPD?'<button class="upd" data-act="shellupd">יש עדכון לאפליקציה עצמה. לחצו להורדה</button>':'')+homeCal()+ud+ex+nowCard();
 }
