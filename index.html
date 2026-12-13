@@ -1253,7 +1253,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='74';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='75';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -5867,6 +5867,36 @@ var viewHWX=viewHW;viewHW=function(){var n=(S.hwTrash||[]).length;return viewHWX
 ACT.xback=function(){S.hw=S.hw.concat(S.hwTrash||[]);S.hwTrash=[];save();redraw();};
 (function(){var s=document.createElement('style');s.textContent='.xdel{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#f1f5f9;color:#64748b;font-size:13px;font-weight:800;margin-inline-start:8px;cursor:pointer}.nt{position:relative}.nt>.xdel{position:absolute;left:8px;bottom:8px}.nt .nb{padding-left:30px}.agi .xdel{float:left;margin-top:-4px}'+
  '.undo{position:fixed;left:12px;right:12px;bottom:110px;z-index:70;display:flex;justify-content:space-between;align-items:center;background:#10223f;color:#fff;border-radius:16px;padding:10px 16px;font-weight:700}.undo button{background:none;border:0;color:#93c5fd;font-weight:800;font-size:15px}';document.head.appendChild(s);})();
+/* ---------- messages: unread first, unread filter, mark all read ---------- */
+var ONLYNEW=false;
+ACT.hubf=function(i,el){ONLYNEW=false;HUBF=el.dataset.f;render();};
+ACT.mnew=function(){ONLYNEW=true;HUBF='all';render();};
+ACT.mread=function(){var was=[],ids=[];
+ S.inbox.forEach(function(x){if(x.st==='new'){was.push(x);x.st='seen';}});
+ ((S.mbox||{}).inbox||[]).forEach(function(c){if(mbNew(c)){ids.push(c.conversationId);c.isNew=false;c.isUnread=false;c.unread=false;c.isRead=true;}});
+ if(ids.length&&NB&&NB.msMail){try{NB.msMail('PUT','mail/conversations/markAsRead',JSON.stringify(ids),'r','lomdimMail');}catch(e){}}
+ ONLYNEW=false;save();redraw();if(was.length)undoBar('הכול סומן כנקרא',function(){was.forEach(function(x){x.st='new';});});};
+viewMsgs=function(){if(NB&&NB.msMail&&!MB.loaded.inbox){var f0=MB.f;MB.f='inbox';setTimeout(function(){mbLoad('inbox');MB.f=f0;},0);}
+ var G=forums(),n=G.reduce(function(a,g){return a+g.nw;},0);if(!n)ONLYNEW=false;
+ var kinds=HUBK.filter(function(k){return G.some(function(g){return g.kind===k[0];});});
+ if(HUBF!=='all'&&!kinds.some(function(k){return k[0]===HUBF;}))HUBF='all';
+ function chip(on,act,f,label){return '<button class="'+(on?'on':'')+'" data-act="'+act+'" data-f="'+f+'">'+label+'</button>';}
+ var chips=chip(!ONLYNEW&&HUBF==='all','hubf','all','הכול')+(n?chip(ONLYNEW,'mnew','new','לא נקראו <b>'+n+'</b>'):'')+
+  (kinds.length>1?kinds.map(function(k){return chip(!ONLYNEW&&HUBF===k[0],'hubf',k[0],k[1].replace('קבוצות ',''));}).join(''):'');
+ var body=HUBK.filter(function(k){return HUBF==='all'||HUBF===k[0];}).map(function(k){
+  var a=G.filter(function(g){return g.kind===k[0]&&(!ONLYNEW||g.nw);}).sort(function(x,y){return (y.nw?1:0)-(x.nw?1:0)||y.t-x.t;});
+  return a.length?'<div class="frh">'+k[1]+'</div><div class="frl">'+a.map(forumRow).join('')+'</div>':'';}).join('');
+ return topbar('הודעות','home')+(NB&&NB.msSend?'<button class="cmpbtn" data-act="tab" data-t="compose">✍️ הודעה חדשה למורה</button>':'')+
+  (G.length?'<input id="msq" class="msq" type="search" placeholder="🔍 חיפוש בהודעות" autocomplete="off"><div class="nfc mchips">'+chips+'</div>':'')+
+  (n?'<button class="link mread" data-act="mread">✓ לסמן הכול כנקרא</button>':'')+
+  (body||buddyEmpty('עוד אין כאן הודעות.','idle'))+
+  (NB&&NB.msMail?'<button class="link frx" data-act="tab" data-t="mail">נשלח וארכיון של משוב ←</button>':'');};
+(function(){var s=document.createElement('style');s.textContent=
+ '.mchips button{white-space:nowrap;min-height:38px;padding-inline:12px}.mchips{gap:6px}.mchips b{margin-inline-start:4px}'+
+ '.mread{display:block;margin:0 0 0 auto;margin-inline-start:auto;margin-inline-end:0;padding:8px 4px;font-weight:800;color:#2563eb;text-decoration:none}'+
+ '.frl .fr{align-items:center}.frl .fr .fr2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow:hidden;line-height:1.4}'+
+ '.frl .fr.new{background:#f1f6ff}.frl .fr.new .fr1 small{color:#2563eb;font-weight:800}.frl .fr .xdel{background:none;color:#a8b3c5;margin-inline-start:0}';
+ document.head.appendChild(s);})();
 var hv=(location.hash.match(/v=(\w+)/)||[])[1];if(hv&&/^(hw|focus|cal|home|src)$/.test(hv))VIEW=hv;
 document.addEventListener('visibilitychange',function(){if(!document.hidden)takeNative();});
 render();
