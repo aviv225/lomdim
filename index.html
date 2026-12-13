@@ -1,4 +1,4 @@
-<!doctype html><html lang="he" dir="rtl" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#2563eb"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><title>מרכז הלימוד</title>
+<!doctype html><html lang="he" dir="rtl" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#2563eb"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><title>לומדים</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1253,7 +1253,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='75';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='76';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -3041,7 +3041,7 @@ function viewSrc(){
 /* ---------- native bridge ---------- */
 var SHELLUPD=null;
 function widgetData(){
- var wk={},t=today();for(var d=0;d<7;d++)wk[d]=lessonsOf(d).map(function(x){return {s:x.s,e:x.e,n:x.name,r:x.room,c:x.col};});
+ var wk={},t=today();for(var d=0;d<7;d++)wk[d]=lessonsOf(d).map(function(x){return {s:x.s,e:x.e,n:x.name,r:x.room,c:x.col,h:x.tch||''};});
  var ev=S.events.filter(function(e){return e.d>=t;}).map(function(e){return {d:e.d,s:e.s,e:e.e||'',n:e.t,r:e.room||'',x:e.type||'ev'};});
  var dn=S.hw.filter(function(h){return h.done;}).sort(function(x,y){return (y.doneAt||'')<(x.doneAt||'')?-1:1;}).slice(0,8);
  var hw=hwOpen().concat(dn).map(function(h){return {id:h.id,t:h.t,s:h.subj||'',d:h.due||'',ok:!!h.done};});
@@ -5897,6 +5897,16 @@ viewMsgs=function(){if(NB&&NB.msMail&&!MB.loaded.inbox){var f0=MB.f;MB.f='inbox'
  '.frl .fr{align-items:center}.frl .fr .fr2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow:hidden;line-height:1.4}'+
  '.frl .fr.new{background:#f1f6ff}.frl .fr.new .fr1 small{color:#2563eb;font-weight:800}.frl .fr .xdel{background:none;color:#a8b3c5;margin-inline-start:0}';
  document.head.appendChild(s);})();
+/* Mashov mails about exams are hidden: the exams themselves already show in the app */
+var EXMAIL=/מבחן|מבחנים|בוחן|בחינה|מועד ב/;
+var forumsY=forums;forums=function(){return forumsY().filter(function(g){
+ if(g.kind!=='t')return true;g.convs=(g.convs||[]).filter(function(v){var m=(v.messages||[])[0]||{};return !EXMAIL.test(v.subject||m.subject||'');});
+ g.items=(g.items||[]).filter(function(x){return !(x.src==='mashov'&&EXMAIL.test((x.title||'')+' '+(x.text||'')));});
+ g.t=0;g.prev='';g.nw=0;var up=function(t,p){if(t>=g.t){g.t=t;g.prev=p;}};
+ g.convs.forEach(function(v){var m=(v.messages||[])[0]||{};if(mbNew(v))g.nw++;up(Date.parse(v.sendTime||m.sendTime||'')||0,v.subject||m.subject||'');});
+ g.items.forEach(function(x){if(x.st==='new')g.nw++;up(x.t,x.text||x.title);});
+ return g.items.length||g.convs.length;});};
+var notifListY=notifList;notifList=function(){return notifListY().filter(function(x){return !(x.cat==='msg'&&EXMAIL.test(x.title+' '+x.text));});};
 var hv=(location.hash.match(/v=(\w+)/)||[])[1];if(hv&&/^(hw|focus|cal|home|src)$/.test(hv))VIEW=hv;
 document.addEventListener('visibilitychange',function(){if(!document.hidden)takeNative();});
 render();
