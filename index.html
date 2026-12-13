@@ -1239,7 +1239,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='67';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='68';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -1811,7 +1811,7 @@ var BELLI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
 var NCAT={msg:['✉️','הודעה ממורה','#f97316'],book:['📘','חומר חדש','#2563eb'],chg:['⚠️','שינוי במערכת','#e11d2e'],wa:['💬','וואטסאפ','#22c55e'],post:['📣','הודעה','#16a34a']},NF='all';
 function notifList(){
  var a=[];(S.inbox||[]).forEach(function(x){var cat=String(x.id).indexOf('gcm_')===0?'book':x.src==='mashov'?'msg':x.src==='whatsapp'?'wa':'post';a.push({t:x.t||0,cat:cat,src:(SRCN[x.src]||x.src||'')+(x.grp?' · '+x.grp:''),title:x.title||'',text:x.text||''});});
- (S.chg||[]).forEach(function(c){if(c.d>=today())a.push({t:c.at||0,cat:'chg',src:'משוב',title:(STL[c.st]||'שינוי')+' · '+chgName(c)+' · '+dayLabel(c.d)+', שעה '+c.p,text:c.tch?'מורה: '+c.tch:''});});
+ myChg().forEach(function(c){if(c.d>=today())a.push({t:c.at||0,cat:'chg',src:'משוב',title:(STL[c.st]||'שינוי')+' · '+chgName(c)+' · '+dayLabel(c.d)+', שעה '+c.p,text:c.tch?'מורה: '+c.tch:''});});
  return a.sort(function(x,y){return y.t-x.t;});
 }
 function notifCount(){var s=S.nseen||0;return notifList().filter(function(x){return x.t>s;}).length;}
@@ -2050,9 +2050,11 @@ function shChg(){var t=today(),out=[],cur='',k=shKeys(),G=(S.shpx||S.sh.px||{}).
   var hr=(x.match(/^שעו?רי?ם?\s*([\d\s\-–]+)\|/)||[])[1],body=x.replace(/^[^|]*\|\s*/,'');
   var sub='';G.concat((S.sh.grp||[]).map(function(q){var p=q.split('|');return {sub:p[0],tch:p[1]};})).forEach(function(g){if(!sub&&g.sub&&body.indexOf(g.sub)>=0)sub=g.sub.replace(/\s*\d+$/,'');});
   var cx=/ביטול|בוטל/.test(body),ex=/מבחן/.test(body),lab=cx?'בוטל':ex?'מבחן':/חדר/.test(body)?'שינוי חדר':'שינוי';
+  var nums=(String(hr||'').match(/\d+/g)||[]).map(Number),ps=[];if(nums.length)for(var q=nums[0];q<=nums[nums.length-1];q++)ps.push(q);
+  if(!ex&&!chgMine(cur,ps,sub,'',body,false))return;
   out.push({d:cur,h:hr?String(hr).trim():'',cx:cx,lab:lab,sub:nice(sub||body.split(' ').slice(-3).join(' ')),x:body.replace(/תהליכים ביוטכנולוגי\S*/g,'ביוטכנולוגיה')});});
  return out;}
-function dayMarks(ds){var a=[];(S.chg||[]).forEach(function(c){if(c.d===ds){var b=BELLS[c.p-1]||[''];a.push({k:'kc',t:(c.st==='canceled'?'בוטל: ':'שינוי: ')+chgName(c),c:c.st==='canceled'?'#fee2e2':'#fef3c7',f:c.st==='canceled'?'#b91c1c':'#b45309',s:b[0],full:(STL[c.st]||'שינוי')+': '+chgName(c)+(c.room?' · חדר '+c.room:'')});}});
+function dayMarks(ds){var a=[];myChg().forEach(function(c){if(c.d===ds){var b=BELLS[c.p-1]||[''];a.push({k:'kc',t:(c.st==='canceled'?'בוטל: ':'שינוי: ')+chgName(c),c:c.st==='canceled'?'#fee2e2':'#fef3c7',f:c.st==='canceled'?'#b91c1c':'#b45309',s:b[0],full:(STL[c.st]||'שינוי')+': '+chgName(c)+(c.room?' · חדר '+c.room:'')});}});
  shChg().forEach(function(c){if(c.d===ds)a.push({k:'kc',t:c.lab+': '+c.sub,c:c.cx?'#fee2e2':'#fef3c7',f:c.cx?'#b91c1c':'#b45309',s:c.h?'שעה '+c.h:'',full:c.lab+': '+c.sub+(c.h?' · שעה '+c.h:'')});});allEvents().forEach(function(e){if(e.d===ds){var c=e.type==='exam'?colOf(exSubj(e)):'#94a3b8';a.push({k:e.type==='exam'?'kx':'kv',t:exSubj(e)||e.t,id:e.id,c:bgOf(c),f:fgOf(c),s:e.s,full:e.t});}});S.hw.forEach(function(h){if(!h.done&&h.due===ds)a.push({k:'kh',t:h.t,c:'#dbeafe',f:'#1d4ed8',full:h.t});});return a;}
 function mkBtn(m,cls){return '<button class="'+cls+' '+m.k+'" style="--mc:'+m.c+';--mf:'+m.f+'" data-act="'+(m.id?'exd':m.k==='kc'?'tab':'tab')+'" '+(m.id?'data-id="'+esc(m.id)+'"':m.k==='kc'?'data-t="cal"':'data-t="hw"')+'>'+esc(m.t)+'</button>';}
 function homeCal(){
@@ -2072,7 +2074,7 @@ function homeCal(){
 function nextSchool(ds){var d=addD(ds,1);while(pd(d).getDay()>4)d=addD(d,1);return d;}
 function critUpd(){
  var t=today(),now=hhmm(),nd=nextSchool(t),u=[],late=hhmm()>='14:00';
- (S.chg||[]).forEach(function(c){var b=BELLS[c.p-1]||['',''];if(c.d===t&&b[1]&&b[1]<=now)return;if(c.d!==t&&c.d!==nd)return;
+ myChg().forEach(function(c){var b=BELLS[c.p-1]||['',''];if(c.d===t&&b[1]&&b[1]<=now)return;if(c.d!==t&&c.d!==nd)return;
   var tl=((S.tt||{})[pd(c.d).getDay()]||[]).filter(function(x){return x.p===c.p;})[0],rc=c.room&&tl&&tl.room&&c.room!==tl.room;
   u.push({c:c.st==='canceled'?'#e11d2e':'#f59e0b',k:dayLabel(c.d)+' · '+(b[0]||'שעה '+c.p),x:(c.st==='canceled'?'בוטל: ':rc?'חדר חדש: ':(STL[c.st]||'שינוי')+': ')+chgName(c)+(rc?' ← '+c.room:''),o:c.d+b[0]});});
  shChg().forEach(function(c){if(c.d&&c.d<t)return;u.push({c:c.cx?'#e11d2e':'#f59e0b',k:(c.d?dayLabel(c.d):'')+(c.h?' · שעה '+c.h:''),x:c.lab+': '+c.sub,o:(c.d||t)+(c.h||'00')});});
@@ -2109,8 +2111,18 @@ function effDay(){var n=new Date();if(n.getHours()*60+n.getMinutes()>=990)n.setD
 var WKD=effDay().getDay(),WOFF=0;
 function wkDate(dow){var e=effDay();return addD(dstr(e),dow-e.getDay()+WOFF*7);}
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&(VIEW==='cal'||VIEW==='tt')){WKD=effDay().getDay();WOFF=0;render();}});
+/* a schedule change is mine only if I really have that lesson in that hour (same teacher; name only when teachers are unknown) */
+function chgMine(ds,ps,name,tch,text,anySlot){
+ var tt=S.tt||{},all=[];for(var d in tt)all=all.concat(tt[d]||[]);if(!all.length||!ds)return true;
+ var w=shNorm((tch||'')+' '+(text||''));
+ function hasT(x){return String(x.tch||'').split(/[,\/]+/).some(function(n){var ws=n.split(/\s+/).map(shNorm).filter(function(q){return q.length>1;});return ws.length&&ws.every(function(q){return w.indexOf(q)>=0;});});}
+ function ok(x){if(x.tch&&(tch||text))return hasT(x);return !!name&&shNorm(nice(x.name))===shNorm(nice(name));}
+ if(anySlot||!ps.length)return all.some(ok);
+ return (tt[pd(ds).getDay()]||[]).some(function(x){return ps.some(function(p){var b=BELLS[p-1];return b&&x.s<b[1]&&x.e>b[0];})&&ok(x);});
+}
+function myChg(){return (S.chg||[]).filter(function(c){return chgMine(c.d,[c.p],c.name,c.tch,'',c.st==='extra'||c.st==='moved');});}
 function chgName0(c){if(c.name)return c.name;var l=((S.tt||{})[pd(c.d).getDay()]||[]).filter(function(x){return x.p===c.p;})[0];return l?l.name:'שיעור';}
-function chgFor(ds,p){return (S.chg||[]).filter(function(c){return c.d===ds&&c.p===p;});}
+function chgFor(ds,p){return myChg().filter(function(c){return c.d===ds&&c.p===p;});}
 function pOf(s){for(var i=0;i<BELLS.length;i++)if(BELLS[i][0]===s)return i+1;return 0;}
 /* holidays: from Mashov (api/holidays); until it arrives, this year's Hanukkah vacation */
 var HOLFB=[{s:'2026-12-06',e:'2026-12-12',n:'חופשת חנוכה'}],HANU={2025:'2025-12-14',2026:'2026-12-04',2027:'2027-12-24',2028:'2028-12-12'};
@@ -2147,7 +2159,7 @@ function hxDraw(){
 function ttWeek(dow){
  var ds=wkDate(dow),SC=shChg().filter(function(c){return c.d===ds&&c.h;}),L=lessonsOf(dow).map(function(x){var p=(S.tt[dow][x.ti]||{}).p||pOf(x.s),c=chgFor(ds,p)[0];x.p=p;x.col=colOf(x.name);
   SC.forEach(function(q){var n=String(q.h).match(/\d+/g)||[],a=+n[0],b=+(n[1]||n[0]);if(p>=a&&p<=b){x.st=q.cx?'canceled':q.lab==='מבחן'?'exam':'moved';}});if(c){x.st=c.st;x.sub=c.tch||'';if(c.room&&c.room!==x.room){x.room=c.room;x.nr=1;}}return x;});
- (S.chg||[]).forEach(function(c){if(c.d===ds&&c.st==='extra'&&!L.some(function(x){return x.p===c.p;})&&BELLS[c.p-1])L.push({s:BELLS[c.p-1][0],e:BELLS[c.p-1][1],name:c.name||'שיעור נוסף',room:c.room||'',tch:c.tch||'',col:colOf(c.name),kind:'lesson',st:'extra',ti:'x'+c.p});});
+ myChg().forEach(function(c){if(c.d===ds&&c.st==='extra'&&!L.some(function(x){return x.p===c.p;})&&BELLS[c.p-1])L.push({s:BELLS[c.p-1][0],e:BELLS[c.p-1][1],name:c.name||'שיעור נוסף',room:c.room||'',tch:c.tch||'',col:colOf(c.name),kind:'lesson',st:'extra',ti:'x'+c.p});});
  if(!L.length)return [];
  var last=L.reduce(function(m,x){return x.e>m?x.e:m;},''),out=[],used={};
  BELLS.forEach(function(b){if(b[1]>last)return;var hit=L.filter(function(x){return x.s<b[1]&&x.e>b[0];});
@@ -3292,7 +3304,7 @@ function wkRel(ds){if(ds===today())return 'היום';if(ds===addD(today(),1))ret
  return 'יום '+DAYN[d.getDay()]+(w===0?' הזה':w===1?' בעוד שבוע':w===2?' בעוד שבועיים':w>2&&w<6?' בעוד '+w+' שבועות':' '+d.getDate()+'.'+(d.getMonth()+1));}
 function perT(h){var n=String(h||'').match(/\d+/g)||[];if(!n.length)return ['',''];var a=BELLS[+n[0]-1]||['',''],b=BELLS[+(n[1]||n[0])-1]||a;return [a[0],b[1]];}
 function sysUpd(){var t=today(),now=hhmm(),u=[];
- (S.chg||[]).forEach(function(c){var b=BELLS[c.p-1]||['',''];if(c.d<t||(c.d===t&&b[1]&&b[1]<=now))return;var nm=chgName(c),cx=c.st==='canceled',ex=c.st==='exam';
+ myChg().forEach(function(c){var b=BELLS[c.p-1]||['',''];if(c.d<t||(c.d===t&&b[1]&&b[1]<=now))return;var nm=chgName(c),cx=c.st==='canceled',ex=c.st==='exam';
   u.push({r:cx,t:cx?'ביטול שיעור':ex?'מבחן ב'+nm:(STL[c.st]||'שינוי'),n:cx||!ex?nm:'',s:ex?wkRel(c.d)+' · '+b[0]+'-'+b[1]+(c.room?' · חדר: '+c.room:''):wkRel(c.d)+' בשעה '+b[0]+(c.room&&!cx?' · חדר: '+c.room:''),o:c.d+b[0]});});
  shChg().forEach(function(c){if(c.d&&c.d<t)return;var tm=perT(c.h),rm=(c.x.match(/חדר:?\s*([^\s|]+)/)||[])[1]||'',ex=c.lab==='מבחן',sb=nice(c.sub);
   u.push({r:c.cx,t:c.cx?'ביטול שיעור':ex?'מבחן ב'+sb:c.lab,n:ex?'':sb,s:ex?wkRel(c.d||t)+' · '+tm[0]+'-'+tm[1]+(rm?' · חדר: '+rm:''):wkRel(c.d||t)+(tm[0]?' בשעה '+tm[0]:'')+(rm&&!c.cx?' · חדר: '+rm:''),o:(c.d||t)+tm[0]});});
@@ -3325,7 +3337,7 @@ function homeCal(){
  body+='<div class="cag"><b>'+fullDate(sel)+'</b>'+(hs?'<span class="muted small"> · '+esc(hs.n)+'</span>':'')+(ag.length?ag.map(function(m){return mkBtn(m,'cai');}).join(''):'<p class="muted small">אין מבחנים או מטלות ביום הזה.</p>')+'</div>';
  return '<div class="hcal2"><div class="hch"><div class="seg"><button class="'+(HCAL.m==='w'?'on':'')+'" data-act="hcm" data-m="w">שבועי</button><button class="'+(HCAL.m==='m'?'on':'')+'" data-act="hcm" data-m="m">חודשי</button></div><div class="nvv"><button data-act="hco" data-n="-1" aria-label="הקודם">›</button><b>'+lab+'</b><button data-act="hco" data-n="1" aria-label="הבא">‹</button></div></div><div class="lgd"><span><i style="background:#ef4444"></i>מבחן</span><span><i style="background:#22c55e"></i>מטלה</span></div>'+body+'</div>';
 }
-function lsCx(ds,x){var p=pOf(x.s);if((S.chg||[]).some(function(c){return c.d===ds&&c.p===p&&c.st==='canceled';}))return true;
+function lsCx(ds,x){var p=pOf(x.s);if(myChg().some(function(c){return c.d===ds&&c.p===p&&c.st==='canceled';}))return true;
  return shChg().some(function(c){if(c.d!==ds||!c.cx)return false;var t=perT(c.h);return t[0]&&x.s<t[1]&&x.e>t[0];});}
 function dayPlan(){var t=today(),now=hhmm();for(var i=0;i<10;i++){var ds=addD(t,i),dw=pd(ds).getDay();if(dw>4||holOn(ds))continue;
  var L=lessonsOf(dw).filter(function(x){return !lsCx(ds,x);}).sort(function(a,b){return a.s<b.s?-1:1;});if(!L.length)continue;
