@@ -1239,7 +1239,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='71';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='72';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -2048,11 +2048,12 @@ function shChg(){var t=today(),out=[],cur='',k=shKeys(),G=(S.shpx||S.sh.px||{}).
   if(/^מעודכן/.test(x)||!x)return;
   if(!shLineMine(x))return;
   var hr=(x.match(/^שעו?רי?ם?\s*([\d\s\-–]+)\|/)||[])[1],body=x.replace(/^[^|]*\|\s*/,'');
+  (body.match(/[\s\S]*?(?:ביטול שיעור|ביטול|בוטל|לחדר:?\s*\S+|$)(?:\s+|$)/g)||[body]).forEach(function(body){body=body.trim();if(!body)return;
   var sub='';G.concat((S.sh.grp||[]).map(function(q){var p=q.split('|');return {sub:p[0],tch:p[1]};})).forEach(function(g){if(!sub&&g.sub&&body.indexOf(g.sub)>=0)sub=g.sub.replace(/\s*\d+$/,'');});
   var cx=/ביטול|בוטל/.test(body),ex=/מבחן/.test(body),lab=cx?'בוטל':ex?'מבחן':/חדר/.test(body)?'שינוי חדר':'שינוי';
   var nums=(String(hr||'').match(/\d+/g)||[]).map(Number),ps=[];if(nums.length)for(var q=nums[0];q<=nums[nums.length-1];q++)ps.push(q);
   if(!ex&&!chgMine(cur,ps,sub,'',body,false))return;
-  out.push({d:cur,h:hr?String(hr).trim():'',cx:cx,lab:lab,sub:nice(sub||body.split(' ').slice(-3).join(' ')),x:body.replace(/תהליכים ביוטכנולוגי\S*/g,'ביוטכנולוגיה')});});
+  out.push({d:cur,h:hr?String(hr).trim():'',cx:cx,lab:lab,sub:nice(sub||body.split(' ').slice(-3).join(' ')),x:body.replace(/תהליכים ביוטכנולוגי\S*/g,'ביוטכנולוגיה')});});});
  return out;}
 function dayMarks(ds){var a=[];myChg().forEach(function(c){if(c.d===ds){var b=BELLS[c.p-1]||[''];a.push({k:'kc',t:(c.st==='canceled'?'בוטל: ':'שינוי: ')+chgName(c),c:c.st==='canceled'?'#fee2e2':'#fef3c7',f:c.st==='canceled'?'#b91c1c':'#b45309',s:b[0],full:(STL[c.st]||'שינוי')+': '+chgName(c)+(c.room?' · חדר '+c.room:'')});}});
  shChg().forEach(function(c){if(c.d===ds)a.push({k:'kc',t:c.lab+': '+c.sub,c:c.cx?'#fee2e2':'#fef3c7',f:c.cx?'#b91c1c':'#b45309',s:c.h?'שעה '+c.h:'',full:c.lab+': '+c.sub+(c.h?' · שעה '+c.h:'')});});allEvents().forEach(function(e){if(e.d===ds){var c=e.type==='exam'?colOf(exSubj(e)):'#94a3b8';a.push({k:e.type==='exam'?'kx':'kv',t:exSubj(e)||e.t,id:e.id,c:bgOf(c),f:fgOf(c),s:e.s,full:e.t});}});S.hw.forEach(function(h){if(!h.done&&h.due===ds)a.push({k:'kh',t:h.t,c:'#dbeafe',f:'#1d4ed8',full:h.t});});return a;}
@@ -2164,7 +2165,7 @@ function ttWeek(dow){
  var ds=wkDate(dow),SC=shChg().filter(function(c){return c.d===ds&&c.h;}),L=lessonsOf(dow).map(function(x){var p=(S.tt[dow][x.ti]||{}).p||pOf(x.s),c=chgFor(ds,p)[0];x.p=p;x.col=colOf(x.name);
   SC.forEach(function(q){var n=String(q.h).match(/\d+/g)||[],a=+n[0],b=+(n[1]||n[0]);if(p>=a&&p<=b){x.st=q.cx?'canceled':q.lab==='מבחן'?'exam':'moved';}});if(c){x.st=c.st;x.sub=c.tch||'';if(c.room&&c.room!==x.room){x.room=c.room;x.nr=1;}}return x;});
  myChg().forEach(function(c){if(c.d===ds&&c.st==='extra'&&!L.some(function(x){return x.p===c.p;})&&BELLS[c.p-1])L.push({s:BELLS[c.p-1][0],e:BELLS[c.p-1][1],name:c.name||'שיעור נוסף',room:c.room||'',tch:c.tch||'',col:colOf(c.name),kind:'lesson',st:'extra',ti:'x'+c.p});});
- exSlots(ds).forEach(function(q,n){L=L.filter(function(x){return !(x.s<q.e&&x.e>q.s);});var nm=exSubj(q.ev);L.push({s:q.s,e:q.e,name:'מבחן ב'+nm,room:q.ev.room||'',tch:'',col:colOf(nm),kind:'lesson',st:'exam',ti:'e'+n});});
+ exSlots(ds).forEach(function(q,n){var gone=[];L.forEach(function(x){if(x.s<q.e&&x.e>q.s&&gone.indexOf(x.name)<0)gone.push(nice(x.name));});var cnt=Math.max(1,Math.round(mins(q.s,q.e)/45)),parts=[];for(var z=0;z<cnt;z++)parts.push([q.s,q.e]);L=L.filter(function(x){return !(x.s<q.e&&x.e>q.s);});var nm=exSubj(q.ev);L.push({s:q.s,e:q.e,name:'מבחן ב'+nm,room:q.ev.room||'',parts:parts,tch:gone.length?'במקום שיעור רגיל: '+gone.join(', '):'',col:colOf(nm),kind:'lesson',st:'exam',ti:'e'+n});});
  if(!L.length)return [];
  var last=L.reduce(function(m,x){return x.e>m?x.e:m;},''),out=[],used={};
  BELLS.forEach(function(b){if(b[1]>last)return;var hit=L.filter(function(x){return x.s<b[1]&&x.e>b[0];});
@@ -3355,7 +3356,7 @@ function nowCard(){var m=myDay();
   '<div class="mda"><input id="mdin" placeholder="להוסיף משהו להיום..." enterkeyhint="done"><button data-act="mdadd" aria-label="הוספה">+</button></div></div>';}
 function viewDash(){
  var t=today(),lim=addD(t,10),n=Date.now(),up=sysUpd(),exs=allEvents().filter(function(e){return e.type==='exam'&&e.d<=lim&&Date.parse(e.d+'T'+(e.e||e.s)+':00')>=n;}).sort(function(a,b){return (a.d+a.s)<(b.d+b.s)?-1:1;});
- var ud='<div class="hrow flat sm"><div class="hrk">עדכוני מערכת:</div>'+(up.length?up.slice(0,5).map(function(u){return '<div class="hu2"><div><b class="'+(u.r?'rd':'')+'">'+esc(u.t)+'</b>'+(u.n?' '+esc(u.n):'')+'</div><small>'+esc(u.s)+'</small><small class="muted" style="display:block;font-size:10px">v'+APPV+' · '+esc(u.raw||'')+'</small>'+'</div>';}).join('')+(up.length>5?'<small class="muted">ועוד '+(up.length-5)+'</small>':''):'<span class="okmsg">✓ אין שינויים</span>')+'</div>';
+ var ud='<div class="hrow flat sm"><div class="hrk">עדכוני מערכת:</div>'+(up.length?up.slice(0,5).map(function(u){return '<div class="hu2"><div><b class="'+(u.r?'rd':'')+'">'+esc(u.t)+'</b>'+(u.n?' '+esc(u.n):'')+'</div><small>'+esc(u.s)+'</small>'+'</div>';}).join('')+(up.length>5?'<small class="muted">ועוד '+(up.length-5)+'</small>':''):'<span class="okmsg">✓ אין שינויים</span>')+'</div>';
  var ex='<div class="hrow flat sm"><div class="hrk">'+(exs.length>1?'המבחנים הקרובים:':'המבחן הבא:')+'</div>'+(exs.length?exs.map(function(e){return '<button class="exr" data-act="exd" data-id="'+esc(e.id)+'"><div><b>'+esc(exSubj(e))+'</b><div class="hrs">'+wkRel(e.d)+' · '+e.s+(e.e?'–'+e.e:'')+(e.room?' · חדר '+esc(e.room):'')+'</div></div><span class="bpill">'+cdShort(e)+'</span></button>';}).join(''):'<span class="muted small">אין מבחנים ב-10 הימים הקרובים</span>')+'</div>';
  return buddyHead()+(SHELLUPD?'<button class="upd" data-act="shellupd">יש עדכון לאפליקציה עצמה. לחצו להורדה</button>':'')+homeCal()+ud+ex+nowCard();
 }
@@ -5632,6 +5633,19 @@ viewConv=function(){var c=MB.conv,top=function(t,s){return '<div class="mtop"><b
  };
  /* ===== end practice patch ===== */
 
+ /* ----- five minutes before the exam ----- */
+ var CRAM=[['1. מהי לאומיות','לכל עם זכות למדינה משלו. <b>לאום</b> = עם שרוצה הגדרה עצמית ומוסדות.','12–19'],
+  ['2. מה מאחד','ערכים פוליטיים, או תרבות: שפה, עבר, דת, מוצא. רנאן: עבר משותף ורצון להמשיך יחד.','15, 31'],
+  ['3. למה צמחה','נאורות ורומנטיקה, המהפכה הצרפתית, נפוליאון, עיור וחילון.','20–39'],
+  ['4. נפוליאון','<b>קידם:</b> חירות, שוויון, איחוד נסיכויות. <b>עיכב:</b> מיסים, חיילים, כיבוש.','28–30'],
+  ['5. שלבים','הגדרה ותרבות ← הפצה ← מאבק ← המדינה מחזקת זהות. 1848 נכשל: לא היה בעל ברית עם צבא.','45–50'],
+  ['6. איטליה','מאציני (רעיון), קאבור (מדיניות), גריבלדי (צבא). 1861, 1866, 1870.','51–57'],
+  ['7. ציונות','חילון, אנטישמיות, מצוקת יהודי מזרח אירופה, תנועות לאומיות אחרות.','72–88'],
+  ['8. הרצל','"מדינת היהודים" 1896, באזל 1897, אוגנדה 1903 (הקונגרס השישי).','89–107']];
+ ACT.h3_cram=function(){sfx('tap');app.innerHTML='<div class="wrap lesson h3"><div class="lh"><button class="x" data-act="h3_hub" aria-label="יציאה">'+XSVG+'</button></div><h2 class="qtitle">⚡ 5 דקות לפני המבחן</h2>'+
+  CRAM.map(function(c){return '<div class="h3-card"><span class="h3-pg">עמ׳ '+c[2]+'</span><b>'+c[0]+'</b><p>'+c[1]+'</p></div>';}).join('')+
+  '<div class="h3-card"><b>מבנה תשובה</b><p>1. עמדה<br>2. שניים-שלושה נימוקים<br>3. מקור + עמוד<br>4. מה המקור מראה ולמה זה תומך<br>5. משפט סיכום</p><p><b>מקור:</b> ציור, כרוז, שיר או מפה. תרשים זרימה לא נחשב. 3 שאלות, עונים על 2.</p></div></div>';window.scrollTo(0,0);};
+ var hubC=hub;hub=function(){var r=hubC.apply(this,arguments),h=app.querySelector('.h3-head');if(h)h.insertAdjacentHTML('afterend','<button class="btn h3-cramb" data-act="h3_cram" style="margin:0 0 12px">⚡ 5 דקות לפני המבחן</button>');return r;};
  /* ===== styles ===== */
  var css=document.createElement('style');
  css.textContent=
