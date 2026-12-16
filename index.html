@@ -1229,6 +1229,15 @@ html .nav button svg{width:30px;height:30px}
 .nav button.on{--i1:#3b82f6;--i2:#93c2ff;--i3:#2563c9}
 .nav .i1{fill:var(--i1)}.nav .i2{fill:var(--i2)}.nav .i3{fill:var(--i3)}.nav .s1{stroke:var(--i1)}.nav .s3{stroke:var(--i3)}
 html .nav button.on{background:#eef5ff;border-color:#bcd8fb;box-shadow:none}
+/* timetable stickers: white, above the room */
+.tb .side{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.tb .stks{display:flex;gap:4px}
+.tb .stk{background:#fff;border:2px solid #fff;border-radius:8px;padding:0 7px;font-size:12px;font-weight:900;line-height:18px;white-space:nowrap;box-shadow:0 3px 8px rgba(15,23,42,.28);transform:rotate(-2deg);transform-origin:left center;color:#b91c1c}
+.tb .stk.nroom{color:#c2410c}
+.tb .stk.st-moved,.tb .stk.st-substitute,.tb .stk.st-extra{color:#1d4ed8}
+.tchips{scrollbar-width:none}.tchips::-webkit-scrollbar{display:none}
+.tb.dbl .r2{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tb .rrow{display:flex;align-items:center;gap:5px}
 </style>
 
 <div id="app"></div>
@@ -1253,7 +1262,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='77';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='78';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -2196,14 +2205,14 @@ function viewCal(){
  var s0=pd(wkDate(0)),s4=pd(wkDate(4)),wl=WOFF===0?'השבוע':WOFF===1?'שבוע הבא':WOFF===-1?'שבוע שעבר':WOFF>0?'בעוד '+WOFF+' שבועות':'לפני '+(-WOFF)+' שבועות';
  var wn='<div class="wkn"><button data-act="wkw" data-n="-1" aria-label="שבוע קודם">›</button><b>'+wl+' <span>'+s0.getDate()+'.'+(s0.getMonth()+1)+' – '+s4.getDate()+'.'+(s4.getMonth()+1)+'</span></b><button data-act="wkw" data-n="1" aria-label="שבוע הבא">‹</button></div>';
  var ds=wkDate(WKD),now=hhmm(),isT=ds===today(),arr=ttWeek(WKD),hol0=holOn(ds),hol=hol0&&!HOLSEE[ds]?hol0:null;
- var ev=allEvents().filter(function(e){return e.d===ds;}).map(function(e){return '<button class="tchip'+(e.type==='exam'?' ex':'')+'" data-act="exd" data-id="'+esc(e.id)+'">'+(e.type==='exam'?'מבחן: ':'')+esc(exSubj(e))+' · '+e.s+(e.room0?' · '+(e.nr?'חדר חדש ':'חדר ')+esc(e.room0):'')+'</button>';}).join('');
+ var ev=allEvents().filter(function(e){return e.d===ds&&e.type!=='exam';}).map(function(e){return '<button class="tchip'+(e.type==='exam'?' ex':'')+'" data-act="exd" data-id="'+esc(e.id)+'">'+(e.type==='exam'?'מבחן: ':'')+esc(exSubj(e))+' · '+e.s+(e.room0?' · '+(e.nr?'חדר חדש ':'חדר ')+esc(e.room0):'')+'</button>';}).join('');
  var body=arr.length?arr.map(function(x){var m=mins(x.s,x.e),live=!hol&&isT&&x.s<=now&&now<x.e,cls=live?' live':'';
   var tm='<div class="tt"><span>התחלה:</span><b>'+x.s+'</b><span>סיום:</span><b>'+x.e+'</b></div>';
   if(x.kind==='break')return m<=5?'':'<div class="tb brk'+cls+'" data-u=".32"><span>הפסקה של '+m+' דקות</span></div>';
   if(x.kind==='free')return '<div class="tb free'+cls+'" data-u="'+(m>50?1.85*Math.round(m/45)/2:1)+'">'+tm+'<div class="tx"><b>'+(m>45?'שעות חופשיות':'שעה חופשית')+'</b></div></div>';
   var dbl=x.parts&&x.parts.length>1;
-  return '<div class="tb'+cls+(dbl?' dbl':'')+(x.st==='canceled'?' cx':'')+(x.st==='extra'?' xt':'')+'" data-u="'+(dbl?1.85*x.parts.length/2:1)+'" style="--c:'+bgOf(x.col)+';--fg:'+fgOf(x.col)+'">'+tm+'<div class="tx"><div class="r1"><b>'+esc(x.name)+'</b>'+(x.room?'<span class="rm'+(x.nr?' nr':'')+'">'+(x.nr?'חדר חדש: ':'')+esc(x.room)+'</span>':'')+'</div>'+
-   (x.tch?'<div class="r2">'+esc(x.tch)+'</div>':'')+'</div>'+(x.st&&!(x.st==='exam'&&x.nr)?'<span class="stb">'+STL[x.st]+(x.sub&&x.st==='substitute'?': '+esc(x.sub):'')+'</span>':'')+'</div>';}).join(''):'<p class="muted" style="margin:auto">אין לימודים ביום '+DAYN[WKD]+'.</p>';
+  return '<div class="tb'+cls+(dbl?' dbl':'')+(x.st==='canceled'?' cx':'')+(x.st==='extra'?' xt':'')+'" data-u="'+(dbl?1.85*x.parts.length/2:1)+'" style="--c:'+bgOf(x.col)+';--fg:'+fgOf(x.col)+'">'+tm+'<div class="tx"><div class="r1"><b>'+esc(x.name)+'</b>'+'</div>'+
+   (x.tch?'<div class="r2">'+esc(x.tch)+'</div>':'')+'</div>'+(x.st||x.room?'<div class="side">'+(x.st?'<div class="stks"><span class="stk st-'+x.st+'">'+STL[x.st]+(x.sub&&x.st==='substitute'?': '+esc(x.sub):'')+'</span></div>':'')+(x.room?'<div class="rrow">'+(x.nr?'<span class="stk nroom">חדר חדש</span>':'')+'<span class="rm">'+esc(x.room)+'</span></div>':'')+'</div>':'')+'</div>';}).join(''):'<p class="muted" style="margin:auto">אין לימודים ביום '+DAYN[WKD]+'.</p>';
  return topbar('מערכת שעות')+wn+'<div class="modes ttd wkt">'+tabs+'</div>'+(hol0&&!hol?'<div class="holbar"><span>'+(/חנוכה/.test(hol0.n)?'🕎 ':'🌴 ')+esc(hol0.n)+': זו המערכת הרגילה, אין לימודים בפועל</span><button class="link" data-act="holhide" data-d="'+ds+'">הסתרה</button></div>':'')+(ev?'<div class="tchips">'+ev+'</div>':'')+'<div class="ttw'+(hol?' hol':'')+'" id="ttw">'+body+(hol?holHTML(hol,ds):'')+'</div>';
 }
 function fitTT(){var w=document.getElementById('ttw');if(!w)return;var nv=document.querySelector('.nav'),nh=nv?nv.getBoundingClientRect().height+22:90;
@@ -5918,7 +5927,7 @@ var allEventsR=allEvents;allEvents=function(){return allEventsR().map(function(e
  c.room=c.nr?r+' · חדר חדש! (בדרך כלל '+u+')':r||(u?u+' (החדר הרגיל)':'');return c;});};
 var ttWeekR=ttWeek;ttWeek=function(dow){var ds=wkDate(dow),out=ttWeekR(dow),SC=shChg().filter(function(c){return c.d===ds&&!c.cx&&c.h;}),ex=exSlots(ds);
  return out.map(function(x){
-  if(x.st==='exam'&&String(x.ti).charAt(0)==='e'){var q=ex[+String(x.ti).slice(1)];if(!q)return x;var ev=q.ev,y=Object.assign({},x,{room:ev.room0||'',nr:ev.nr});if(ev.nr){y.tch='בדרך כלל: '+ev.usual+(x.tch?' · '+x.tch:'');if((y.parts||[]).length<2)y.parts=[[y.s,y.e],[y.s,y.e]];}return y;}
+  if(x.st==='exam'&&String(x.ti).charAt(0)==='e'){var q=ex[+String(x.ti).slice(1)];if(!q)return x;var ev=q.ev,y=Object.assign({},x,{room:ev.room0||'',nr:ev.nr});if(ev.nr){y.tch='בדרך כלל: '+ev.usual+(x.tch?' · '+x.tch:'');}return y;}
   if(x.kind!=='lesson')return x;
   SC.forEach(function(c){var m=c.x.match(/(?:לחדר|חדר):?\s*([^\s|]+)/),n=String(c.h).match(/\d+/g)||[],a=+n[0],b=+(n[1]||n[0]);if(m&&x.p>=a&&x.p<=b&&rmKey(c.sub)===rmKey(x.name)&&!rmSame(m[1],x.room))x=Object.assign({},x,{room:m[1],nr:1});});
   return x;});};
