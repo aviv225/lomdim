@@ -1418,7 +1418,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='88';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='89';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -6858,7 +6858,7 @@ function mdMerge(list){
 function mdCard(){
  if(!NB||!NB.mdInfo)return '';var i=mdInfo(),dr=NB.driveInfo?Drv():{on:false};
  return '<div class="card"><b>מודל בית הספר</b><p class="muted small">כל הקבצים והסיכומים מכל הקורסים נשמרים לבד בתיקייה בדרייב (תיקייה לכל מקצוע), ומטלות נכנסות למטלות. מתחברים בדף של מודל עצמו, והסיסמה לא נשמרת באפליקציה. רק קוראים, לא מגישים כלום. הורדה ברקע רק בוויי־פיי.</p>'+
-  (i.on?'<p class="small">'+(i.err?'<span class="bad">'+esc(MDERR[i.err]||i.err)+'</span>':'<span class="okline">✓ מחובר</span> <span class="muted">'+(i.last?'סונכרן '+ago(i.last)+' · '+(i.n||0)+' פריטים · '+(i.saved||0)+' נשמרו בדרייב'+(i.pending?' · '+i.pending+' מחכים':''):'')+'</span>')+'</p>'+(!dr.on?'<p class="muted small">צריך לבחור תיקייה בדרייב (בכרטיס שמעל) כדי שהקבצים יישמרו.</p>':'')+'<div class="r2b"><button class="btn'+(i.err&&i.err!=='nodrive'?'':' ghost')+'" data-mdk="login">התחברות מחדש</button><button class="btn ghost" data-mdk="sync">סנכרון עכשיו</button><button class="btn ghost" data-mdk="out">ניתוק</button></div>'
+  (i.on?'<p class="small">'+(i.err?'<span class="bad">'+esc(MDERR[i.err]||i.err)+'</span>':'<span class="okline">✓ מחובר</span> <span class="muted">'+(i.last?'סונכרן '+ago(i.last)+' · '+(i.n||0)+' פריטים · '+(i.saved||0)+' נשמרו בדרייב'+(i.pending?' · '+i.pending+' מחכים':''):'')+'</span>')+'</p>'+(!dr.on?'<p class="bad small">עוד לא נבחרה תיקייה בדרייב, ובלי זה שום קובץ לא נשמר.</p><div class="r2b"><button class="btn" data-shdrv="on">בחירת תיקייה בדרייב</button></div>':'')+'<div class="r2b"><button class="btn'+(i.err&&i.err!=='nodrive'?'':' ghost')+'" data-mdk="login">התחברות מחדש</button><button class="btn ghost" data-mdk="sync">סנכרון עכשיו</button><button class="btn ghost" data-mdk="out">ניתוק</button></div>'
   :'<div class="r2b"><button class="btn" data-mdk="login">חיבור מודל</button></div>')+'</div>';
 }
 var viewSrcMd=viewSrc;viewSrc=function(){var h=viewSrcMd(),c=mdCard(),k=h.indexOf('<div class="card">');return k<0?h+c:h.slice(0,k)+c+h.slice(k);};
