@@ -1418,7 +1418,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='87';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='88';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -2831,8 +2831,8 @@ function hwBlock(){
   (o.length?hwGroups(o.slice(0,8),false)+(o.length>8?'<button class="link" style="display:block;margin:2px auto 8px" data-act="tab" data-t="hw">ועוד '+(o.length-8)+' מטלות ←</button>':''):'<div class="empty">אין מטלות פתוחות. אפשר לנוח 🎉</div>');
 }
 var HWK={c:'קלאסרום',h:'שיעורי בית',m:'מודל ומשוב'},HWI={c:'🏫',h:'📚',m:'🎓'};
-function hwKind(h){return h.src==='classroom'?'c':h.src==='moodle'||h.src==='mashov'?'m':'h';}
-function hwGroups(list,full){return ['c','h','m'].map(function(k){var a=list.filter(function(h){return hwKind(h)===k;});if(!a.length)return '';
+function hwKind(h){return h.src==='classroom'?'c':h.src==='moodle'||h.src==='mashov'?'m':h.src==='ofek'?'o':'h';}
+function hwGroups(list,full){return ['c','o','h','m'].map(function(k){var a=list.filter(function(h){return hwKind(h)===k;});if(!a.length)return '';
  return '<div class="hwk hwk-'+k+'"><div class="hwkh"><i>'+HWI[k]+'</i><b>'+HWK[k]+'</b><span>'+a.length+'</span></div>'+a.map(function(h){return hwRow(h,full);}).join('')+'</div>';}).join('');}
 var HWTAB='t';
 function hwTimeList(list,full){var t=today(),tm=addD(t,1),wk=addD(t,7),now=Date.now(),G={late:[],td:[],tm:[],wk:[],lt:[],nd:[]};
@@ -2912,7 +2912,7 @@ function inbNew(){return S.inbox.filter(function(x){return x.st==='new';});}
 function findDue(s,base){
  s=String(s||'');var b=base?new Date(base):new Date(),t=dstr(b),m;
  if((m=s.match(/(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?/))){var d=+m[1],mo=+m[2],y=m[3]?(+m[3]<100?2000+ +m[3]:+m[3]):b.getFullYear();
-  if(d>=1&&d<=31&&mo>=1&&mo<=12){var r=y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0');if(!m[3]&&r<addD(t,-60))r=(y+1)+r.slice(4);return r;}}
+  if(d>=1&&d<=31&&mo>=1&&mo<=12){var r=y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0');if(!m[3]&&r<addD(t,-120))r=(y+1)+r.slice(4);return r;}}
  if(/מחרתיים/.test(s))return addD(t,2);
  if(/(^|[^א-ת])מחר/.test(s))return addD(t,1);
  if(/(^|[^א-ת])היום/.test(s))return t;
@@ -3234,6 +3234,12 @@ function takeNative(){
   else if(ev.k==='inbox'){inbAdd(ev.it);}
   else if(ev.k==='sh'){S.sh.rows=(ev.rows||[]).slice(0,400);S.sh.cls=ev.cls||S.sh.cls;S.sh.at=Date.now();shRefresh();}
   else if(ev.k==='ms'){var mn=msMerge(ev.data);if(mn)toast('נוספו '+mn+' שיעורי בית ממשוב');}
+  else if(ev.k==='drive'){toast('הדרייב מחובר');setTimeout(drvPush,300);}
+  else if(ev.k==='share'){S.shq=S.shq||[];S.shq.push({text:ev.text||'',subject:ev.subject||'',files:ev.files||[]});}
+  else if(ev.k==='of'){var on=ofMerge(ev.data);if(on)toast('נוספו '+on+' מטלות מאופק');}
+  else if(ev.k==='mdlc'){var mn=mdMerge(ev.data);if(mn)toast('נוספו '+mn+' חומרים מהמודל');}
+  else if(ev.k==='mdllogin'){toast(ev.r?(MDERR[ev.r]||'שגיאה: '+ev.r):'מודל מחובר!');if(!ev.r)VIEW='src';}
+  else if(ev.k==='oflogin'){toast(ev.r?(OFERR[ev.r]||'שגיאה: '+ev.r):'אופק מחובר!');if(!ev.r)VIEW='src';}
   else if(ev.k==='mslogin'){toast(ev.r?(MSERR[ev.r]||'שגיאה: '+ev.r):'משוב מחובר!');if(!ev.r)VIEW='src';}
   else if(ev.k==='mdl'){if(ev.url){S.ics.url=ev.url;S.ics.last=0;S.ics.err=0;toast('מודל מחובר!');setTimeout(function(){icsSync(true);},300);}}
   else if(ev.k==='shlogin'){toast(ev.r?(SHERR[ev.r]||'שגיאה: '+ev.r):'שחף מחובר!');if(!ev.r)VIEW='src';}
@@ -3244,13 +3250,13 @@ function takeNative(){
   else if(ev.k==='tdone'){tfin(ev.mode,+ev.end,true,+ev.mins||0);}
  });
  if(xp)toast('סימנת '+xp+' משימות מהווידג׳ט');
- save();if(!L&&!T)render();
+ save();if(!L&&!T)render();if(S.shq&&S.shq.length)setTimeout(shOpen,200);
 }
-window.lomdimResume=function(){takeNative();icsSync(false);gcAuto();shAuto();msAuto();if(VIEW==='src'&&!L&&!T)render();};
+window.lomdimResume=function(){takeNative();icsSync(false);gcAuto();shAuto();msAuto();if(typeof ofAuto==='function')ofAuto();if(typeof shOpen==='function'){shOpen();drvPush();}if(VIEW==='src'&&!L&&!T)render();};
 window.lomdimOpen=function(v){if(L||T)return;VIEW=v;render();window.scrollTo(0,0);};
 window.appBack=function(){
  if(L||T){if(!appBack.arm||Date.now()-appBack.arm>2500){appBack.arm=Date.now();toast('לחיצה נוספת על חזרה תצא מהשיעור');return true;}L=null;T=null;VIEW='course';render();return true;}
- var up={att:'home',forum:(String(FK).indexOf('w:')===0?'hw':'msgs'),msgs:'home',mail:'msgs',conv:CONVBACK,course:'courses',newc:'courses',hw:'home',tt:'cal',grades:'profile',src:'profile',room:'home'}[VIEW];
+ var up={att:'home',forum:(String(FK).indexOf('w:')===0?'hw':'msgs'),msgs:'home',mail:'msgs',conv:CONVBACK,course:'courses',newc:'courses',hw:'home',tt:'cal',grades:'profile',src:'profile',mats:'src',room:'home'}[VIEW];
  if(up){VIEW=up;render();window.scrollTo(0,0);return true;}
  if(VIEW!=='home'){VIEW='home';render();window.scrollTo(0,0);return true;}
  return false;
@@ -6660,6 +6666,212 @@ ACT.ndel=function(i,el){var r=lesRec(),was=r.notes;r.notes=was.filter(function(x
 document.addEventListener('input',function(e){if(e.target.id!=='lsum')return;var r=lesRec();r.sum=e.target.value;r.sumAt=today();save();});
 document.addEventListener('keydown',function(e){if(e.target.id==='lnote'&&e.key==='Enter')ACT.nadd();});
 var tabP=ACT.tab;ACT.tab=function(i,el){var t=el.dataset.t;if(t==='profile')PTAB='x';if(t==='ach')BM=null;if(t==='exams')PTAB='x';return tabP.apply(this,arguments);};
+/* ---------- Ofek (CET) ---------- */
+SRCN.ofek='אופק';SRCC.ofek='#2563eb';HWK.o='אופק';HWI.o=HWI.c;
+var OFERR={expired:'החיבור פג. צריך להתחבר שוב',no_answer:'אין תשובה מאופק. בדוק אינטרנט'},OFBUSY=0;
+function ofInfo(){try{return JSON.parse(NB.ofInfo());}catch(e){return {on:false};}}
+window.lomdimOfSync=function(){OFBUSY=0;takeNative();if(VIEW==='src'&&!L&&!T)render();};
+function ofAuto(){if(!NB||!NB.ofInfo||OFBUSY)return;var i=ofInfo();if(i.on&&Date.now()-(i.last||0)>30*60000){OFBUSY=1;NB.ofSync('lomdimOfSync');}}
+function ofSubj(w){return nice(subjOf(w.c+' '+w.t))||w.c||'';}
+function ofMerge(list){
+ var n=0;S.ofw=S.ofw||{};
+ (list||[]).forEach(function(w){
+  var id='of_'+w.id,due=String(w.due||'').slice(0,10),h=hwById(id);
+  if(h){if(!h.done&&due&&h.due!==due)h.due=due;if(w.done&&!h.done)hwSet(h,true);h.url=w.url;}
+  else if(!w.done&&!S.ofw[id]){S.ofw[id]=1;S.hw.push({id:id,t:String(w.t||'מטלה').slice(0,120),subj:ofSubj(w),due:due,dueT:String(w.due||'').slice(11,16),done:false,src:'ofek',url:w.url||'',desc:(w.graded?'מטלה עם ציון':'מטלה בלי ציון')+(w.c?'\n'+w.c:'')+(w.teacher?'\nמורה: '+w.teacher:''),ct:w.ct||''});n++;}
+  if(w.score!=null){var g=S.grades.filter(function(x){return x.id===id;})[0];if(g)g.score=w.score;else S.grades.push({id:id,subj:ofSubj(w),name:w.t,score:w.score,w:1,date:w.sd||today(),src:'ofek'});}
+ });
+ return n;
+}
+function ofCard(){
+ if(!NB||!NB.ofInfo)return '';var i=ofInfo();
+ return '<div class="card"><b>אופק (מטח)</b><p class="muted small">מטלות וציונים נמשכים מאתר אופק כל כמה שעות. מתחברים בדף של אופק עצמו, והסיסמה לא נשמרת באפליקציה. רק קוראים, לא פותחים ולא מגישים כלום.</p>'+
+  (i.on?'<p class="small">'+(i.err?'<span class="bad">'+esc(OFERR[i.err]||i.err)+'</span>':'<span class="okline">✓ מחובר</span> <span class="muted">'+(i.last?'סונכרן '+ago(i.last)+' · '+(i.n||0)+' מטלות':'')+'</span>')+'</p><div class="r2b"><button class="btn'+(i.err?'':' ghost')+'" data-ofk="login">התחברות מחדש</button><button class="btn ghost" data-ofk="sync">סנכרון עכשיו</button><button class="btn ghost" data-ofk="out">ניתוק</button></div>':'<button class="btn" data-ofk="login">חיבור אופק</button>')+'</div>';
+}
+var viewSrcOf=viewSrc;viewSrc=function(){var h=viewSrcOf(),c=ofCard(),k=h.indexOf('<div class="card">');return k<0?h+c:h.slice(0,k)+c+h.slice(k);};
+document.addEventListener('click',function(e){
+ var b=e.target.closest&&e.target.closest('[data-ofk]');if(!b)return;var a=b.getAttribute('data-ofk');
+ if(a==='login')NB.ofLogin();
+ else if(a==='sync'){OFBUSY=1;toast('מסנכרן...');NB.ofSync('lomdimOfSync');}
+ else{NB.ofLogout();toast('אופק נותק');render();}
+});
+document.addEventListener('visibilitychange',function(){if(!document.hidden)ofAuto();});
+setTimeout(function(){ofAuto();takeNative();},1500);
+/* ---------- share to Lomdim (WhatsApp and any app): sorts itself, saves to Drive ---------- */
+S.shq=S.shq||[];S.mats=S.mats||[];
+var SHCAT=[{k:'task',l:'מטלה להגשה',d:1},{k:'mat',l:'חומר לימודי'},{k:'exam',l:'מבחן או תאריך חשוב',d:1,req:1},{k:'event',l:'אירוע (טקס, טיול, פגישה)',d:1,req:1},{k:'form',l:'טופס או אישור',d:1},{k:'note',l:'הודעה לשמירה'}];
+var SHS={cat:'task',title:'',subj:'',due:''},SHLAST=null,SHT=0,DRVBUSY={};
+function shCatOf(k){return SHCAT.filter(function(x){return x.k===k;})[0];}
+function shLink(t){var m=String(t||'').match(/https?:\/\/[^\s<>"')]+/);return m?m[0]:'';}
+function shKind(f){var m=f.m||'';return /^image\//.test(m)?'תמונה':/^video\//.test(m)?'סרטון':/^audio\//.test(m)?'הקלטה':/pdf/.test(m)?'PDF':'קובץ';}
+function shFilesHTML(fs){return (fs&&fs.length)?'<div class="shf">'+fs.map(function(f){return '<button class="btn ghost" data-shf="'+esc(f.n)+'">'+shKind(f)+': '+esc(f.t)+'</button>';}).join('')+'</div>':'';}
+/* WhatsApp adds "[18/12/2026, 14:03] Name:" in front of each message: it is not a due date */
+function shClean(t){return String(t||'').replace(/^\s*\[?\d{1,2}[./]\d{1,2}[./]\d{2,4},?\s*\d{1,2}:\d{2}(?::\d{2})?\]?\s*-?\s*[^:\n]{1,40}:\s*/gm,'').trim();}
+function shGuess(it){
+ var t=String(it.subject||'').trim();
+ if(!t){var ls=shClean(it.text).split('\n').map(function(x){return x.replace(/https?:\/\/\S+/g,'').replace(/^[\s*_~>\-•]+|[*_]+/g,'').trim();}).filter(function(x){return x;}),gr=/^(בוקר|ערב|צהריים|אחה.?צ|לילה|שלום|היי|הי|חברים|תלמידים|הורים|dear|hi|hello)[\s\S]{0,25}$/i;t=ls.filter(function(x){return !gr.test(x);})[0]||ls[0]||'';}
+ if(!t&&it.files&&it.files[0])t=it.files[0].t.replace(/\.[^.]+$/,'');
+ return t.slice(0,70);
+}
+var SHFORM=/טופס|אישורון|אישור הורים|אישור יציאה|חתימת הורים|לחתום/,SHFURL=/forms\.gle|docs\.google\.com\/forms|rishum\.app|questionnaire/i,SHEVENT=/טקס|טיול|אסיפת הורים|אסיפה|ערב הורים|פגישות?|אודישנ|מופע|הרצאה|מפגש|זום|תחרות|סיור|התכנסות|יום ספורט|עולים לאוטובוס|הכנה עירונית|נקיים/,SHASK=/^[\s\S]{0,20}(מישהו|מי |האם|איך|מתי|למה|מה |איפה|כמה)|\?\s*(<[^>]*>)?\s*$/,SHTASKS=/להגיש|הגשה|מטלה|שיעורי? בית|תרגיל|עבוד(?:ה|ות|ת)|להחזיר לי|לפתור|summer task|homework|assignment|book report|due /i,SHTASKW=/להכין|להשלים|לענות|לסכם|לקרוא|לכתוב|להביא|למלא|read |write /i,SHEXAM=/מבחן|בוחן|מועד [אב](?![א-ת])/,SHTASK=SHTASKS,SHMAT=/מצגת|סיכום|חומר|דף עבודה|דפי עבודה|קישור|הקלטה|סרטון|מאמר|שקפים|חוברת|drive\.google|docs\.google|youtu|vimeo/i;
+/* learns from what the user chose (sheet or "שינוי"): a tiny word-count model, stays on the phone */
+S.shl=S.shl||{n:{},w:{}};
+function shTok(it){var t=shClean(it.text)+' '+(it.subject||''),a=(t.match(/[א-תa-zA-Z]{3,}/g)||[]).slice(0,60);
+ if(it.files&&it.files.length){a.push('~קובץ');it.files.forEach(function(f){a.push('~'+shKind(f));});}
+ if(shLink(t))a.push('~קישור');if(findDue(shClean(it.text),Date.now()))a.push('~תאריך');if(!shClean(it.text))a.push('~בליטקסט');return a;}
+function shLearn(it,cat){var m=S.shl;m.n[cat]=(m.n[cat]||0)+1;shTok(it).forEach(function(w){var o=m.w[w]=m.w[w]||{};o[cat]=(o[cat]||0)+1;});}
+function shGuessCat(it){
+ var m=S.shl,tot=0,ks=Object.keys(m.n);ks.forEach(function(k){tot+=m.n[k];});if(tot<5||ks.length<2)return null;
+ var tk=shTok(it),sc={};ks.forEach(function(k){var l=Math.log(m.n[k]/tot);tk.forEach(function(w){var o=m.w[w];if(o)l+=Math.log(((o[k]||0)+.5)/(m.n[k]+1));});sc[k]=l;});
+ var best=ks.sort(function(a,b){return sc[b]-sc[a];}),mx=sc[best[0]],z=0;best.forEach(function(k){z+=Math.exp(sc[k]-mx);});
+ return {cat:best[0],p:1/z,n:tot};
+}
+/* subjOf falls back to the whole text when it knows no subject: only accept a real one */
+function shSubj(t){var x=nice(subjOf(t))||'';return x&&x.length<40&&(subjList().indexOf(x)>=0||SCOL[x])?x:'';}
+/* decides by itself what a shared item is; sure = no need to ask */
+function shSense(it){
+ var txt=shClean(it.text),all=txt+' '+(it.subject||'')+' '+(it.files||[]).map(function(f){return f.t;}).join(' '),due=findDue(txt,Date.now()),title=shGuess(it),
+  subj=shSubj(title+' '+txt),hasF=!!(it.files&&it.files.length),link=shLink(txt),r={cat:'note',sure:false,due:due,title:title,subj:subj};
+ if(due&&due<today())due='',r.due='';
+ var q=!hasF&&SHASK.test(txt)&&txt.length<220,short=txt.length<260;
+ if(q){r.cat='note';}
+ else if(SHEXAM.test(all)&&due&&!/אין אישור/.test(txt)){r.cat='exam';r.sure=true;}
+ else if(SHFORM.test(all)&&(txt.length<300||link)){r.cat='form';r.sure=true;}
+ else if(due&&SHEVENT.test(txt)&&!SHTASKS.test(txt)){r.cat='event';r.sure=true;}
+ else if(SHFURL.test(txt)){r.cat='form';r.sure=true;}
+ else if(SHTASKS.test(all)||(due&&short&&SHTASKW.test(all))){r.cat='task';r.sure=true;}
+ else if(hasF||link||SHMAT.test(all)){r.cat='mat';r.sure=true;}
+ var g=shGuessCat(it);
+ if(g&&g.cat!==r.cat&&(g.cat!=='exam'||due)){if(!r.sure&&g.p>.8){r.cat=g.cat;r.sure=true;}else if(r.sure&&g.p>.93&&g.n>=10){r.cat=g.cat;}}
+ return r;
+}
+function shOpen(){
+ if(document.querySelector('.shs')||!S.shq.length||L||T)return;
+ var it=S.shq[0],r=shSense(it);
+ if(r.sure&&!it.edit){shCommit(it,r.cat,r.title,r.subj,r.due,true);S.shq.shift();save();render();setTimeout(shOpen,200);return;}
+ SHS={cat:it.edit?it.edit.cat:r.cat,title:it.edit?it.edit.title:r.title,subj:it.edit?it.edit.subj:r.subj,due:it.edit?it.edit.due:r.due};
+ var d=document.createElement('div');d.className='shs';document.body.appendChild(d);shDraw();
+}
+function shDraw(){
+ var d=document.querySelector('.shs');if(!d)return;var it=S.shq[0],c=shCatOf(SHS.cat),subs=subjList();
+ d.innerHTML='<div class="shb"><b class="sht">'+(it.edit?'לשנות את הסיווג':'לא הצלחתי להבין לבד, מה זה?')+'</b>'+
+  '<div class="shp">'+(it.text?'<span>'+esc(it.text.slice(0,140))+(it.text.length>140?'…':'')+'</span>':'')+(it.files&&it.files.length?'<em>'+it.files.length+' '+(it.files.length>1?'קבצים':'קובץ')+': '+it.files.map(shKind).filter(function(v,i,a){return a.indexOf(v)===i;}).join(', ')+'</em>':'')+'</div>'+
+  '<div class="shc">'+SHCAT.map(function(x){return '<button class="chip'+(x.k===SHS.cat?' on':'')+'" data-shc="'+x.k+'">'+x.l+'</button>';}).join('')+'</div>'+
+  '<label>כותרת<input id="sh-t" maxlength="100" value="'+esc(SHS.title)+'"></label>'+
+  '<label>מקצוע<select id="sh-s"><option value="">בלי מקצוע</option>'+subs.map(function(s){return '<option'+(s===SHS.subj?' selected':'')+'>'+esc(s)+'</option>';}).join('')+'</select></label>'+
+  (c.d?'<label>'+(c.k==='exam'?'תאריך (חובה)':'להגשה עד (אפשר להשאיר ריק)')+'<input id="sh-d" type="date" value="'+esc(SHS.due)+'"></label>':'')+
+  '<div class="r2b"><button class="btn" data-sha="save">שמירה</button><button class="btn ghost" data-sha="skip">לא לשמור</button></div></div>';
+}
+function shRead(){var t=document.getElementById('sh-t'),s=document.getElementById('sh-s'),dd=document.getElementById('sh-d');if(t)SHS.title=t.value;if(s)SHS.subj=s.value;if(dd)SHS.due=dd.value;}
+function shClose(){var o=document.querySelector('.shs');if(o)o.remove();save();setTimeout(shOpen,150);}
+/* creates the task / event / material, starts the Drive copy, and remembers it so "שינוי" can undo it */
+function shCommit(it,cat,title,subj,due,auto){
+ var c=shCatOf(cat),t=(title||shGuess(it)||'ללא כותרת').trim().slice(0,100),id='sh'+Date.now(),txt=shClean(it.text),url=shLink(txt),files=it.files||[],made={id:id,cat:cat,it:{text:it.text,subject:it.subject,files:files},title:t,subj:subj,due:due,ev:'',hw:'',mat:''};
+ if(cat==='task'||cat==='form'){
+  S.hw.push({id:id,t:t,subj:subj,due:due,done:false,src:'share',desc:txt.slice(0,1500),url:url,files:files,tag:cat==='form'?'טופס':''});made.hw=id;
+ }else{
+  if(cat==='exam'||cat==='event'){S.events.push({id:'e'+id,t:t,d:due,s:'',e:'',type:cat==='exam'?'exam':'event',course:subj,src:'share'});made.ev='e'+id;}
+  if((cat!=='exam'&&cat!=='event')||txt||files.length){S.mats.unshift({id:id,cat:cat,t:(cat==='exam'?'מבחן: ':'')+t,subj:subj,text:txt.slice(0,6000),url:url,files:files,ts:Date.now()});made.mat=id;}
+ }
+ SHLAST=made;if(auto||true)shSnack(made);
+ drvPush();
+}
+function shSnack(m){
+ var o=document.querySelector('.shsn');if(o)o.remove();
+ var c=shCatOf(m.cat),where=m.cat==='task'||m.cat==='form'?'במטלות'+(m.due?' וביומן':''):m.cat==='exam'||m.cat==='event'?'ביומן':'בחומרים',e=document.createElement('div');e.className='shsn';
+ e.innerHTML='<span><b>נשמר: '+c.l+'</b> · '+esc(m.title.slice(0,40))+(m.subj?' · '+esc(m.subj):'')+(m.due?' · עד '+m.due.slice(8,10)+'.'+m.due.slice(5,7):'')+'<small>'+where+(Drv().on?' ובדרייב':'')+'</small></span><button data-sha="undo">שינוי</button>';
+ document.body.appendChild(e);clearTimeout(SHT);SHT=setTimeout(function(){e.remove();},9000);
+}
+function shUndo(){
+ var m=SHLAST;if(!m)return;SHLAST=null;var o=document.querySelector('.shsn');if(o)o.remove();
+ S.hw=S.hw.filter(function(h){return h.id!==m.hw;});S.events=S.events.filter(function(e){return e.id!==m.ev;});S.mats=S.mats.filter(function(x){return x.id!==m.mat;});
+ var it=m.it;it.edit={cat:m.cat,title:m.title,subj:m.subj,due:m.due};S.shq.unshift(it);save();render();shOpen();
+}
+function shSave(){
+ shRead();var it=S.shq[0],c=shCatOf(SHS.cat);
+ if(c.req&&!SHS.due){toast('צריך לבחור תאריך');return;}
+ shLearn(it,SHS.cat);shCommit(it,SHS.cat,SHS.title,SHS.subj,SHS.due,false);S.shq.shift();shClose();render();
+}
+function shSkip(){var it=S.shq.shift();(it.files||[]).forEach(function(f){try{NB.delFile(f.n);}catch(e){}});shClose();}
+/* Drive: every saved item is copied to the folder the user picked, in a sub-folder per subject */
+function Drv(){try{return JSON.parse(NB.driveInfo());}catch(e){return {on:false};}}
+function drvItems(){return S.mats.concat(S.hw.filter(function(h){return h.src==='share';}));}
+function drvPush(){
+ if(!NB||!NB.driveSave||!Drv().on)return;
+ drvItems().forEach(function(x){
+  var fs=x.files||[],tx=x.text!==undefined?x.text:x.desc;
+  if(x.drv||DRVBUSY[x.id]||(!fs.length&&!String(tx||'').trim()))return;
+  DRVBUSY[x.id]=1;NB.driveSave(x.id,JSON.stringify({subj:x.subj||'',title:x.t,text:tx||'',files:fs.map(function(f){return {n:f.n,t:f.t,m:f.m};})}),'lomdimDrive');
+ });
+}
+window.lomdimDrive=function(id,ok){delete DRVBUSY[id];var x=drvItems().filter(function(y){return y.id===id;})[0];if(x&&ok){x.drv=1;save();if(VIEW==='mats'&&!L&&!T)render();}};
+function matsList(){return S.mats||[];}
+function viewMats(){
+ var a=matsList(),g={};a.forEach(function(m){var k=m.subj||'בלי מקצוע';(g[k]=g[k]||[]).push(m);});
+ var keys=Object.keys(g).sort();
+ return topbar('חומרים ששמרתי','src')+(a.length?keys.map(function(k){return '<div class="card"><b>'+esc(k)+'</b>'+g[k].map(function(m){
+  return '<div class="mat"><div class="matt"><b>'+esc(m.t)+'</b><span class="muted small">'+fmtD(new Date(m.ts).toISOString().slice(0,10))+(m.cat==='note'?' · הודעה':'')+(m.drv?' · בדרייב':'')+'</span></div>'+
+   (m.text?'<div class="mtx">'+linkify(htmlTxt(m.text.slice(0,600)))+(m.text.length>600?'…':'')+'</div>':'')+shFilesHTML(m.files)+
+   '<div class="r2b">'+(m.url?'<button class="btn ghost" data-shu="'+esc(m.url)+'">פתיחת קישור</button>':'')+'<button class="btn ghost" data-shd="'+m.id+'">מחיקה</button></div></div>';}).join('')+'</div>';}).join(''):'<div class="empty">עוד לא שמרת כלום. בוואטסאפ: לחיצה ארוכה על הודעה ← שיתוף ← לומדים.</div>');
+}
+function shCard(){var d=NB&&NB.driveInfo?Drv():null;
+ return '<div class="card"><b>שמירה מוואטסאפ ומכל אפליקציה</b><p class="muted small">לוחצים ארוכות על הודעה חשובה (אפשר כמה ביחד, עם קבצים, תמונות וסרטונים) ← שיתוף ← לומדים. האפליקציה מבינה לבד אם זו מטלה, מבחן, טופס או חומר, ושואלת רק כשהיא לא בטוחה. מטלה נכנסת למטלות וליומן. האפליקציה לא קוראת התראות מוואטסאפ.</p>'+
+ (d?(d.on?'<p class="okline small">✓ הכל נשמר גם בדרייב'+(d.name?' (תיקייה: '+esc(d.name)+')':'')+'</p><div class="r2b"><button class="btn ghost" data-shdrv="on">החלפת תיקייה</button><button class="btn ghost" data-shdrv="off">ניתוק דרייב</button></div>':'<p class="muted small">כדי שהכל יישמר גם בדרייב, בוחרים פעם אחת תיקייה בדרייב (למשל "לומדים"). בתוכה ייווצרו תיקיות לפי מקצוע.</p><button class="btn" data-shdrv="on">בחירת תיקייה בדרייב</button>'):'')+
+ '<button class="btn ghost" data-act="tab" data-t="mats" style="margin-top:8px">החומרים ששמרתי ('+matsList().length+')</button></div>';}
+var viewSrcSh=viewSrc;viewSrc=function(){var h=viewSrcSh();h=h.replace(/<div class="card"><b>2\. קבוצות וואטסאפ[\s\S]*?<\/div>(?=<div class="card">)/,'').replace(' וקבוצות הוואטסאפ שתבחר','').replace(/ צ׳אטים פרטיים בוואטסאפ לא נאספים אף פעם, ו/,' ');var k=h.indexOf('<div class="card">');return k<0?h+shCard():h.slice(0,k)+shCard()+h.slice(k);};
+var renderSh=render;render=function(){if(VIEW==='mats'&&!L&&!T){app.innerHTML='<div class="wrap hasnav">'+viewMats()+'</div>'+nav();return;}renderSh();};
+var viewTaskSh=viewTask;viewTask=function(){var h=viewTaskSh(),t=hwById(TKID);if(t&&t.files&&t.files.length)h=h.replace('<div class="tka">',shFilesHTML(t.files)+'<div class="tka">');return h;};
+document.addEventListener('click',function(e){
+ var b=e.target.closest&&e.target.closest('[data-shc],[data-sha],[data-shf],[data-shu],[data-shd],[data-shdrv]');if(!b)return;
+ if(b.dataset.shc){shRead();SHS.cat=b.dataset.shc;shDraw();}
+ else if(b.dataset.sha==='save')shSave();
+ else if(b.dataset.sha==='skip')shSkip();
+ else if(b.dataset.sha==='undo')shUndo();
+ else if(b.dataset.shdrv==='on'&&NB&&NB.driveChoose)NB.driveChoose();
+ else if(b.dataset.shdrv==='off'&&NB){NB.driveOff();toast('הדרייב נותק');render();}
+ else if(b.dataset.shf&&NB&&NB.openFile)NB.openFile(b.dataset.shf);
+ else if(b.dataset.shu&&NB)NB.openUrl(b.dataset.shu);
+ else if(b.dataset.shd){if(!confirm('למחוק את החומר הזה?'))return;var m=S.mats.filter(function(x){return x.id===b.dataset.shd;})[0];if(m){(m.files||[]).forEach(function(f){try{NB.delFile(f.n);}catch(e){}});S.mats=S.mats.filter(function(x){return x!==m;});save();render();}}
+});
+(function(){var s=document.createElement('style');s.textContent='.shs{position:fixed;inset:0;z-index:90;background:rgba(15,23,42,.45);display:flex;align-items:flex-end}.shb{background:#fff;width:100%;max-height:90vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px 22px;display:grid;gap:12px}.shb label{display:grid;gap:4px;font-weight:600;font-size:14px}.shb input,.shb select{font:inherit;padding:10px;border:2px solid var(--line);border-radius:12px;background:#fff}.sht{font-size:18px}.shp{display:grid;gap:4px;background:#f1f5ff;border-radius:12px;padding:10px;font-size:14px;color:#334155}.shp em{font-style:normal;color:#2563eb;font-weight:600}.shc{display:flex;flex-wrap:wrap;gap:8px}.shc .chip{border:2px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-weight:600}.shc .chip.on{background:#2563eb;border-color:#2563eb;color:#fff}.shf{display:grid;gap:6px;margin:6px 0}.mat{display:grid;gap:8px;padding:10px 0;border-top:1px solid var(--line)}.matt{display:grid;gap:2px}.shsn{position:fixed;left:12px;right:12px;bottom:84px;z-index:80;background:#0f172a;color:#fff;border-radius:16px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.25)}.shsn small{display:block;opacity:.75;margin-top:2px}.shsn button{background:#fff;color:#0f172a;border:0;border-radius:999px;padding:8px 14px;font:inherit;font-weight:700}';document.head.appendChild(s);})();
+setTimeout(function(){shOpen();drvPush();},1200);
+/* ---------- Moodle course files: every file goes to the Drive folder, tasks go to homework ---------- */
+SRCN.moodlec='מודל';SRCC.moodlec='#f98012';
+var MDERR={expired:'החיבור פג. צריך להתחבר שוב',no_answer:'אין תשובה ממודל. בדוק אינטרנט',nodrive:'כדי לשמור את הקבצים צריך לבחור תיקייה בדרייב'},MDBUSY=0;
+S.mdgone=S.mdgone||{};
+function mdInfo(){try{return JSON.parse(NB.mdInfo());}catch(e){return {on:false};}}
+window.lomdimMdSync=function(){MDBUSY=0;takeNative();if(VIEW==='src'&&!L&&!T)render();};
+function mdAuto(){if(!NB||!NB.mdInfo||MDBUSY)return;var i=mdInfo();if(i.on&&Date.now()-(i.last||0)>2*3600000){MDBUSY=1;(NB.mdAutoSync||NB.mdSync).call(NB,'lomdimMdSync');}}
+function mdSubj(c){var x=nice(subjOf(c))||'';return x&&x.length<40&&(subjList().indexOf(x)>=0||SCOL[x])?x:String(c||'').slice(0,40);}
+function mdMerge(list){
+ var n=0;
+ (list||[]).forEach(function(w){
+  if(w.task)return;
+  var id='md_'+w.id,m=S.mats.filter(function(x){return x.id===id;})[0];
+  if(m){if(w.saved&&!m.drv)m.drv=1;return;}
+  if(S.mdgone[id])return;
+  S.mats.push({id:id,cat:'mat',src:'moodle',t:String(w.t||'חומר').slice(0,120),subj:mdSubj(w.c),sec:w.s||'',text:'',url:w.url||'',files:[],ts:Date.now(),drv:w.saved?1:0});n++;
+ });
+ if(n)save();
+ return n;
+}
+function mdCard(){
+ if(!NB||!NB.mdInfo)return '';var i=mdInfo(),dr=NB.driveInfo?Drv():{on:false};
+ return '<div class="card"><b>מודל בית הספר</b><p class="muted small">כל הקבצים והסיכומים מכל הקורסים נשמרים לבד בתיקייה בדרייב (תיקייה לכל מקצוע), ומטלות נכנסות למטלות. מתחברים בדף של מודל עצמו, והסיסמה לא נשמרת באפליקציה. רק קוראים, לא מגישים כלום. הורדה ברקע רק בוויי־פיי.</p>'+
+  (i.on?'<p class="small">'+(i.err?'<span class="bad">'+esc(MDERR[i.err]||i.err)+'</span>':'<span class="okline">✓ מחובר</span> <span class="muted">'+(i.last?'סונכרן '+ago(i.last)+' · '+(i.n||0)+' פריטים · '+(i.saved||0)+' נשמרו בדרייב'+(i.pending?' · '+i.pending+' מחכים':''):'')+'</span>')+'</p>'+(!dr.on?'<p class="muted small">צריך לבחור תיקייה בדרייב (בכרטיס שמעל) כדי שהקבצים יישמרו.</p>':'')+'<div class="r2b"><button class="btn'+(i.err&&i.err!=='nodrive'?'':' ghost')+'" data-mdk="login">התחברות מחדש</button><button class="btn ghost" data-mdk="sync">סנכרון עכשיו</button><button class="btn ghost" data-mdk="out">ניתוק</button></div>'
+  :'<div class="r2b"><button class="btn" data-mdk="login">חיבור מודל</button></div>')+'</div>';
+}
+var viewSrcMd=viewSrc;viewSrc=function(){var h=viewSrcMd(),c=mdCard(),k=h.indexOf('<div class="card">');return k<0?h+c:h.slice(0,k)+c+h.slice(k);};
+document.addEventListener('click',function(e){
+ var g=e.target.closest&&e.target.closest('[data-shd]');if(g){var gi=g.getAttribute('data-shd');if(/^md_/.test(gi)){S.mdgone[gi]=1;save();}}
+ var b=e.target.closest&&e.target.closest('[data-mdk]');if(!b)return;var a=b.getAttribute('data-mdk');
+ if(a==='login')NB.mdLogin();
+ else if(a==='sync'){MDBUSY=1;toast('מסנכרן, זה יכול לקחת כמה דקות...');NB.mdSync('lomdimMdSync');}
+ else{NB.mdLogout();toast('מודל נותק');render();}
+});
+var rsMd=window.lomdimResume;window.lomdimResume=function(){if(rsMd)rsMd();mdAuto();};
+document.addEventListener('visibilitychange',function(){if(!document.hidden)mdAuto();});
+setTimeout(mdAuto,2500);
 var hv=(location.hash.match(/v=(\w+)/)||[])[1];if(hv&&/^(hw|focus|cal|home|src)$/.test(hv))VIEW=hv;
 document.addEventListener('visibilitychange',function(){if(!document.hidden){takeNative();if(mAsk())render();}});
 if(!hv)mAsk();
