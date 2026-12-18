@@ -1418,7 +1418,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='86';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='87';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -2421,8 +2421,8 @@ function viewExams(){
   return '<div class="gcard" style="--c:'+bgOf(c)+'"><div class="gh"><div><b>'+esc(k)+'</b><span class="muted small">'+by[k].length+' ציונים'+(tr?' · '+(tr>0?'▲ ':'▼ ')+Math.abs(tr)+' מהקודם':'')+'</span></div><span class="ga">'+a+'</span></div><div class="gts">'+chips+'</div>'+gChart(by[k],c)+'</div>';}).join('');
  var all=S.grades.length?gAvg(S.grades):'-';
  return topbar('מבחנים')+
-  '<div class="sec"><span>ציונים לפי מקצוע</span><span class="muted small">ממוצע כללי '+all+'</span></div>'+(cards?'<div class="glg"><span><i class="m-x"></i>מבחן</span><span><i class="m-q"></i>בוחן</span><span><i class="m-t"></i>מטלה</span></div>'+cards:'<div class="empty">עוד אין ציונים. הם יגיעו אוטומטית מהמשוב.</div>')+
   '<div class="sec"><span>המבחנים הקרובים'+(up.length?' ('+up.length+')':'')+'</span></div>'+ul+
+  '<div class="sec"><span>הציונים שלי לפי מקצוע</span><span class="muted small">ממוצע כללי '+all+'</span></div>'+(cards?'<div class="glg"><span><i class="m-x"></i>מבחן</span><span><i class="m-q"></i>בוחן</span><span><i class="m-t"></i>מטלה</span></div>'+cards:'<div class="empty">עוד אין ציונים. הם יגיעו אוטומטית מהמשוב.</div>')+
   '<button class="btn ghost" style="margin-top:10px" data-act="tab" data-t="grades">כל הציונים והוספה ידנית</button>';
 }
 function viewCalOld(){
@@ -6357,6 +6357,38 @@ function viewAtt(){var B=((S.ms||{}).behave||[]).slice(),C={abs:0,late:0,note:0}
  '.atbs{background:#fff;border-radius:20px;padding:10px 14px;box-shadow:0 0 0 1px #e5ecf8}.atb{display:flex;align-items:center;gap:10px;margin:8px 0}.atb span{width:96px;font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.atb i{flex:1;height:10px;background:#e8eefb;border-radius:6px;overflow:hidden}.atb u{display:block;height:100%;background:#2563eb;border-radius:6px}.atb s{width:22px;text-decoration:none;font-weight:900;color:#0f2447;text-align:end}'+
  '.attrow{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:11px 14px;margin:0 0 8px;box-shadow:0 0 0 1px #e5ecf8}.atd{flex:none;width:44px;text-align:center;font-weight:900;font-size:20px;color:#0f2447;line-height:1.05}.atd small{display:block;font-size:11.5px;color:#64748b;font-weight:700}.atm{flex:1;min-width:0}.atm b{display:block;font-size:15.5px}.atm span{font-size:13px;color:#64748b}.atk{flex:none;border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:800}.atk.abs{background:#fee2e2;color:#b91c1c}.atk.late{background:#fef3c7;color:#92400e}.atk.note{background:#e0ecff;color:#1d4ed8}';
  document.head.appendChild(s);})();
+/* ---------- v87: one compose screen that reads like a chat message; exams and grades together ---------- */
+viewCompose=function(){
+  var h=dmTop('הודעה חדשה','נשלחת למורה דרך משוב','','msgs');
+  if(!NB||!NB.msSend)return h+'<div class="empty">שליחת הודעות עובדת רק מתוך האפליקציה בטלפון, אחרי התחברות למשוב.</div>';
+  var R=rcpList();
+  if(!R.length)return h+'<div class="empty">עוד אין רשימת מורים ממשוב. לוחצים "בדיקה", ואחרי כחצי דקה הרשימה תופיע כאן.</div><button class="btn" style="margin-top:10px" data-act="mssync">'+(MSBUSY?'בודק...':'בדיקה')+'</button>';
+  cmInit();var full=!!NB.msSendFull,mine=R.filter(function(x){return x.mine;});if(!mine.length)mine=R.slice(0,8);
+  var people=mine.slice(0,14).map(function(x){var on=CMP.to.indexOf(String(x.i))>=0;
+    return '<button class="cmpl'+(on?' on':'')+'" data-act="cmpick" data-i="'+x.i+'">'+(on?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':'')+'<b>'+esc(dmFirst(x.n)+' '+(x.n.trim().split(/\s+/).slice(1,2)[0]||''))+'</b>'+(x.sub?'<small>'+esc(x.sub)+'</small>':'')+'</button>';}).join('');
+  var to=CMP.to.map(function(i){return cmName(cmRcp(i));}).filter(Boolean);
+  var go=CMBUSY?'שולח...':to.length?'שליחה אל '+(to.length>1?to.length+' מורים':dmFirst(to[0])):'שליחה';
+  setTimeout(function(){cmReady();var t=document.getElementById('cm-b');if(t&&t.value){t.style.height='auto';t.style.height=Math.max(140,t.scrollHeight)+'px';}},0);
+  return h+'<div class="cmx"><div class="cmsh">למי לשלוח</div><div class="cmstrip">'+people+'</div>'+
+   '<div class="cmp cmto">'+cmField('to','אל')+(full&&(CMP.showCc||CMP.cc.length)?cmField('cc','עותק'):'')+'</div>'+
+   (full&&!CMP.showCc&&!CMP.cc.length?'<button class="cmcc" data-act="cmcc">+ הוספת עותק</button>':'')+
+   '<div class="cmsh">נושא</div><div class="cmtop wrap">'+CMTOPIC.map(function(t){return '<button class="'+(CMP.s===t?'on':'')+'" data-act="cmtopic" data-t="'+t+'">'+t+'</button>';}).join('')+'</div>'+
+   '<div class="cmp cmmsg"><input id="cm-s" class="cmn" maxlength="120" placeholder="כותרת ההודעה" value="'+esc(CMP.s||'')+'"><textarea id="cm-b" class="cmb" placeholder="כתבו את ההודעה...">'+esc(CMP.b||'')+'</textarea>'+
+   (full&&CMP.f.length?'<div class="cmfl">'+CMP.f.map(function(x,k){return '<span class="fch">'+esc(x.n)+' <small>'+Math.max(1,Math.round(x.sz/1024))+'KB</small><button data-act="cmfrm" data-n="'+k+'" aria-label="הסרה">✕</button></span>';}).join('')+'</div>':'')+'</div></div>'+
+   '<div class="cmbar cmfix">'+(full?'<label class="cmclip" aria-label="הוספת קובץ">'+DMCLIP+'<input type="file" id="cm-file" hidden></label>':'')+
+   '<button class="cmgo" data-act="mssend"'+(CMBUSY?' disabled':'')+'>'+DMSEND+'<span>'+esc(go)+'</span></button></div>';
+};
+(function(){var s=document.createElement('style');s.textContent=
+ '.cmx{padding-bottom:190px}.cmsh{font-size:13.5px;font-weight:800;color:#64748b;margin:14px 4px 6px}'+
+ '.cmstrip{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px}.cmstrip::-webkit-scrollbar{display:none}'+
+ '.cmpl{flex:none;display:flex;align-items:center;gap:6px;font:inherit;background:#fff;border:0;border-radius:999px;padding:9px 14px;color:#0f2447;box-shadow:0 0 0 1.5px #dbe6fb;cursor:pointer;white-space:nowrap}.cmpl b{font-size:14.5px}.cmpl small{font-size:12px;color:#64748b;font-weight:700}.cmpl svg{width:16px;height:16px}'+
+ '.cmpl.on{background:#2563eb;color:#fff;box-shadow:none}.cmpl.on small{color:#dbeafe}'+
+ '.cmtop.wrap{flex-wrap:wrap;justify-content:flex-start;overflow:visible;gap:7px;margin:0 0 10px}.cmtop.wrap button{font:inherit;font-size:14px;font-weight:700;background:#fff;color:#0f2447;border:0;border-radius:999px;padding:8px 13px;box-shadow:0 0 0 1.5px #dbe6fb;cursor:pointer}.cmtop.wrap button.on{background:#2563eb;color:#fff;box-shadow:none}'+
+ '.cmfix{position:fixed;left:12px;right:12px;max-width:520px;margin:0 auto;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:27;padding:8px;background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:26px;box-shadow:0 10px 28px -10px rgba(15,36,71,.45),0 0 0 1px #dfe8f6}'+
+ '.cmfix .cmclip{width:50px;height:50px;border-radius:50%;border:0;background:#eef3ff;color:#2563eb}.cmfix .cmclip svg{width:22px;height:22px}'+
+ '.cmfix .cmgo{height:50px;border:0;border-radius:999px;background:linear-gradient(135deg,#2f6df0,#1d4ed8);font-size:16px}.cmfix .cmgo svg{width:20px;height:20px}.cmfix .cmgo.dim{background:#cbd5e1;color:#fff}'+
+ '.cmmsg .cmn{font-size:15.5px;border-bottom:1px solid #eef1f6}.cmmsg .cmb{min-height:140px}';
+ document.head.appendChild(s);})();
 /* ---------- profile: achievements, exams, settings · lessons: summary and notes ---------- */
 var PTAB='x',LSN='',BM=null;
 var HEBM=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
@@ -6548,7 +6580,7 @@ ACT.gdel=function(i,el){var a=ach(ymKey(BM===null?curM():BM));if(!confirm('למ�
 ACT.gadd=function(){var e=document.getElementById('gin'),t=e&&e.value.trim();if(!t)return;ach(ymKey(BM===null?curM():BM)).my.push({id:'g'+Date.now().toString(36),t:t,done:false});save();render();};
 document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&e.target.id==='gin')ACT.gadd();});
 var viewSettingsOld=viewProfile;viewProfile=function(){
-  return VIEW==='exams'?achTop('המבחנים שלי','home')+viewExams().replace(topbar('מבחנים'),''):viewSettingsOld();};
+  return VIEW==='exams'?achTop('מבחנים וציונים','home')+viewExams().replace(topbar('מבחנים'),''):viewSettingsOld();};
 ACT.cmpick=function(i,el){cmKeep();var k=el.dataset.i,a=CMP.to,n=a.indexOf(k);if(n<0)a.push(k);else a.splice(n,1);cmDraft();var y=window.scrollY,x=(document.querySelector('.cmpeople')||{}).scrollLeft;render();window.scrollTo(0,y);var p=document.querySelector('.cmpeople');if(p)p.scrollLeft=x;};
 ACT.cmcc=function(){cmKeep();CMP.showCc=1;render();};
 ACT.cmtopic=function(i,el){cmKeep();CMP.s=el.dataset.t;cmTpl(CMP.s);cmDraft();var y=window.scrollY;render();window.scrollTo(0,y);var t=document.getElementById('cm-b');if(t){t.focus({preventScroll:true});var n=CMP.b.indexOf('\n\nבתודה');if(n<0)n=CMP.b.length;t.setSelectionRange(n,n);}};
@@ -6556,8 +6588,8 @@ ACT.hwq=function(i,el){var f=document.getElementById('hw-d');if(f)f.value=el.dat
 ACT.pick=function(){var o=document.createElement('div');o.className='pksheet';
   var st=monthSt(ymKey(curM())),nx=S.events.filter(function(e){return e.type==='exam'&&e.d>=today()&&!(S.exHide||{})[e.id];}).sort(function(a,b){return a.d<b.d?-1:1;})[0];
   function opt(t,ic,n,d){return '<button data-t="'+t+'"><span>'+ic+'</span><b>'+n+'</b><small>'+esc(d)+'</small></button>';}
-  o.innerHTML='<div><img src="'+MASCOT+'" alt=""><div class="pko">'+opt('exams',icoS('cap'),'המבחנים שלי',nx?'הבא: '+exSubj(nx)+' · '+dayLabel(nx.d):'אין מבחן קרוב')+
-    opt('ach','<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4 5 5 0 0 1-3 2.9V17h3v3H8v-3h3v-2.1A5 5 0 0 1 8 12a4 4 0 0 1-4-4V5h3zm0 4H6v1a2 2 0 0 0 1 1.7zm10 0v2.7A2 2 0 0 0 18 8V7z"/></svg>','ההישגים שלי',st.won?'תג החודש שלך!':Math.min(4,st.done)+' מתוך 4 השגות החודש')+opt('att','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M9 15l2 2 4-4"/></svg>','נוכחות והתנהגות',attSum())+opt('grades','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>','הציונים שלי',gradeSum())+'</div></div>';
+  o.innerHTML='<div><img src="'+MASCOT+'" alt=""><div class="pko">'+opt('exams',icoS('cap'),'מבחנים וציונים',(nx?'הבא: '+exSubj(nx)+' · '+dayLabel(nx.d):'אין מבחן קרוב')+' · '+gradeSum())+
+    opt('ach','<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4 5 5 0 0 1-3 2.9V17h3v3H8v-3h3v-2.1A5 5 0 0 1 8 12a4 4 0 0 1-4-4V5h3zm0 4H6v1a2 2 0 0 0 1 1.7zm10 0v2.7A2 2 0 0 0 18 8V7z"/></svg>','ההישגים שלי',st.won?'תג החודש שלך!':Math.min(4,st.done)+' מתוך 4 השגות החודש')+opt('att','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M9 15l2 2 4-4"/></svg>','נוכחות והתנהגות',attSum())+'</div></div>';
   var t0=Date.now();o.addEventListener('click',function(e){if(Date.now()-t0<450)return;/* the opening tap itself */var b=e.target.closest('button[data-t]');if(b){o.remove();VIEW=b.dataset.t;render();window.scrollTo(0,0);}else if(e.target===o)o.remove();});
   document.body.appendChild(o);};
 var appBackPk=window.appBack;window.appBack=function(){var o=document.querySelector('.pksheet,.rparty');if(o){o.remove();return true;}return appBackPk.apply(this,arguments);};
