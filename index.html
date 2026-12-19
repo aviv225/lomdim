@@ -1418,7 +1418,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='94';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='95';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -3122,7 +3122,11 @@ function shParse(raw){
  return {items:items,grp:Object.keys(grp).sort().map(function(k){return grp[k];})};
 }
 function myTch(){var o=[],s={};for(var d in S.tt||{})(S.tt[d]||[]).forEach(function(x){if(x.tch&&!s[x.tch]){s[x.tch]=1;o.push({sub:x.name,tch:x.tch});}});return o;}
+/* "ביולוגיה 1" is not mine when the groups I ticked for that subject carry other numbers. */
+function shOtherNum(it){var w=shNorm(it.who+' '+it.t),by={};(S.sh.grp||[]).forEach(function(k){var m=shNorm(k.split('|')[0]).match(/^(\D+?)(\d+)$/);if(m)(by[m[1]]=by[m[1]]||[]).push(m[2]);});
+ return Object.keys(by).some(function(b){var f=w.split(b).slice(1).map(function(x){return (x.match(/^\d+/)||[''])[0];}).filter(Boolean);return f.length&&!f.some(function(n){return by[b].indexOf(n)>=0;});});}
 function shIsMine(it){
+ if(shOtherNum(it))return false;
  var mt=myTch();if(mt.length){var w=shNorm(it.who+' '+it.t);return mt.some(function(k){var tk=k.tch.split(/\s+/).filter(function(t){return t.length>2;}),hit=tk.filter(function(t){return w.indexOf(shNorm(t))>=0;}).length,sw=shNorm(k.sub.split(/[\s,]+/)[0]).slice(0,4),sm=sw.length>=3&&w.indexOf(sw)>=0;return sm&&(hit>=1||it.all);});}
  if(it.all)return true;var g=S.sh.grp||[];if(!g.length)return false;
  var w=shNorm(it.who);return g.some(function(k){var p=k.split('|');return w.indexOf(shNorm(p[1]))>=0&&w.indexOf(shNorm(p[0]))>=0;});
