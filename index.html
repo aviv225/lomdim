@@ -1418,7 +1418,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='89';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='90';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -3164,15 +3164,15 @@ function calSyncExams(){
  Object.keys(pushed).forEach(function(id){if(!live[id]){delete pushed[id];save();}});
 }
 function shAutoGrp(r){
- if(S.sh.auto===3)return;S.sh.auto=3;
+ if(S.sh.auto===4)return;S.sh.auto=4;
  var L=[];for(var d=0;d<6;d++)L=L.concat(lessonsOf(d));
  function subOk(g,x){var a=shNorm(g.sub).replace(/\d+$/,''),b=shNorm(x.name);return a&&b&&(a.indexOf(b)>=0||b.indexOf(a)>=0||(a.length>=5&&b.length>=5&&a.slice(0,5)===b.slice(0,5)));}
  function tchOk(g,x){return String(x.tch||'').split(/[\s,]+/).some(function(w){return w.length>1&&g.tch.indexOf(w)>=0;});}
  var G=r.grp||[],keys=G.filter(function(g){
   if(L.some(function(x){return tchOk(g,x)&&(subOk(g,x)||!G.some(function(h){return h!==g&&h.tch===g.tch;}));}))return true;
   var same=L.filter(function(x){return subOk(g,x);});if(!same.length)return false;
-  var others=G.filter(function(h){return h.sub===g.sub;}).length;
-  return others===1||same.some(function(x){return tchOk(g,x);});
+  if(G.some(function(h){return same.some(function(x){return subOk(h,x)&&tchOk(h,x);});}))return same.some(function(x){return tchOk(g,x);});
+  return G.filter(function(h){return h.sub===g.sub;}).length===1;
  }).map(function(g){return g.sub+'|'+g.tch;});
  S.sh.grp=keys;save();try{NB.shKeys(JSON.stringify(shKeys()));}catch(e){}
 }
