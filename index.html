@@ -1418,7 +1418,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='92';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='93';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -3083,7 +3083,7 @@ function shLineMine(x){
  var me=myTch(),G=S.sh.grp||[];G.forEach(function(k){var p=k.split('|');me.push({sub:p[0],tch:p[1]||''});});
  if(!me.length)return !man.length;
  function pre(t){return shNorm(String(t||'').split(/[\s,]+/)[0]).slice(0,4);}
- function has(t){return String(t||'').split(/[,\/]+/).some(function(n){var ws=n.split(/\s+/).map(shNorm).filter(function(q){return q.length>1;});return ws.length&&ws.every(function(q){return w.indexOf(q)>=0;});});}
+ var wl=w.replace(/[יו]/g,'');function has(t){return String(t||'').split(/[,\/]+/).some(function(n){var ws=n.split(/\s+/).map(function(q){return shNorm(q).replace(/[יו]/g,'');}).filter(function(q){return q.length>1;});return ws.length&&ws.filter(function(q){return wl.indexOf(q)>=0;}).length>=Math.min(2,ws.length);});}
  var hit=me.filter(function(m){return has(m.tch);});if(!hit.length)return false;
  var subs=hit.map(function(m){return pre(m.sub);}).filter(function(q){return q.length>=3;});
  if(subs.some(function(q){return w.indexOf(q)>=0;}))return true;
