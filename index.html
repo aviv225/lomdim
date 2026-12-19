@@ -1418,7 +1418,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='93';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='94';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -2310,7 +2310,7 @@ function chgMine(ds,ps,name,tch,text,anySlot){
  var tt=S.tt||{},all=[];for(var d in tt)all=all.concat(tt[d]||[]);if(!all.length)return true;
  ds=ds||today();
  var w=shNorm((tch||'')+' '+(text||''));
- function hasT(x){return String(x.tch||'').split(/[,\/]+/).some(function(n){var ws=n.split(/\s+/).map(shNorm).filter(function(q){return q.length>1;});return ws.length&&ws.every(function(q){return w.indexOf(q)>=0;});});}
+ var wl=w.replace(/[יו]/g,'');function hasT(x){return String(x.tch||'').split(/[,\/]+/).some(function(n){var ws=n.split(/\s+/).map(function(q){return shNorm(q).replace(/[יו]/g,'');}).filter(function(q){return q.length>1;});return ws.length&&ws.filter(function(q){return wl.indexOf(q)>=0;}).length>=Math.min(2,ws.length);});}
  function ok(x){if(x.tch&&(tch||text))return hasT(x);return !!name&&shNorm(nice(x.name))===shNorm(nice(name));}
  if(anySlot)return all.some(ok);
  if(!ps.length)return (tt[pd(ds).getDay()]||[]).some(ok);
