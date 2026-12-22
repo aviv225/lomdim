@@ -1253,6 +1253,9 @@ button.dsec{width:100%;display:flex;justify-content:space-between;align-items:ce
 .dsub{margin:0 2px 10px;font-size:13px;font-weight:700;color:#777}
 .mbk{background:#fff;border:2px solid #e5e5e5;border-bottom-width:4px;border-radius:18px;padding:6px 12px 10px;margin-top:12px}
 .mpr{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:2px solid #f1f1f1}.mpr>span{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:12px;font-size:19px;background:color-mix(in srgb,var(--c) 16%,#fff)}.mpr>div{flex:1;min-width:0;display:grid;gap:4px}.mpr b{display:flex;justify-content:space-between;gap:6px;font-size:14px;font-weight:900;color:#3c3c3c}.mpr b small{font-size:12px;font-weight:800;color:#999}.mpr i{display:block;height:10px;border-radius:99px;background:#ececec;overflow:hidden}.mpr u{display:block;height:100%;border-radius:99px;background:var(--c)}.mpr em{font-style:normal;font-size:11.5px;font-weight:700;color:#777}.mpr strong{width:46px;direction:ltr;text-align:center;font-size:17px;font-weight:900;color:var(--c)}
+.wkl{display:flex;gap:8px;margin:8px 4px 0;font-size:12.5px;font-weight:800;color:#777}.wkl b{color:#1c7ed6;font-weight:900}
+.wkr{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:2px solid #f1f1f1}.wkr strong{width:42px;text-align:center;font-size:22px;font-weight:900;color:#2b70c9}.wkr div{flex:1;min-width:0}.wkr b{display:block;font-size:14px;font-weight:900;color:#3c3c3c}.wkr small{font-size:11.5px;font-weight:700;color:#777}.wkr em{font-style:normal;font-size:12.5px;font-weight:900;border-radius:99px;padding:5px 11px;border:2px solid transparent}.wkr .r3{background:#f1f4f9;color:#6b7280}.wkr .r2{background:#1c7ed6;color:#fff}.wkr .r1{background:#d7ecff;color:#1c5d99}.wkr .r0{background:#fff;color:#0f2c8a;border-color:#0f2c8a}
+.gthr{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid #e5e5e5;border-bottom-width:4px;border-radius:16px;padding:8px 12px;margin-bottom:8px}.gthr b{flex:1;min-width:0;font-size:14px;font-weight:900;color:#3c3c3c}.gthr label{display:grid;gap:2px;font-size:11px;font-weight:800;color:#777;text-align:center}.gthr input{width:62px;font:inherit;font-size:18px;font-weight:900;text-align:center;color:#1c7ed6;border:2px solid #dbe5f5;border-radius:10px;padding:4px}
 .mimp{margin:8px 0 0;font-size:12.5px;font-weight:800;color:#777}
 .mpset{display:block;width:100%;margin-top:10px;font:inherit;font-weight:900;font-size:14px;color:#1c7ed6;background:#fff;border:2px solid #dbe5f5;border-bottom-width:4px;border-radius:14px;padding:9px;cursor:pointer}
 .mphi{display:flex;align-items:center;gap:12px;background:var(--c);border-radius:20px;border-bottom:6px solid rgba(0,0,0,.2);padding:14px;color:#fff;margin-bottom:12px}.mphi .coin{width:88px;flex:none;filter:drop-shadow(0 0 3px #fff)}.mphi p{margin:0;font-size:14px;font-weight:800;line-height:1.4}.mphi b{display:block;font-size:20px;font-weight:900}
@@ -1418,7 +1421,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='96';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='97';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -2399,7 +2402,7 @@ function fitTT(){var w=document.getElementById('ttw');if(!w)return;var nv=docume
 window.addEventListener('resize',fitTT);
 /* ---------- exams & grades ---------- */
 var GCI=0,GTN={x:'מבחנים',q:'בחנים',t:'מטלות'};
-function gType(n){n=String(n||'');return /בוחן|בחינונ|quiz/i.test(n)?'q':/מטל|עבוד|תרגיל|פרויקט|פרוייקט|הגש|שיעורי|דוח|דו"ח|עבודת/.test(n)?'t':'x';}
+function gType(n){n=String(n||'');return /בוחן|בחינונ|quiz/i.test(n)?'q':/\((מבחן|בחינה)[^)]*\)$/.test(n)?'x':/מצגת|מטל|עבוד|תרגיל|פרויקט|פרוייקט|הגש|שיעורי|דוח|דו"ח|עבודת/.test(n)?'t':'x';}
 function gChart(list,col){
  var W=320,H=120,L=30,R=12,T=16,B=22,pts=list.slice().sort(function(a,b){return a.date<b.date?-1:1;}),n=pts.length,id='gg'+(GCI++);
  var lo=Math.min.apply(null,pts.map(function(g){return g.score;})),mn=Math.max(0,Math.min(60,Math.floor((lo-5)/10)*10));
@@ -2442,7 +2445,7 @@ function viewCalOld(){
   '<div class="r2"><label>התחלה<input type="time" id="ev-s" value="08:15"></label><label>סיום<input type="time" id="ev-e"></label></div><label>קורס קשור<select id="ev-c">'+co+'</select></label><button class="btn" data-act="evadd">שמירה</button></div>'+
   list+'<button class="btn ghost" style="margin-top:12px" data-act="tab" data-t="tt">עריכת מערכת השעות</button>';
 }
-function gAvg(list){var s=0,w=0;list.forEach(function(g){s+=g.score*g.w;w+=g.w;});return w?Math.round(s/w*10)/10:0;}
+function gAvg(list){var s=0,w=0;list.forEach(function(g){if(gPend(g))return;s+=g.score*g.w;w+=g.w;});return w?Math.round(s/w*10)/10:0;}
 function gcol(v){return v>=85?'var(--ok)':v>=70?'var(--teal)':v>=55?'#d98a00':'var(--bad)';}
 function viewGrades(){
  var G=S.grades,avg=G.length?g6all():0,by={};
@@ -3028,8 +3031,11 @@ function msMerge(d){
  });
  (d.grades||[]).forEach(function(g){
   var v=parseFloat(g.grade);if(isNaN(v))return;var id='ms_g'+(g.id||g.gradingEventId);
-  if(seen[id]||S.grades.some(function(x){return x.id===id;}))return;seen[id]=1;
-  S.grades.push({id:id,subj:g.subjectName||'',name:g.gradingEvent||g.gradeType||'',score:v,w:1,date:String(g.eventDate||g.timestamp||today()).slice(0,10),src:'mashov'});
+  /* Mashov's own type goes in the name, so group work counts as a task and a written test as a test */
+  var ev=g.gradingEvent||'',ty=g.gradeType||'',nm=ev&&ty&&ev!==ty?ev+' ('+ty+')':ev||ty,old=S.grades.filter(function(x){return x.id===id;})[0];
+  if(old){if(ty&&old.name===ev)old.name=nm;return;}
+  if(seen[id])return;seen[id]=1;
+  S.grades.push({id:id,subj:g.subjectName||'',name:nm,score:v,w:1,date:String(g.eventDate||g.timestamp||today()).slice(0,10),src:'mashov'});
  });
  var lim=Date.now()-21*864e5;
  (d.mail||[]).forEach(function(m){
@@ -6340,7 +6346,7 @@ function cmTpl(t){var first=dmFirst(cmName(cmRcp((CMP.to||[])[0])));
 var ATTF='all';
 function attKind(b){var a=String(b.a||'');return /חיסור|העדר|נעדר/.test(a)?'abs':/איחור|מאחר/.test(a)?'late':'note';}
 function attSum(){var B=(S.ms||{}).behave||[];if(!B.length)return 'אין אירועים להצגה';var a=B.filter(function(b){return attKind(b)==='abs';}).length,l=B.filter(function(b){return attKind(b)==='late';}).length;return a+' חיסורים · '+l+' איחורים';}
-function gradeSum(){var g=S.grades||[];if(!g.length)return 'עוד אין ציונים';var s=0,w=0;g.forEach(function(x){s+=x.score*(x.w||1);w+=(x.w||1);});return w?'ממוצע '+Math.round(s/w):'אין ציונים';}
+function gradeSum(){var g=S.grades||[];if(!g.length)return 'עוד אין ציונים';var s=0,w=0;g.forEach(function(x){if(gPend(x))return;s+=x.score*(x.w||1);w+=(x.w||1);});return w?'ממוצע '+Math.round(s/w):'אין ציונים';}
 ACT.attf=function(i,el){ATTF=el.dataset.f;render();window.scrollTo(0,0);};
 function viewAtt(){var B=((S.ms||{}).behave||[]).slice(),C={abs:0,late:0,note:0},subj={};
  B.forEach(function(b){var k=attKind(b);C[k]++;if(k!=='note'&&b.s)subj[b.s]=(subj[b.s]||0)+1;});
@@ -6410,9 +6416,9 @@ var BADGE=[['❄️','#38bdf8'],['🌧️','#6366f1'],['🌸','#ec4899'],['🌱'
 function lesAll(){S.les=S.les||{};return S.les;}
 function achList(ym){
  var done=(S.hw||[]).filter(function(h){return hwCnt(h)&&String(h.doneAt||'').slice(0,7)===ym;}),early=done.filter(function(h){return h.due&&h.doneAt<h.due;}),intime=done.filter(function(h){return h.due&&h.doneAt<=h.due;}),days={};
- var gr=(S.grades||[]).filter(function(g){return String(g.date||'').slice(0,7)===ym;}),top=gr.filter(function(g){return g.score>=90;}),sum=0,w=0;
+ var gr=(S.grades||[]).filter(function(g){return String(g.date||'').slice(0,7)===ym&&!gPend(g);}),top=gr.filter(function(g){return gRate(g)===2&&gType(g.name)!=='t';}),sum=0,w=0;
  done.forEach(function(h){days[h.doneAt]=1;});gr.forEach(function(g){days[g.date]=1;sum+=g.score*(g.w||1);w+=g.w||1;});
- return [['star','ציון גבוה','ציון 90 ומעלה החודש',top.length,1],['rocket','יציאה לדרך','מטלה אחת שהושלמה',done.length,1],['check','חמש בכף','5 מטלות שהושלמו',done.length,5],['clock','לפני הזמן','3 מטלות לפני המועד',early.length,3],['cap','ממוצע גבוה','ממוצע ציונים 85 ומעלה',w&&sum/w>=85?1:0,1],['target','בלי איחורים','3 מטלות שהוגשו בזמן',intime.length,3],['flame','בקצב','8 ימים עם מטלה או ציון',Object.keys(days).length,8]];
+ return [['star','ציון ממש טוב','מבחן או בוחן מעל הסף של המקצוע',top.length,1],['rocket','יציאה לדרך','מטלה אחת שהושלמה',done.length,1],['check','חמש בכף','5 מטלות שהושלמו',done.length,5],['clock','לפני הזמן','3 מטלות לפני המועד',early.length,3],['cap','ממוצע גבוה','ממוצע ציונים 85 ומעלה',w&&sum/w>=85?1:0,1],['target','בלי איחורים','3 מטלות שהוגשו בזמן',intime.length,3],['flame','בקצב','8 ימים עם מטלה או ציון',Object.keys(days).length,8]];
 }
 function achGot(a){return a.filter(function(x){return x[3]>=x[4];}).length;}
 /* one see-through white shape rising from the bottom of every lesson tile: [white shape, holes cut into it] */
@@ -6448,22 +6454,34 @@ function mono(a,op){var id='mk'+(++MKN);return '<svg class="sart" viewBox="0 0 1
 function scene(n){var i,a=null;for(i=0;i<SCENE.length;i++)if(SCENE[i][0].test(n)){a=SCENE[i][1];break;}
  return mono(a?a():[C_(80,128,76),''],/^חינוך$|^תנ/.test(n)?.95:0);}
 /* monthly badge: at least 4 goals done, and a month score of 80 out of the percentages chosen for that month */
-var MKEYS=[['t','check','מטלות','#1cb0f6'],['g','cap','ציונים','#2b70c9']],MWDEF={t:60,g:40},MGOAL=80;
-/* older months also counted notes: keep the tasks/grades ratio */
-function mW(w){var s=w?(w.t||0)+(w.g||0):0;if(!s)return {t:MWDEF.t,g:MWDEF.g};var t=Math.round((w.t||0)*20/s)*5;return {t:t,g:100-t};}
+var MKEYS=[['x','cap','מבחנים','#2b70c9'],['q','bolt','בחנים','#3a6ff0'],['t','check','מטלות','#1cb0f6']],MW={x:70,q:20,t:10},MGOAL=80,GTH=[90,75];
+/* each subject has its own line for a really good grade and for an okay one */
+function gSubj(g){return lesMatch(g.subj)||'אחר';}
+function gThDef(n){return /לשון/.test(n)?[90,80]:/מתמט/.test(n)?[80,60]:/תנ[^א-ת]{0,2}ך/.test(n)?[90,80]:/אנגלית/.test(n)?[90,73]:GTH;}
+/* a 0 from the school is not final for two and a half weeks: until then it counts nowhere */
+function gPend(g){return !!g.src&&+g.score===0&&today()<addD(String(g.date||today()).slice(0,10),18);}
+function gTh(n){return (S.gth||{})[n]||gThDef(n);}
+function gRate(g){var th=gTh(gSubj(g));return +g.score>=th[0]?2:+g.score>=th[1]?1:0;}
 function mRank(a){return (a.rank||Object.keys(a.subj||{})).slice();}
 /* first place counts four times, each place after it half a step less, unranked once */
 function mFac(r,s){var i=r.indexOf(lesMatch(s));return i<0?1:Math.max(1.5,4-i*.5);}
 function ach(ym){S.ach=S.ach||{};var a=S.ach[ym]||(S.ach[ym]={});a.star=a.star||{};a.my=a.my||[];return a;}
 function lesMatch(t){if(!t)return '';var k=subjOf(t),l=lesNames(),i;for(i=0;i<l.length;i++)if(l[i].n===k||l[i].n===t)return l[i].n;for(i=0;i<l.length;i++)if(k&&(l[i].n.indexOf(k)>=0||k.indexOf(l[i].n)>=0))return l[i].n;return k;}
 function mScore(ym){
- var a=(S.ach||{})[ym]||{},w=mW(a.w),rank=mRank(a);
+ var a=(S.ach||{})[ym]||{},rank=mRank(a);
  var td=0,ta=0,cd=0,ca=0;(S.hw||[]).forEach(function(h){if(hwTest(h))return;var inM=h.done?String(h.doneAt||'').slice(0,7)===ym:String(h.due||'').slice(0,7)===ym;if(!inM)return;var x=mFac(rank,h.subj||h.t);ta+=x;ca++;if(h.done){td+=x;cd++;}});
- var gs=0,gw=0,gn=0;(S.grades||[]).forEach(function(g){if(String(g.date||'').slice(0,7)!==ym)return;var x=(g.w||1)*mFac(rank,g.subj);gs+=g.score*x;gw+=x;gn++;});
- var v={t:ta?Math.round(td*100/ta):null,g:gw?Math.min(100,Math.round(gs/gw)):null},
-  why={t:ca?cd+' מתוך '+ca+' הושלמו':'עוד אין מטלות החודש',g:gn?'ממוצע '+v.g+' · '+(gn===1?'ציון אחד':gn+' ציונים'):'עוד אין ציונים החודש'},sum=0,all=0;
- MKEYS.forEach(function(m){var k=m[0];if(v[k]===null)return;sum+=v[k]*w[k];all+=w[k];});
- return {score:all?Math.round(sum/all):0,v:v,w:w,why:why};}
+ var sm={x:0,q:0,t:0},wt={x:0,q:0,t:0},nm={x:0,q:0,t:0};
+ (S.grades||[]).forEach(function(g){if(String(g.date||'').slice(0,7)!==ym||g.score===''||isNaN(+g.score)||gPend(g))return;var k=gType(g.name),x=(g.w||1)*mFac(rank,g.subj);if(k==='o')k='t';sm[k]+=g.score*x;wt[k]+=x;nm[k]++;});
+ function av(k){return wt[k]?Math.min(100,sm[k]/wt[k]):null;}
+ function rd(n){return n===null?null:Math.round(n);}
+ /* tasks: how many were finished, averaged with the grades given on tasks */
+ var done=ta?td*100/ta:null,tg=av('t'),tv=done===null?tg:tg===null?done:(done+tg)/2;
+ var v={x:rd(av('x')),q:rd(av('q')),t:rd(tv)};
+ function gw(k,one,many,none){return nm[k]?'ממוצע '+v[k]+' · '+(nm[k]===1?one:nm[k]+' '+many):none;}
+ var why={x:gw('x','מבחן אחד','מבחנים','עוד אין ציון ממבחן החודש'),q:gw('q','בוחן אחד','בחנים','עוד אין ציון מבוחן החודש'),
+  t:(ca?cd+' מתוך '+ca+' הושלמו':'עוד אין מטלות החודש')+(tg===null?'':' · ציון ממוצע '+Math.round(tg))};
+ var sum=0,all=0;MKEYS.forEach(function(m){var k=m[0];if(v[k]===null)return;sum+=v[k]*MW[k];all+=MW[k];});
+ return {score:all?Math.round(sum/all):0,v:v,w:MW,why:why};}
 function goals(ym){var a=(S.ach||{})[ym]||{star:{},my:[]};
  return achList(ym).map(function(x,i){return {k:'a'+i,ic:x[0],t:x[1],d:x[2],n:Math.min(x[3],x[4]),of:x[4],star:!!a.star['a'+i]};}).concat(a.my.map(function(x){return {k:x.id,ic:'target',t:x.t,d:'השגה שלי',n:x.done?1:0,of:1,my:1,star:!!a.star[x.id]};}));}
 function monthSt(ym){var g=goals(ym),done=g.filter(function(x){return x.n>=x.of;}).length,m=mScore(ym);return {g:g,done:done,score:m.score,m:m,won:done>=4&&m.score>=MGOAL};}
@@ -6499,7 +6517,7 @@ function coin(i,on,bare){var c=MC[i],id='cp'+(++CLIP);
  return '<svg class="coin'+(on?'':' off')+'" viewBox="0 0 120 126" aria-hidden="true"><circle cx="60" cy="68" r="56" fill="'+c[0]+'"/><circle cx="60" cy="68" r="56" fill="rgba(0,0,0,.24)"/><circle cx="60" cy="63" r="56" fill="'+c[0]+'"/><circle cx="60" cy="63" r="47" fill="'+c[1]+'"/>'+rays(60,63,47)+'<path d="M18 40A48 48 0 0 1 44 17" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/><clipPath id="'+id+'"><path d="M-6-8H126V63h-19A47 47 0 0 1 13 63H-6z"/></clipPath><g clip-path="url(#'+id+')">'+bust(i,-16,0,.45,bare)+'</g></svg>';}
 function ymdN(d){return Math.round(pd(d).getTime()/864e5);}
 function records(){
-  var G=(S.grades||[]).filter(function(g){return g.score!==''&&!isNaN(+g.score);}).slice().sort(function(a,b){return (a.date||'')<(b.date||'')?-1:1;});
+  var G=(S.grades||[]).filter(function(g){return g.score!==''&&!isNaN(+g.score)&&!gPend(g);}).slice().sort(function(a,b){return (a.date||'')<(b.date||'')?-1:1;});
   var low={},prev={},run={},come=0,cm=null,top=0,td='',st=0,bs=0,bsd='',bc=0,bcd='';
   G.forEach(function(g){var k=g.subj||'',v=+g.score;
     if(low[k]!==undefined&&v-low[k]>come){come=v-low[k];cm=[low[k],v,g.date||''];}
@@ -6544,36 +6562,47 @@ function monthCard(m){var st=monthSt(ymKey(m)),need=Math.max(0,4-st.done),t=toda
   '<span class="ahfoot">'+box(st.score+'%','ציון החודש')+box(Math.min(4,st.done)+' מתוך 4','השגות')+(left<0?'':box(left===0?'היום':left,left===0?'יום אחרון':left===1?'יום נשאר':'ימים נשארו'))+'</span></button>';}
 function mBreak(ym,edit){var r=mScore(ym),rank=mRank((S.ach||{})[ym]||{});
  return '<div class="mbk">'+MKEYS.map(function(k){var v=r.v[k[0]];return '<div class="mpr" style="--c:'+k[3]+'"><span>'+icoS(k[1])+'</span><div><b>'+k[2]+'<small>'+r.w[k[0]]+'% מהציון</small></b><i><u style="width:'+(v||0)+'%"></u></i><em>'+r.why[k[0]]+'</em></div><strong>'+(v===null?'—':v+'%')+'</strong></div>';}).join('')+
-  (rank.length?'<p class="mimp">'+icoS('star')+' לפי חשיבות: '+rank.map(function(n,i){return (i+1)+'. '+esc(n);}).join(' · ')+'</p>':'')+(edit?'<button class="mpset" data-act="mplan">שינוי אחוזים ודירוג</button>':'')+'</div>';}
+  (rank.length?'<p class="mimp">'+icoS('star')+' לפי חשיבות: '+rank.map(function(n,i){return (i+1)+'. '+esc(n);}).join(' · ')+'</p>':'')+(edit?'<button class="mpset" data-act="mplan">ספים לציונים ודירוג מקצועות</button>':'')+'</div>';}
 /* the start-of-month choice */
 var PL=null;
 function mPlanOpen(){var ym=today().slice(0,7),a=ach(ym),prev=Object.keys(S.ach).filter(function(k){return k<ym&&S.ach[k].w;}).sort().pop(),from=a.w?a:prev?S.ach[prev]:{};
- PL={w:mW(from.w),rank:mRank(from)};VIEW='mplan';}
+ PL={rank:mRank(from),th:JSON.parse(JSON.stringify(S.gth||{}))};VIEW='mplan';}
+function mSubjects(){var o=lesNames().map(function(x){return x.n;});(S.grades||[]).forEach(function(g){var n=gSubj(g);if(o.indexOf(n)<0)o.push(n);});return o;}
+function mThHtml(){return mSubjects().map(function(n){var th=PL.th[n]||gThDef(n);function f(i,t){return '<label>'+t+'<input class="gth" type="number" min="0" max="100" inputmode="numeric" data-s="'+esc(n)+'" data-i="'+i+'" value="'+th[i]+'"></label>';}return '<div class="gthr"><b>'+esc(n)+'</b>'+f(0,'ממש טוב מ־')+f(1,'סבבה מ־')+'</div>';}).join('');}
 function mRankHtml(){var all=lesNames().map(function(x){return x.n;}),r=PL.rank,free=all.filter(function(n){return r.indexOf(n)<0;});
  return (r.length?'<div class="mrk">'+r.map(function(n,i){return '<div class="mrow"><i>'+(i+1)+'</i><b>'+esc(n)+'</b><button data-act="mpup" data-k="'+esc(n)+'" aria-label="להעלות את '+esc(n)+'"'+(i?'':' disabled')+'>'+icoS('up')+'</button><button data-act="mpdn" data-k="'+esc(n)+'" aria-label="להוריד את '+esc(n)+'"'+(i<r.length-1?'':' disabled')+'>'+icoS('down')+'</button><button data-act="mpsub" data-k="'+esc(n)+'" aria-label="להוציא את '+esc(n)+'">'+icoS('x')+'</button></div>';}).join('')+'</div>':'')+
   (free.length?'<div class="mpc">'+free.map(function(n){return '<button data-act="mpsub" data-k="'+esc(n)+'">'+esc(n)+'</button>';}).join('')+'</div>':'');}
 function viewMplan(){if(!PL)mPlanOpen();var m=curM();
- return mascotDef()+achTop('מה חשוב ב'+HEBM[m],'ach')+'<div class="mphi" style="--c:'+MC[m][0]+'">'+coin(m,true)+'<p><b>חודש חדש!</b>כמה כל דבר חשוב לך? ביחד זה תמיד 100%.</p></div>'+
-  MKEYS.map(function(k){return '<label class="mps" style="--c:'+k[3]+'"><span>'+icoS(k[1])+' '+k[2]+'</span><b id="mpv-'+k[0]+'">'+PL.w[k[0]]+'%</b><input class="mpw" type="range" min="0" max="100" step="5" value="'+PL.w[k[0]]+'" data-k="'+k[0]+'" style="--p:'+PL.w[k[0]]+'%" aria-label="'+k[2]+'"></label>';}).join('')+
+ return mascotDef()+achTop('מה חשוב ב'+HEBM[m],'ach')+'<div class="mphi" style="--c:'+MC[m][0]+'">'+coin(m,true)+'<p><b>מה נחשב טוב?</b>בכל מקצוע קובעים מאיזה ציון זה ממש טוב, ומאיזה זה סבבה. מתחת לזה: גרוע.</p></div>'+
+  '<p class="dsub">הציון החודשי: מבחנים '+MW.x+'%, בחנים '+MW.q+'%, מטלות '+MW.t+'%.</p>'+mThHtml()+
   '<h3 class="dsec">דירוג המקצועות לפי חשיבות</h3><p class="dsub">לוחצים על מקצוע לפי הסדר: הראשון הכי חשוב ונספר הכי הרבה.</p><div id="mrank">'+mRankHtml()+'</div>'+
   '<button class="mpgo" data-act="mpsave">זה מה שחשוב לי</button><button class="mplater" data-act="tab" data-t="home">אחר כך</button>';}
-document.addEventListener('input',function(e){var t=e.target;if(!t||!t.classList||!t.classList.contains('mpw')||!PL)return;var k=t.dataset.k,v=+t.value,o=k==='t'?'g':'t';
- PL.w[k]=v;PL.w[o]=100-v;MKEYS.forEach(function(m){var q=m[0],i=document.querySelector('.mpw[data-k="'+q+'"]');i.value=PL.w[q];i.style.setProperty('--p',PL.w[q]+'%');document.getElementById('mpv-'+q).textContent=PL.w[q]+'%';});});
+document.addEventListener('input',function(e){var t=e.target;if(!t||!t.classList||!t.classList.contains('gth')||!PL)return;var n=t.dataset.s,v=parseInt(t.value,10);if(isNaN(v))return;
+ var th=(PL.th[n]||gThDef(n)).slice();th[+t.dataset.i]=Math.max(0,Math.min(100,v));PL.th[n]=th;});
 function mRankDraw(){var b=document.getElementById('mrank');if(b)b.innerHTML=mRankHtml();}
 function mMove(el,d){var r=PL.rank,i=r.indexOf(el.dataset.k),j=i+d;if(i<0||j<0||j>=r.length)return;r[i]=r[j];r[j]=el.dataset.k;mRankDraw();}
 ACT.mplan=function(){mPlanOpen();render();window.scrollTo(0,0);};
 ACT.mpsub=function(i,el){var k=el.dataset.k,j=PL.rank.indexOf(k);if(j<0)PL.rank.push(k);else PL.rank.splice(j,1);mRankDraw();};
 ACT.mpup=function(i,el){mMove(el,-1);};ACT.mpdn=function(i,el){mMove(el,1);};
-ACT.mpsave=function(){var a=ach(today().slice(0,7));a.w=PL.w;a.rank=PL.rank;delete a.subj;a.set=1;a.asked=1;PL=null;save();VIEW='ach';render();window.scrollTo(0,0);toast('נשמר. ההישג מתעדכן לפי המטלות והציונים');};
+ACT.mpsave=function(){var a=ach(today().slice(0,7));Object.keys(PL.th).forEach(function(n){var t=PL.th[n];if(t[1]>t[0])t[1]=t[0];});S.gth=PL.th;a.rank=PL.rank;delete a.w;delete a.subj;a.set=1;a.asked=1;PL=null;save();VIEW='ach';render();window.scrollTo(0,0);toast('נשמר. ההישג מתעדכן לפי הציונים והמטלות');};
 /* asked once, the first time the app is opened in a new month */
 function mAsk(){if(VIEW!=='home'||L||T||!lesNames().length)return false;var a=ach(today().slice(0,7));if(a.set||a.asked)return false;a.asked=1;save();mPlanOpen();return true;}
+/* the month's tests, quizzes and task grades, each against its subject's line; the week is one small line */
+function rated(from,to){return (S.grades||[]).filter(function(g){var d=String(g.date||'').slice(0,10);return d>=from&&d<=to&&g.score!==''&&!isNaN(+g.score);}).sort(function(a,b){return a.date<b.date?1:-1;});}
+var RATE=['גרוע','סבבה','ממש טוב'];
+function rateSum(G){var n=[0,0,0];G.forEach(function(g){if(gType(g.name)!=='t'&&!gPend(g))n[gRate(g)]++;});return [2,1,0].filter(function(r){return n[r];}).map(function(r){return n[r]+' '+RATE[r];}).join(' · ');}
+function weekLine(){var t=today(),G=rated(addD(t,-pd(t).getDay()),t),sum=rateSum(G);
+ return '<p class="wkl"><b>השבוע</b>'+(sum||(G.length?G.length+' ציוני מטלות':'עוד אין ציונים'))+'</p>';}
+function monthGrades(ym){var G=rated(ym+'-01',ym+'-31'),T={x:'מבחן',q:'בוחן',t:'מטלה',o:'ציון'},sum=rateSum(G);
+ var rows=G.map(function(g){var r=gPend(g)?3:gRate(g);return '<div class="wkr"><strong>'+Math.round(g.score)+'</strong><div><b>'+esc(gSubj(g))+'</b><small>'+T[gType(g.name)]+' · '+fmtD(g.date)+'</small></div><em class="r'+r+'">'+(r===3?'ממתין':RATE[r])+'</em></div>';}).join('');
+ return '<h3 class="dsec">הציונים של '+HEBM[+ym.slice(5,7)-1]+'</h3><div class="mbk">'+(rows||'<p class="mimp">עוד אין ציונים החודש.</p>')+(sum?'<p class="mimp">'+sum+'</p>':'')+'</div>';}
 function viewAch(){BM=null;
   var R=records(),m=curM(),recent=[],k;for(k=0;k<4;k++)recent.push((m-3+k+12)%12);
   var seen=S.rseen||{},was=JSON.parse(JSON.stringify(seen)),up=R.filter(function(x){return x.lv>(seen[x.k]||0);}).sort(function(a,b){return b.lv-a.lv||(a.k==='come'?-1:1);})[0];
   if(up){R.forEach(function(x){seen[x.k]=Math.max(x.lv,seen[x.k]||0);});S.rseen=seen;save();setTimeout(function(){if(VIEW==='ach')recParty(up,!was[up.k]);},420);}
   return mascotDef()+achTop('ההישגים שלי','home')+
      '<button class="dsec row" data-act="tab" data-t="badges">תגים חודשיים<span>‹</span></button><div class="brow">'+recent.map(function(i){return '<button data-act="bmon" data-n="'+i+'" aria-label="'+HEBM[i]+'">'+coin(i,monthSt(ymKey(i)).won)+'<small class="bnm">'+HEBM[i]+'</small></button>';}).join('')+'</div>'+
-   '<h3 class="dsec">החודש הנוכחי</h3>'+monthCard(m)+mBreak(ymKey(m),true)+
+   '<h3 class="dsec">החודש הנוכחי</h3>'+monthCard(m)+weekLine()+mBreak(ymKey(m),true)+monthGrades(ymKey(m))+
    '<h3 class="dsec">שיאים אישיים</h3><div class="recs">'+R.map(recCard).join('')+'</div>';
 }
 function viewBadges(){var y=today().slice(0,4);
@@ -6583,16 +6612,16 @@ function viewMonth(){
  var rows=st.g.map(function(x){var ok=x.n>=x.of;
   return '<div class="agl'+(ok?' ok':'')+'">'+(x.my?'<button class="glc" data-act="gchk" data-k="'+x.k+'" aria-label="סימון">'+(ok?'✓':'')+'</button>':'<span class="glc">'+(ok?'✓':icoS(x.ic))+'</span>')+
    '<div class="glt"><b>'+esc(x.t)+'</b><small>'+esc(x.d)+'</small>'+(x.my?'':'<i class="glb"><u style="width:'+Math.round(x.n*100/x.of)+'%"></u><s>'+x.n+'/'+x.of+'</s></i>')+'</div>'+
-   (x.my?'<button class="glx" data-act="gdel" data-k="'+x.k+'" aria-label="מחיקה">×</button>':'')+'</div>';}).join('');
- return mascotDef()+achTop(HEBM[m],'ach')+monthCard(m)+mBreak(ym,m===curM())+
+   (x.my?'<button class="glx" data-act="godel" data-k="'+x.k+'" aria-label="מחיקה">×</button>':'')+'</div>';}).join('');
+ return mascotDef()+achTop(HEBM[m],'ach')+monthCard(m)+mBreak(ym,m===curM())+monthGrades(ym)+
   '<h3 class="dsec">ההשגות של '+HEBM[m]+'</h3><p class="dsub">לתג צריך לפחות 4 השגות וציון חודשי '+MGOAL+' ומעלה.</p>'+rows+
-  '<div class="gadd"><input id="gin" placeholder="השגה משלי..." enterkeyhint="done" maxlength="60"><button data-act="gadd">הוספה</button></div>';
+  '<div class="gadd"><input id="gin" placeholder="השגה משלי..." enterkeyhint="done" maxlength="60"><button data-act="goadd">הוספה</button></div>';
 }
 ACT.aw=function(i,el){var s=el.querySelector('small'),t=s.textContent;s.textContent=el.dataset.more;el.dataset.more=t;};
 ACT.gchk=function(i,el){ach(ymKey(BM===null?curM():BM)).my.forEach(function(x){if(x.id===el.dataset.k)x.done=!x.done;});save();render();};
-ACT.gdel=function(i,el){var a=ach(ymKey(BM===null?curM():BM));if(!confirm('למחוק את ההשגה?'))return;a.my=a.my.filter(function(x){return x.id!==el.dataset.k;});delete a.star[el.dataset.k];save();render();};
-ACT.gadd=function(){var e=document.getElementById('gin'),t=e&&e.value.trim();if(!t)return;ach(ymKey(BM===null?curM():BM)).my.push({id:'g'+Date.now().toString(36),t:t,done:false});save();render();};
-document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&e.target.id==='gin')ACT.gadd();});
+ACT.godel=function(i,el){var a=ach(ymKey(BM===null?curM():BM));if(!confirm('למחוק את ההשגה?'))return;a.my=a.my.filter(function(x){return x.id!==el.dataset.k;});delete a.star[el.dataset.k];save();render();};
+ACT.goadd=function(){var e=document.getElementById('gin'),t=e&&e.value.trim();if(!t)return;ach(ymKey(BM===null?curM():BM)).my.push({id:'g'+Date.now().toString(36),t:t,done:false});save();render();};
+document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&e.target.id==='gin')ACT.goadd();});
 var viewSettingsOld=viewProfile;viewProfile=function(){
   return VIEW==='exams'?achTop('מבחנים וציונים','home')+viewExams().replace(topbar('מבחנים'),''):viewSettingsOld();};
 ACT.cmpick=function(i,el){cmKeep();var k=el.dataset.i,a=CMP.to,n=a.indexOf(k);if(n<0)a.push(k);else a.splice(n,1);cmDraft();var y=window.scrollY,x=(document.querySelector('.cmpeople')||{}).scrollLeft;render();window.scrollTo(0,y);var p=document.querySelector('.cmpeople');if(p)p.scrollLeft=x;};
