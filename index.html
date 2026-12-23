@@ -1421,7 +1421,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='101';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='102';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -2249,7 +2249,7 @@ function shChg(){var t=today(),out=[],cur='',k=shKeys(),G=(S.shpx||S.sh.px||{}).
   if(/^מעודכן/.test(x)||!x)return;
   if(!shLineMine(x))return;
   var hr=(x.match(/^שעו?רי?ם?\s*([\d\s\-–]+)\|/)||[])[1],body=x.replace(/^[^|]*\|\s*/,'');
-  (body.match(/[\s\S]*?(?:ביטול שיעור|ביטול|בוטל|לחדר:?\s*(?:\S*\d\S*|[^\s\d]+(?:\s+\d{1,2}(?!\S))?)|$)(?:\s+|$)/g)||[body]).forEach(function(body){body=body.trim();if(!body)return;
+  (body.match(/[\s\S]*?(?:ביטול שיעור|ביטול|בוטל|(?:לחדר|חדר חדש):?\s*(?:\S*\d\S*|[^\s\d]+(?:\s+\d{1,2}(?!\S))?)|$)(?:\s+|$)/g)||[body]).forEach(function(body){body=body.trim();if(!body)return;
   var sub='';G.concat((S.sh.grp||[]).map(function(q){var p=q.split('|');return {sub:p[0],tch:p[1]};})).forEach(function(g){if(!sub&&g.sub&&body.indexOf(g.sub)>=0)sub=g.sub.replace(/\s*\d+$/,'');});
   var cx=/ביטול|בוטל/.test(body),ex=/מבחן/.test(body),lab=cx?'בוטל':ex?'מבחן':/חדר/.test(body)?'שינוי חדר':'שינוי';
   var nums=(String(hr||'').match(/\d+/g)||[]).map(Number),ps=[];if(nums.length)for(var q=nums[0];q<=nums[nums.length-1];q++)ps.push(q);
@@ -7242,6 +7242,33 @@ var viewExams101=viewExams;viewExams=function(){return viewExams101().replace(/(
  '.g101w{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px}.g101w span{width:100%;text-align:center;font-weight:800}.g101w button{border:0;background:#e8f0fe;color:#1d4ed8;font:inherit;font-weight:800;border-radius:99px;padding:8px 13px}.g101w button.on{background:#1d4ed8;color:#fff}'+
  /* home: a lower week strip and tighter cards */
  '.hcal2 .cbx{min-height:74px!important}.hcal2{padding-top:8px!important;padding-bottom:8px!important}.hrow .hu2,.hrow .exr{padding-top:5px!important;padding-bottom:5px!important;min-height:0!important}';
+ document.head.appendChild(s);})();
+/* ---------- v102: "new room:" from Shahaf, a graph per subject, shorter achievements ---------- */
+var shRoom102=shRoom;shRoom=function(t){return shRoom102(String(t||'').replace(/חדר חדש\s*:/g,'לחדר:'));};
+function g102svg(L,col,big){var P=L.slice().sort(function(a,b){return g6at(a)-g6at(b);}).slice(big?-10:-5),n=P.length;if(!n)return '';
+ var W=big?320:150,H=big?130:48,pad=big?22:17,lo=Math.min.apply(null,P.map(function(g){return +g.score;})),mn=Math.max(0,Math.min(60,lo-8)),
+ X=function(i){return n>1?W-pad-i*(W-2*pad)/(n-1):W/2;},Y=function(v){return 16+(H-(big?34:20))*(1-(Math.min(100,v)-mn)/(100-mn||1));},pts=P.map(function(g,i){return X(i)+','+Y(+g.score);});
+ return '<svg viewBox="0 0 '+W+' '+H+'" class="g102s" aria-hidden="true">'+(n>1?'<polyline points="'+pts.join(' ')+'" fill="none" stroke="'+col+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>':'')+
+  P.map(function(g,i){return '<circle cx="'+X(i)+'" cy="'+Y(+g.score)+'" r="4" fill="'+col+'"/><text x="'+X(i)+'" y="'+(Y(+g.score)-7)+'" text-anchor="middle">'+Math.round(g.score)+'</text>'+(big?'<text class="d" x="'+X(i)+'" y="'+(H-3)+'" text-anchor="middle">'+g6d(g6at(g))+'</text>':'');}).join('')+'</svg>';}
+function g102real(L){return L.filter(function(g){return !g6pend(g)&&!isNaN(+g.score);});}
+viewExams=function(){var n=Date.now(),by=g6subj(),ks=Object.keys(by).sort(function(a,b){return g6at(by[b][0])-g6at(by[a][0]);}),all=g6all(),
+ up=allEvents().filter(function(e){return e.type==='exam'&&Date.parse(e.d+'T'+(e.e||e.s||'23:59')+':00')>=n;}).sort(function(a,b){return (a.d+a.s)<(b.d+b.s)?-1:1;}),
+ ex=(G6ALL?up:up.slice(0,3)).map(function(e){var d=pd(e.d),k=exSubj(e);return '<button data-act="exd" data-id="'+esc(e.id)+'"><i style="background:'+g6col(k)+'"></i><strong>'+d.getDate()+'<small>'+HEBM[d.getMonth()]+'</small></strong><b>'+esc(k)+'</b><em>'+cdShort(e)+'</em></button>';}).join('');
+ var cards=ks.map(function(k){var R=g102real(by[k]),a=R.length?Math.round(gAvg(by[k])):'—';
+  return '<button data-act="g6s" data-k="'+esc(k)+'"><span><b>'+esc(k)+'</b><strong style="color:'+g6col(k)+'">'+a+'</strong></span>'+(R.length?g102svg(R,g6col(k)):'<small>מחכה לציון</small>')+'</button>';}).join('');
+ return topbar('מבחנים')+'<div class="g6h"><h3>הציונים בכל מקצוע</h3>'+(all?'<span>ממוצע <b>'+all+'</b></span>':'')+'</div>'+(cards?'<div class="g102g">'+cards+'</div>':'<div class="empty">עוד אין ציונים. הם יגיעו לבד ממשוב.</div>')+
+  '<div class="g6h"><h3>המבחנים הבאים</h3>'+(up.length>3?'<button class="g9l" data-act="g6x">'+(G6ALL?'פחות':'עוד '+(up.length-3))+'</button>':'')+'</div>'+(ex?'<div class="g9e">'+ex+'</div>':'<div class="empty">אין מבחנים קרובים.</div>')+
+  '<button class="g6more" data-act="tab" data-t="grades">הוספת ציון ידנית</button>';};
+var g6s102=ACT.g6s;ACT.g6s=function(i,el){var k=el.dataset.k;g6s102(i,el);var h=document.querySelector('.pksheet.g9sh .g9sht'),R=g102real(g6subj()[k]||[]);if(h&&R.length>1)h.insertAdjacentHTML('afterend','<div class="g102b">'+g102svg(R,g6col(k),1)+'</div>');};
+/* the long lists on the achievements screens open only when asked */
+var monthGrades102=monthGrades;monthGrades=function(ym){var h=monthGrades102(ym),m=h.match(/^<h3 class="dsec">([^<]*)<\/h3>([\s\S]*)$/);return m?'<details class="g102d"><summary>'+m[1]+'</summary>'+m[2]+'</details>':h;};
+var mBreak102=mBreak;mBreak=function(a,b){var h=mBreak102(a,b);return h?'<details class="g102d"><summary>איך מורכב הציון החודשי</summary>'+h+'</details>':h;};
+var viewAch102=viewAch;viewAch=function(){var n=0;return viewAch102().replace(/<button class="agl g6goal"[\s\S]*?<\/button>/g,function(m){return ++n>2?'':m;}).replace(/<h3 class="dsec">שיאים אישיים<\/h3>(<div class="recs">[\s\S]*<\/div>)$/,'<details class="g102d"><summary>שיאים אישיים</summary>$1</details>');};
+(function(){var s=document.createElement('style');s.textContent=
+ '.g102d .mbk,.g102d .recs{margin:0;padding-inline:10px;box-shadow:none}'+
+ '.g102g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.g102g>button{display:block;border:0;background:#fff;box-shadow:0 0 0 1px #e1e9f6;border-radius:16px;padding:6px 8px 2px;font:inherit;color:#0f2447;cursor:pointer;min-width:0;text-align:start}.g102g span{display:flex;align-items:center;justify-content:space-between;gap:6px}.g102g span b{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.g102g strong{font-size:20px;font-weight:900}.g102g small{display:block;color:#64748b;font-size:12px;padding:12px 0 16px;text-align:center}'+
+ '.g102s{display:block;width:100%;height:auto;direction:ltr}.g102s text{font-size:11px;font-weight:800;fill:#0f2447}.g102s text.d{font-size:10px;font-weight:700;fill:#64748b}.g102b{margin:8px 0}'+
+ '.g102d{background:#fff;border-radius:16px;box-shadow:0 0 0 1px #e1e9f6;margin:8px 0}.g102d summary{cursor:pointer;font-weight:800;padding:12px 14px}';
  document.head.appendChild(s);})();
 var hv=(location.hash.match(/v=(\w+)/)||[])[1];if(hv&&/^(hw|focus|cal|home|src)$/.test(hv))VIEW=hv;
 document.addEventListener('visibilitychange',function(){if(!document.hidden){takeNative();if(mAsk())render();}});
