@@ -1421,7 +1421,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='102';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='103';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -6853,11 +6853,11 @@ function viewMats(){
    (m.text?'<div class="mtx">'+linkify(htmlTxt(m.text.slice(0,600)))+(m.text.length>600?'…':'')+'</div>':'')+shFilesHTML(m.files)+
    '<div class="r2b">'+(m.url?'<button class="btn ghost" data-shu="'+esc(m.url)+'">פתיחת קישור</button>':'')+'<button class="btn ghost" data-shd="'+m.id+'">מחיקה</button></div></div>';}).join('')+'</div>';}).join(''):'<div class="empty">עוד לא שמרת כלום. בוואטסאפ: לחיצה ארוכה על הודעה ← שיתוף ← לומדים.</div>');
 }
-function shCard(){var d=NB&&NB.driveInfo?Drv():null;
+function shareCard(){var d=NB&&NB.driveInfo?Drv():null;
  return '<div class="card"><b>שמירה מוואטסאפ ומכל אפליקציה</b><p class="muted small">לוחצים ארוכות על הודעה חשובה (אפשר כמה ביחד, עם קבצים, תמונות וסרטונים) ← שיתוף ← לומדים. האפליקציה מבינה לבד אם זו מטלה, מבחן, טופס או חומר, ושואלת רק כשהיא לא בטוחה. מטלה נכנסת למטלות וליומן. האפליקציה לא קוראת התראות מוואטסאפ.</p>'+
  (d?(d.on?'<p class="okline small">✓ הכל נשמר גם בדרייב'+(d.name?' (תיקייה: '+esc(d.name)+')':'')+'</p><div class="r2b"><button class="btn ghost" data-shdrv="on">החלפת תיקייה</button><button class="btn ghost" data-shdrv="off">ניתוק דרייב</button></div>':'<p class="muted small">כדי שהכל יישמר גם בדרייב, בוחרים פעם אחת תיקייה בדרייב (למשל "לומדים"). בתוכה ייווצרו תיקיות לפי מקצוע.</p><button class="btn" data-shdrv="on">בחירת תיקייה בדרייב</button>'):'')+
  '<button class="btn ghost" data-act="tab" data-t="mats" style="margin-top:8px">החומרים ששמרתי ('+matsList().length+')</button></div>';}
-var viewSrcSh=viewSrc;viewSrc=function(){var h=viewSrcSh();h=h.replace(/<div class="card"><b>2\. קבוצות וואטסאפ[\s\S]*?<\/div>(?=<div class="card">)/,'').replace(' וקבוצות הוואטסאפ שתבחר','').replace(/ צ׳אטים פרטיים בוואטסאפ לא נאספים אף פעם, ו/,' ');var k=h.indexOf('<div class="card">');return k<0?h+shCard():h.slice(0,k)+shCard()+h.slice(k);};
+var viewSrcSh=viewSrc;viewSrc=function(){var h=viewSrcSh();h=h.replace(/<div class="card"><b>2\. קבוצות וואטסאפ[\s\S]*?<\/div>(?=<div class="card">)/,'').replace(' וקבוצות הוואטסאפ שתבחר','').replace(/ צ׳אטים פרטיים בוואטסאפ לא נאספים אף פעם, ו/,' ');var k=h.indexOf('<div class="card">');return k<0?h+shareCard():h.slice(0,k)+shareCard()+h.slice(k);};
 var renderSh=render;render=function(){if(VIEW==='mats'&&!L&&!T){app.innerHTML='<div class="wrap hasnav">'+viewMats()+'</div>'+nav();return;}renderSh();};
 var viewTaskSh=viewTask;viewTask=function(){var h=viewTaskSh(),t=hwById(TKID);if(t&&t.files&&t.files.length)h=h.replace('<div class="tka">',shFilesHTML(t.files)+'<div class="tka">');return h;};
 document.addEventListener('click',function(e){
@@ -7269,6 +7269,46 @@ var viewAch102=viewAch;viewAch=function(){var n=0;return viewAch102().replace(/<
  '.g102g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.g102g>button{display:block;border:0;background:#fff;box-shadow:0 0 0 1px #e1e9f6;border-radius:16px;padding:6px 8px 2px;font:inherit;color:#0f2447;cursor:pointer;min-width:0;text-align:start}.g102g span{display:flex;align-items:center;justify-content:space-between;gap:6px}.g102g span b{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.g102g strong{font-size:20px;font-weight:900}.g102g small{display:block;color:#64748b;font-size:12px;padding:12px 0 16px;text-align:center}'+
  '.g102s{display:block;width:100%;height:auto;direction:ltr}.g102s text{font-size:11px;font-weight:800;fill:#0f2447}.g102s text.d{font-size:10px;font-weight:700;fill:#64748b}.g102b{margin:8px 0}'+
  '.g102d{background:#fff;border-radius:16px;box-shadow:0 0 0 1px #e1e9f6;margin:8px 0}.g102d summary{cursor:pointer;font-weight:800;padding:12px 14px}';
+ document.head.appendChild(s);})();
+/* ---------- v103: calm exams & grades, no greeting, room changes that stand out ---------- */
+var buddyHead103=buddyHead;buddyHead=function(){return buddyHead103().replace(/<h1>[\s\S]*?<\/h1>/,'');};
+function upd103(u){var room=(String(u.s).match(/ · חדר: (.+)$/)||[])[1],moved=!u.r&&room&&/שינוי/.test(u.t),when=String(u.s).replace(/ · חדר: .+$/,'');
+ return '<button class="u103'+(u.r?' cx':moved?' rm':'')+'" data-act="tab" data-t="cal"><span class="u103t"><b>'+esc(u.n||u.t)+'</b><small>'+esc((u.n?u.t+' · ':'')+(moved?when:u.s))+'</small></span>'+
+  (moved?'<span class="u103r"><small>חדר</small>'+esc(room)+'</span>':u.r?'<span class="u103x">בוטל</span>':'')+'</button>';}
+var viewDash103=viewDash;viewDash=function(){var U=sysUpd();if(!U.length)return viewDash103();
+ var box='<div class="hrow flat sm"><div class="hrk">עדכוני מערכת:</div>'+U.slice(0,5).map(upd103).join('')+(U.length>5?'<small class="muted">ועוד '+(U.length-5)+'</small>':'')+'</div>';
+ return viewDash103().replace(/<div class="hrow flat sm"><div class="hrk">עדכוני מערכת:<\/div>[\s\S]*?(?=<div class="hrow flat sm"><div class="hrk">המבח)/,function(){return box;});};
+/* one list, one colour: name and change, the subject's own line, the average */
+function g103row(k,L){var R=g102real(L).slice().sort(function(a,b){return g6at(a)-g6at(b);}),n=R.length,a=n?Math.round(gAvg(L)):null,
+ d=n>1?Math.round(R[n-1].score-R[n-2].score):0,col=a!==null&&a<55?'#c62828':'#2563eb',
+ sub=!n?'מחכה לציון':n===1?'ציון אחד':d>0?'▲ עלייה של '+d:d<0?'▼ ירידה של '+(-d):'ללא שינוי',line='';
+ if(n>1){var P=R.slice(-5),lo=Math.min.apply(null,P.map(function(g){return +g.score;})),hi=Math.max.apply(null,P.map(function(g){return +g.score;})),span=Math.max(20,hi-lo),mid=(hi+lo)/2,
+  xy=P.map(function(g,i){return [104-i*96/(P.length-1),22-(g.score-mid)*32/span];});
+  line='<polyline points="'+xy.map(function(p){return p.join(',');}).join(' ')+'" fill="none" stroke="'+col+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'+
+   xy.map(function(p,i){return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(i===xy.length-1?4.5:2.5)+'" fill="'+col+'"/>';}).join('');}
+ return '<button data-act="g6s" data-k="'+esc(k)+'"><span class="g103n"><b>'+esc(k)+'</b><small>'+sub+'</small></span><svg viewBox="0 0 112 44" aria-hidden="true">'+line+'</svg><strong'+(a!==null&&a<55?' class="low"':'')+'>'+(a===null?'—':a)+'</strong></button>';}
+viewExams=function(){var n=Date.now(),by=g6subj(),ks=Object.keys(by).sort(function(a,b){return g6at(by[b][0])-g6at(by[a][0]);}),all=g6all(),
+ up=allEvents().filter(function(e){return e.type==='exam'&&Date.parse(e.d+'T'+(e.e||e.s||'23:59')+':00')>=n;}).sort(function(a,b){return (a.d+a.s)<(b.d+b.s)?-1:1;}),
+ ex=(G6ALL?up:up.slice(0,3)).map(function(e){var d=pd(e.d);return '<button data-act="exd" data-id="'+esc(e.id)+'"><strong>'+d.getDate()+'<small>'+HEBM[d.getMonth()]+'</small></strong><span class="g103n"><b>'+esc(exSubj(e))+'</b><small>'+cdShort(e)+'</small></span></button>';}).join('');
+ return topbar('מבחנים')+(all?'<div class="g103h"><span>הממוצע שלך</span><b>'+all+'</b></div>':'')+
+  '<h3 class="g103t">ציונים לפי מקצוע</h3>'+(ks.length?'<div class="g103l">'+ks.map(function(k){return g103row(k,by[k]);}).join('')+'</div>':'<div class="empty">עוד אין ציונים. הם יגיעו לבד ממשוב.</div>')+
+  '<div class="g103t2"><h3 class="g103t">המבחנים הבאים</h3>'+(up.length>3?'<button class="g9l" data-act="g6x">'+(G6ALL?'פחות':'עוד '+(up.length-3))+'</button>':'')+'</div>'+(ex?'<div class="g103l ex">'+ex+'</div>':'<div class="empty">אין מבחנים קרובים.</div>')+
+  '<button class="g6more" data-act="tab" data-t="grades">הוספת ציון ידנית</button>';};
+g6col=function(){return '#2563eb';};
+(function(){var s=document.createElement('style');s.textContent=
+ '.g103h{display:flex;align-items:center;justify-content:space-between;background:#1d4ed8;color:#fff;border-radius:20px;padding:12px 20px;margin:4px 0 6px}.g103h span{font-weight:700;font-size:15px}.g103h b{font-size:40px;font-weight:900;line-height:1}'+
+ '.g103t{font-size:15px;color:#475569;font-weight:800;margin:14px 4px 6px}.g103t2{display:flex;justify-content:space-between;align-items:center}'+
+ '.g103l{background:#fff;border-radius:20px;box-shadow:0 0 0 1px #e1e9f6,0 6px 18px rgba(30,64,175,.07);overflow:hidden}'+
+ '.g103l button{display:flex;align-items:center;gap:10px;width:100%;border:0;border-top:1px solid #eef2f9;background:none;font:inherit;color:#0f2447;text-align:start;padding:6px 16px;min-height:54px;cursor:pointer}.g103l button:first-child{border-top:0}.g103l button:active{background:#f1f6ff}'+
+ '.g103n{flex:1;min-width:0;display:block}.g103n b{display:block;font-size:15.5px;font-weight:800;line-height:1.3}.g103n small{display:block;font-size:12.5px;color:#64748b}'+
+ '.g103l svg{width:104px;height:41px;flex:none;direction:ltr}.g103l>button>strong{flex:none;width:44px;text-align:end;font-size:23px;font-weight:900}.g103l strong.low{color:#c62828}'+
+ '.g103l.ex button>strong{width:52px;text-align:center;background:#eef4ff;color:#1d4ed8;border-radius:12px;padding:4px 0;line-height:1.1;font-size:19px}.g103l.ex strong small{display:block;font-size:11px;font-weight:700}'+
+ '.u103{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;font:inherit;color:inherit;text-align:start;cursor:pointer;padding:7px 10px;margin-top:6px;border-radius:14px}'+
+ '.u103t{flex:1;min-width:0}.u103t b{display:block;font-size:15px}.u103t small{display:block;font-size:12.5px;color:#52627d}'+
+ '.u103.rm{background:#e8f0fe;box-shadow:inset 0 0 0 2px #2563eb}.u103r{flex:none;max-width:45%;min-width:62px;text-align:center;background:#1d4ed8;color:#fff;border-radius:12px;padding:3px 10px;font-size:20px;font-weight:900;line-height:1.15}.u103r small{display:block;font-size:11px;font-weight:700}'+
+ '.u103.cx{background:#fef2f2}.u103x{flex:none;background:#c62828;color:#fff;border-radius:99px;padding:3px 12px;font-weight:900;font-size:13px}'+
+ '.stk.nroom{background:#1d4ed8;border-color:#fff;color:#fff;font-size:14px;line-height:22px;transform:none}.tb:has(.nroom),.tb:has(.st-moved){box-shadow:0 0 0 3px #1d4ed8}.tb:has(.st-moved) .rm{background:#1d4ed8;color:#fff;border-radius:8px;padding:1px 8px;font-weight:900}'+
+ '.exn{background:#1d4ed8!important;color:#fff!important}';
  document.head.appendChild(s);})();
 var hv=(location.hash.match(/v=(\w+)/)||[])[1];if(hv&&/^(hw|focus|cal|home|src)$/.test(hv))VIEW=hv;
 document.addEventListener('visibilitychange',function(){if(!document.hidden){takeNative();if(mAsk())render();}});
