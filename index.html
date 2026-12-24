@@ -1421,7 +1421,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='106';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='107';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -7404,7 +7404,15 @@ var render106=render;render=function(){var d=S.cmpd;
   if(n){var k='t:'+pname(n);if(d.b)d6dr(k,d.b);S.cmpd=null;CMP={i:'',s:'',b:'',to:[],cc:[],f:[]};save();}}
  if(VIEW!=='compose'&&!S.cmpd&&CMP.to&&CMP.to.length)CMP={i:'',s:'',b:'',to:[],cc:[],f:[]};
  return render106.apply(this,arguments);};
-var hv=(location.hash.match(/v=(\w+)/)||[])[1];if(hv&&/^(hw|focus|cal|home|src)$/.test(hv))VIEW=hv;
+/* ---------- v107: the widgets get the real days: cancellations, new rooms, exams and holidays ---------- */
+function wDay107(ds){
+ if(holOn(ds))return [];
+ var dow=pd(ds).getDay(),keep=WOFF,out=[];
+ try{for(var w=-1;w<=2;w++){WOFF=w;if(wkDate(dow)===ds){out=ttWeek(dow);break;}}}finally{WOFF=keep;}
+ return out.filter(function(x){return x.kind==='lesson';}).map(function(x){return {s:x.s,e:x.e,n:x.name,r:x.room||'',st:x.st||'',nr:!!x.nr};});
+}
+var widgetData106=widgetData;widgetData=function(){var o=widgetData106();try{var d={};for(var k=0;k<8;k++){var ds=addD(today(),k);d[ds]=wDay107(ds);}o.days=d;}catch(e){}return o;};
+var hv=(location.hash.match(/v=(\w+)/)||[])[1];if(hv&&/^(hw|focus|cal|home|src|exams|msgs)$/.test(hv))VIEW=hv;
 document.addEventListener('visibilitychange',function(){if(!document.hidden){takeNative();if(mAsk())render();}});
 if(!hv)mAsk();
 render();
