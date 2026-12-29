@@ -1421,7 +1421,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='108';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='109';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -7450,6 +7450,44 @@ var settings108=viewProfile;viewProfile=function(){var h=settings108.apply(this,
  '.mini{min-height:40px}.lcbtn{min-height:44px}'+
  '.hw i.hsrt,.hw i.hdt,.hw .tg i{font-size:12.5px!important}.tb .tt span{font-size:11px}.tb[style*="--fg:#fff"]:not(.brk),.tb[style*="--fg: #fff"]:not(.brk){box-shadow:inset 0 0 0 300px rgba(0,0,0,.14)}';
  document.head.appendChild(s);})();
+/* ---------- v109: the journal - what the app saw and what it did about it (needs shell 41) ---------- */
+var JL109=[],JF109='n',J109=!!(NB&&NB.journal&&NB.versionCode()>=41);
+function j109add(src,ti,tx,act){if(J109)try{NB.jAdd(String(src),String(ti).slice(0,160),String(tx||'').slice(0,400),String(act||'').slice(0,200));}catch(e){}}
+function j109load(){try{JL109=JSON.parse(NB.journal()||'[]');}catch(e){JL109=[];}if(!Array.isArray(JL109))JL109=[];JL109.sort(function(a,b){return b.t-a.t;});}
+/* how many things each sync added to the app; faults of the screens */
+if(J109){[['msMerge','משוב'],['gcMerge','קלאסרום'],['ofMerge','אופק'],['mdMerge','מודל']].forEach(function(p){var o=window[p[0]];if(typeof o!=='function')return;
+  window[p[0]]=function(){var n=o.apply(this,arguments);if(n>0)j109add(p[1],'נוסף לאפליקציה','',n+' פריטים חדשים');return n;};});
+ var J109E=0;window.addEventListener('error',function(e){if(!e||!e.message||J109E++>20)return;j109add('האפליקציה','תקלה במסך '+VIEW,e.message+' ('+(e.lineno||0)+':'+(e.colno||0)+')','');});
+ window.addEventListener('unhandledrejection',function(e){if(J109E++>20)return;j109add('האפליקציה','תקלה במסך '+VIEW,String(e.reason&&e.reason.message||e.reason),'');});}
+function j109row(x){var d=new Date(x.t),hm=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2),tx=String(x.tx||''),ti=String(x.ti||'');
+ if(ti&&tx.indexOf(ti)===0)tx=tx.slice(ti.length).trim();
+ return '<div class="j109r'+(x.bad?' bad':'')+'"><div class="j109h"><b>'+esc(x.src||'')+'</b><span>'+({'in':'התקבלה','out':'שלחתי לך','chk':'בדיקה'}[x.k]||'')+'</span><time>'+hm+'</time></div>'+
+  '<p class="j109t">'+esc(ti)+(x.n>1?' · '+x.n+' פעמים':'')+'</p>'+(tx?'<p class="j109x">'+esc(tx)+'</p>':'')+(x.act?'<p class="j109a">'+esc(x.act)+'</p>':'')+
+  '<button data-act="j109bad" data-id="'+x.id+'" aria-pressed="'+!!x.bad+'">'+(x.bad?'סומן: לא היה טוב':'לסמן שלא היה טוב')+'</button></div>';}
+function viewJ109(){var L=JL109.filter(function(x){return JF109==='a'||(JF109==='b'?x.bad:x.k==='in'||x.k==='out');}),day='',h='';
+ L.slice(0,200).forEach(function(x){var d=new Date(x.t),k=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);if(k!==day){day=k;h+='<h3 class="j109d">'+dayLabel(k)+'</h3>';}h+=j109row(x);});
+ return achTop('יומן התראות','profile')+'<div class="j109"><p class="j109i">מה הגיע, ומה עשיתי איתו. נשמר רק בטלפון, ל-14 יום.</p>'+
+  '<button class="j109s" data-act="j109save">שמירת היומן לקובץ</button>'+
+  '<div class="j109f">'+[['n','התראות'],['b','לא היה טוב'],['a','הכול']].map(function(f){return '<button data-act="j109f" data-k="'+f[0]+'"'+(JF109===f[0]?' class="on"':'')+' aria-pressed="'+(JF109===f[0])+'">'+f[1]+'</button>';}).join('')+'</div>'+
+  (h||'<p class="j109i">'+(JF109==='b'?'עוד לא סימנת כלום.':'עוד אין כאן כלום. היומן מתמלא מעכשיו והלאה.')+'</p>')+'</div>';}
+ACT.j109=function(){VIEW='jlog';JF109='n';j109load();render();window.scrollTo(0,0);};
+ACT.j109f=function(i,el){JF109=el.dataset.k;redraw();};
+ACT.j109bad=function(i,el){var id=el.dataset.id;JL109.forEach(function(x){if(String(x.id)===id){x.bad=!x.bad;NB.jMark(id,x.bad);}});redraw();};
+ACT.j109save=function(){j109load();var st={};[['mashov','msInfo'],['shahaf','shInfo'],['ofek','ofInfo'],['moodle','mdInfo']].forEach(function(p){try{var o=JSON.parse(NB[p[1]]());st[p[0]]={on:o.on,last:o.last,err:o.err};}catch(e){}});
+ try{st.classroom=JSON.parse(NB.gcInfo()).map(function(o){return {last:o.last,err:o.err};});}catch(e){}
+ var a='';try{a=NB.notifAccess();}catch(e){}
+ var r=NB.saveBackup('lomdim-log-'+today()+'.json',JSON.stringify({app:'lomdim-log',at:new Date().toISOString(),web:APPV,shell:NB.versionCode(),listens:a,sources:st,log:JL109}));
+ toast(r?'נשמר בתיקיית ההורדות. מצרפים את הקובץ לשיחה עם קלוד':'השמירה נכשלה');};
+var dash109=viewDash;viewDash=function(){return VIEW==='jlog'?viewJ109():dash109.apply(this,arguments);};
+var nav109=nav;nav=function(){if(VIEW!=='jlog')return nav109.apply(this,arguments);VIEW='profile';try{return nav109.apply(this,arguments);}finally{VIEW='jlog';}};
+var back109=window.appBack;window.appBack=function(){if(VIEW==='jlog'&&!L&&!T){VIEW='profile';render();window.scrollTo(0,0);return true;}return back109.apply(this,arguments);};
+var prof109=viewProfile;viewProfile=function(){var h=prof109.apply(this,arguments);return !J109||VIEW==='exams'?h:h.replace('<details class="d105">',function(m){return srow(ic105('<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/>'),'יומן התראות','מה הגיע ומה נעשה','data-act="j109"','','#e8f0fe')+m;});};
+(function(){var s=document.createElement('style');s.textContent=
+ '.j109{padding-bottom:30px}.j109i{margin:4px 4px 12px;font-size:14.5px;line-height:1.5;color:#52627d}.j109s{display:block;width:100%;min-height:48px;border:0;border-radius:16px;background:#2563eb;color:#fff;font:inherit;font-weight:800;font-size:16px}'+
+ '.j109f{display:flex;gap:8px;margin:12px 0 4px}.j109f button{flex:1;min-height:44px;border:0;border-radius:14px;background:#fff;box-shadow:0 0 0 1.5px #cfdcf2;font:inherit;font-size:14px;font-weight:700;color:#0f2447}.j109f button.on{background:#dbeafe;color:#1d4ed8;box-shadow:0 0 0 1.5px #2563eb}'+
+ '.j109d{font-size:14px;color:#52627d;margin:18px 6px 8px}.j109r{background:#fff;border-radius:16px;box-shadow:0 0 0 1px #e1e9f6;padding:12px 14px 2px;margin-bottom:8px;color:#0f2447;overflow-wrap:anywhere}.j109r.bad{box-shadow:0 0 0 2px #fca5a5}'+
+ '.j109h{display:flex;align-items:center;gap:8px;font-size:13px;color:#52627d}.j109h b{color:#1d4ed8;font-size:14px}.j109h time{margin-inline-start:auto}.j109r p{margin:4px 0}.j109t{font-weight:700;font-size:15.5px}.j109x{font-size:14px;line-height:1.45;white-space:pre-line;color:#334155}.j109a{font-size:14px;line-height:1.45;background:#eff5ff;border-radius:10px;padding:7px 10px}'+
+ '.j109r button{border:0;background:none;font:inherit;font-size:13.5px;font-weight:700;color:#52627d;min-height:44px;padding:0 2px}.j109r.bad button{color:#b91c1c}';document.head.appendChild(s);})();
 var hv=(location.hash.match(/v=(\w+)/)||[])[1];if(hv&&/^(hw|focus|cal|home|src|exams|msgs)$/.test(hv))VIEW=hv;
 document.addEventListener('visibilitychange',function(){if(!document.hidden){takeNative();if(mAsk())render();}});
 if(!hv)mAsk();
