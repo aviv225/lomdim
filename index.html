@@ -1421,7 +1421,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='113';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='114';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -7743,6 +7743,14 @@ var nav113=nav;nav=function(){if(VIEW!=='flt')return nav113.apply(this,arguments
 var back113=window.appBack;window.appBack=function(){if(VIEW==='flt'&&!L&&!T){VIEW='profile';render();window.scrollTo(0,POS110.profile||0);return true;}return back113.apply(this,arguments);};
 var prof113=viewProfile;viewProfile=function(){var h=prof113.apply(this,arguments);return VIEW==='exams'||!NB?h:h.replace('<h3 class="h111">תזכורות למטלות</h3>',function(m){return '<button class="a111 g113" data-act="v113"><b>נכנס משהו שלא שלך?</b><span>לבדוק ולסמן</span></button>'+m;});};
 (function(){var s=document.createElement('style');s.textContent='.f113{display:flex;align-items:center;gap:12px;padding:12px 14px;color:#0f2447;overflow-wrap:anywhere}.f113.on{background:#fdeaea}.f113>span{flex:1;min-width:0}.f113 small,.f113 em{display:block;font-size:13px;color:#52627d;font-style:normal;line-height:1.4}.f113 em{color:#1d4ed8;font-weight:600}.f113 b{display:block;font-size:15.5px;font-weight:700;line-height:1.4}.f113 button{flex:none;min-height:44px;min-width:76px;border:0;border-radius:13px;background:#e8f0fe;color:#1d4ed8;font:inherit;font-weight:800;font-size:14.5px}.f113.on button{background:#c62828;color:#fff}.s113{width:100%;min-height:54px;margin:22px 0 6px}.g113{margin-top:14px;min-height:56px}';document.head.appendChild(s);})();
+/* ---------- v114: the alerts the phone itself showed are part of the filter check too ---------- */
+function log114(){var a=[];try{a=JSON.parse(NB.journal()||'[]');}catch(e){}return (Array.isArray(a)?a:[]).filter(function(x){return /שחף|תזכור/.test(x.src||'');});}
+function al114(){return log114().filter(function(x){return x.k==='out'&&/^שחף/.test(x.src);}).sort(function(a,b){return b.t-a.t;}).slice(0,60).map(function(x){return {id:'a|'+x.id,d:dstr(new Date(x.t)),h:'',x:[x.ti,x.tx].filter(Boolean).join(' · '),v:'in',w:x.act||''};});}
+var view114=view113;view113=function(){var L=al114();return view114().replace('<h3 class="h111">מבחנים שנכנסו</h3>',function(m){return '<h3 class="h111">התראות ששלחתי לך</h3>'+(L.length?'<div class="b111">'+L.map(row113).join('')+'</div>':'<p class="p111">אין ביומן.</p>')+m;});};
+ACT.save113=function(){var F=S.f113||{},raw=null;function m(x){return Object.assign({},x,{wrong:!!F[x.id]});}try{raw=JSON.parse(NB.shRaw());}catch(q){}
+ var h=S.sh||{},wd=null;try{wd=widgetData();}catch(q){}
+ var r=NB&&NB.saveBackup('lomdim-sinun-'+today()+'.json',JSON.stringify({app:'lomdim-filter',at:new Date().toISOString(),web:APPV,shell:NB.versionCode(),changes:lines113().map(m),exams:ex113().map(m),alerts:al114().map(m),marks:S.exM||{},hidden:S.exHide||{},flags:Object.keys(F),tt:S.tt,chg:S.chg||[],phone:wd&&{week:wd.week,grp:wd.grp,exm:wd.exm},sh:{rows:h.rows,grp:h.grp,keys:h.keys,vt:h.vt,px:h.px,cls:h.cls,at:h.at},raw:raw,log:log114()}));
+ toast(r?'נשמר בתיקיית ההורדות':'השמירה נכשלה');};
 var hv=(location.hash.match(/v=(\w+)/)||[])[1];if(hv&&/^(hw|focus|cal|home|src|exams|msgs)$/.test(hv))VIEW=hv;
 document.addEventListener('visibilitychange',function(){if(!document.hidden){takeNative();if(mAsk())render();}});
 if(!hv)mAsk();
