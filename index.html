@@ -1421,7 +1421,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='112';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='113';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -7714,6 +7714,35 @@ if(S.sh&&S.sh.px)try{shToCal();}catch(e){}
 var widgetData112=widgetData;widgetData=function(){var o=widgetData112();try{var M=marks111(),G=groups111(),mine=[];Object.keys(G).forEach(function(b){G[b].forEach(function(x){mine.push(x.k);});});
  o.exm={g:M.g,mine:mine,it:exams111().filter(function(x){return M.it[x.id]||(S.exHide||{})[x.id];}).map(function(x){return {d:x.it.d,t:x.it.t,who:x.it.who,v:M.it[x.id]||'no'};})};}catch(e){}return o;};
 pushNative();
+/* ---------- v113: filter check - what came in, what was filtered and why; he marks mistakes and saves one file ---------- */
+var RE113=/[\s\S]*?(?:ביטול שיעור|ביטול|בוטל|(?:לחדר:?|חדר חדש:?|חדר:)\s*(?:\S*\d\S*|[^\s\d]+(?:\s+\d{1,2}(?!\S))?)|$)(?:\s+|$)/g;
+/* every single change on the class board, with the answer the app gave to it */
+function lines113(){var got={},out=[],seen={},cur='',t=today();shChg().forEach(function(c){got[c.d+'|'+c.h+'|'+shNorm(c.x)]=1;});
+ (S.sh.rows||[]).forEach(function(r){if(!/שינוי/.test(r.v||''))return;var x=String(r.txt||'').replace(/\s+/g,' ').trim(),dm=x.match(/^יום\s+\S+,?\s*(\d{1,2})\s+(\S+)/);
+  if(dm){var mi=HMON.indexOf(dm[2]);if(mi>=0){var y=pd(t).getFullYear();if(mi<pd(t).getMonth()-3)y++;cur=dstr(new Date(y,mi,+dm[1]));}return;}
+  if(!x||/^מעודכן/.test(x))return;var h=((x.match(/^שעו?רי?ם?\s*([\d\s\-–]+)\|/)||[])[1]||'').trim(),body=x.replace(/^[^|]*\|\s*/,''),row=shLineMine(x);
+  (body.match(RE113)||[body]).forEach(function(b){b=b.trim();if(!b)return;var k=cur+'|'+h+'|'+shNorm(b.replace(/תהליכים ביוטכנולוגי\S*/g,'ביוטכנולוגיה')),id='c|'+k;if(seen[id])return;seen[id]=1;
+   var inn=!!got[k];out.push({id:id,d:cur,h:h,x:b,v:inn?'in':'out',w:inn?(/מבחן/.test(b)?'שורת מבחן עם מורה שלך':'המורה והשעה מתאימים למערכת שלך'):!row?'אין בשורה מורה שלך':'המורה שלך, אבל לא בשעה שלך'});});});
+ myChg().forEach(function(c){out.push({id:'m|'+c.d+'|'+c.p+'|'+shNorm(chgName(c)),d:c.d,h:String(c.p),x:(STL[c.st]||'שינוי')+' '+chgName(c)+(c.room?' חדר '+c.room:''),v:'in',w:'הגיע ממשוב'});});
+ return out.sort(function(a,b){return a.d+('0'+a.h).slice(-2)<b.d+('0'+b.h).slice(-2)?-1:1;});}
+function ex113(){return exams111().map(function(x){return {id:'e|'+x.id,d:x.it.d,h:'',x:x.it.t+' · '+x.it.who,v:x.v==='me'?'in':x.v==='ask'?'ask':'out',w:x.w};});}
+function row113(x){var f=(S.f113||{})[x.id];return '<div class="f113'+(f?' on':'')+'"><span><small>'+(x.d?dayLabel(x.d):'')+(x.h?' · שעה '+esc(x.h):'')+'</small><b>'+esc(x.x)+'</b><em>'+esc(x.w)+'</em></span><button data-act="f113" data-id="'+esc(x.id)+'" aria-pressed="'+!!f+'">'+(f?'טעות ✓':'טעות')+'</button></div>';}
+function view113(){var c=lines113(),e=ex113(),n=Object.keys(S.f113||{}).length;
+ function sec(t,L,v,fold){L=L.filter(function(x){return x.v===v;});if(!L.length)return fold?'':'<h3 class="h111">'+t+'</h3><p class="p111">אין כרגע.</p>';var b='<div class="b111">'+L.map(row113).join('')+'</div>';return fold?'<details class="o111"><summary>'+t+' ('+L.length+')</summary>'+b+'</details>':'<h3 class="h111">'+t+'</h3>'+b;}
+ return topbar('בדיקת סינון','profile')+'<p class="p111">לוחצים "טעות" על מה שנכנס ולא שלך, או על מה שסונן והוא כן שלך. בסוף שומרים קובץ ושולחים לקלוד.</p>'+
+  sec('שינויים שנכנסו',c,'in')+sec('שינויים שסיננתי',c,'out',1)+sec('מבחנים שנכנסו',e,'in')+sec('מבחנים שאני לא בטוח',e,'ask',1)+sec('מבחנים שסיננתי',e,'out',1)+
+  '<button class="btn s113" data-act="save113">'+(n?'לשמור קובץ · '+(n>1?n+' טעויות':'טעות אחת'):'לשמור קובץ')+'</button><p class="p111">יש בקובץ את לוח הכיתה, המערכת שלך וההחלטות. אין בו סיסמאות, הודעות או ציונים.</p>';}
+ACT.v113=function(){VIEW='flt';render();window.scrollTo(0,0);};
+ACT.f113=function(i,el){var F=S.f113=S.f113||{},k=el.dataset.id;if(F[k])delete F[k];else F[k]=1;save();redraw();};
+ACT.save113=function(){var c=lines113(),e=ex113(),F=S.f113||{},raw=null,log=[];function m(x){return Object.assign({},x,{wrong:!!F[x.id]});}
+ try{raw=JSON.parse(NB.shRaw());}catch(q){}try{log=JSON.parse(NB.journal()||'[]').filter(function(x){return x.src==='שחף';});}catch(q){}
+ var h=S.sh||{},r=NB&&NB.saveBackup('lomdim-sinun-'+today()+'.json',JSON.stringify({app:'lomdim-filter',at:new Date().toISOString(),web:APPV,shell:NB.versionCode(),changes:c.map(m),exams:e.map(m),marks:S.exM||{},hidden:S.exHide||{},tt:S.tt,chg:S.chg||[],sh:{rows:h.rows,grp:h.grp,keys:h.keys,vt:h.vt,px:h.px,cls:h.cls,at:h.at},raw:raw,log:log}));
+ toast(r?'נשמר בתיקיית ההורדות':'השמירה נכשלה');};
+var dash113=viewDash;viewDash=function(){return VIEW==='flt'?view113():dash113.apply(this,arguments);};
+var nav113=nav;nav=function(){if(VIEW!=='flt')return nav113.apply(this,arguments);VIEW='profile';try{return nav113.apply(this,arguments);}finally{VIEW='flt';}};
+var back113=window.appBack;window.appBack=function(){if(VIEW==='flt'&&!L&&!T){VIEW='profile';render();window.scrollTo(0,POS110.profile||0);return true;}return back113.apply(this,arguments);};
+var prof113=viewProfile;viewProfile=function(){var h=prof113.apply(this,arguments);return VIEW==='exams'||!NB?h:h.replace('<h3 class="h111">תזכורות למטלות</h3>',function(m){return '<button class="a111 g113" data-act="v113"><b>נכנס משהו שלא שלך?</b><span>לבדוק ולסמן</span></button>'+m;});};
+(function(){var s=document.createElement('style');s.textContent='.f113{display:flex;align-items:center;gap:12px;padding:12px 14px;color:#0f2447;overflow-wrap:anywhere}.f113.on{background:#fdeaea}.f113>span{flex:1;min-width:0}.f113 small,.f113 em{display:block;font-size:13px;color:#52627d;font-style:normal;line-height:1.4}.f113 em{color:#1d4ed8;font-weight:600}.f113 b{display:block;font-size:15.5px;font-weight:700;line-height:1.4}.f113 button{flex:none;min-height:44px;min-width:76px;border:0;border-radius:13px;background:#e8f0fe;color:#1d4ed8;font:inherit;font-weight:800;font-size:14.5px}.f113.on button{background:#c62828;color:#fff}.s113{width:100%;min-height:54px;margin:22px 0 6px}.g113{margin-top:14px;min-height:56px}';document.head.appendChild(s);})();
 var hv=(location.hash.match(/v=(\w+)/)||[])[1];if(hv&&/^(hw|focus|cal|home|src|exams|msgs)$/.test(hv))VIEW=hv;
 document.addEventListener('visibilitychange',function(){if(!document.hidden){takeNative();if(mAsk())render();}});
 if(!hv)mAsk();
