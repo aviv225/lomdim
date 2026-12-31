@@ -1421,7 +1421,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='114';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='115';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -7751,6 +7751,18 @@ ACT.save113=function(){var F=S.f113||{},raw=null;function m(x){return Object.ass
  var h=S.sh||{},wd=null;try{wd=widgetData();}catch(q){}
  var r=NB&&NB.saveBackup('lomdim-sinun-'+today()+'.json',JSON.stringify({app:'lomdim-filter',at:new Date().toISOString(),web:APPV,shell:NB.versionCode(),changes:lines113().map(m),exams:ex113().map(m),alerts:al114().map(m),marks:S.exM||{},hidden:S.exHide||{},flags:Object.keys(F),tt:S.tt,chg:S.chg||[],phone:wd&&{week:wd.week,grp:wd.grp,exm:wd.exm},sh:{rows:h.rows,grp:h.grp,keys:h.keys,vt:h.vt,px:h.px,cls:h.cls,at:h.at},raw:raw,log:log114()}));
  toast(r?'נשמר בתיקיית ההורדות':'השמירה נכשלה');};
+/* ---------- v115: the filter report goes straight to his own Drive folder (private), one tap ---------- */
+var WAIT115=false,BUSY115=false;
+function send115(){var o='';if(BUSY115)return;o=report115();if(!o)return;BUSY115=true;redraw();
+ setTimeout(function(){if(BUSY115){BUSY115=false;redraw();toast('אין תשובה מהדרייב. אפשר לשמור לקובץ');}},45000);
+ NB.driveSave('f115',JSON.stringify({subj:'בדיקת סינון',title:'lomdim-sinun '+today()+' '+hhmm().replace(':','-'),text:o,files:[]}),'lomdimSinun');}
+window.lomdimSinun=function(id,ok){if(!BUSY115)return;BUSY115=false;redraw();toast(ok===true||ok==='true'?'נשלח לדרייב. עכשיו לכתוב לקלוד: שלחתי':'השליחה נכשלה. אפשר לשמור לקובץ');};
+function report115(){var F=S.f113||{},raw=null;function m(x){return Object.assign({},x,{wrong:!!F[x.id]});}try{raw=JSON.parse(NB.shRaw());}catch(q){}var h=S.sh||{},wd=null;try{wd=widgetData();}catch(q){}
+ return JSON.stringify({app:'lomdim-filter',at:new Date().toISOString(),web:APPV,shell:NB.versionCode(),changes:lines113().map(m),exams:ex113().map(m),alerts:al114().map(m),marks:S.exM||{},hidden:S.exHide||{},flags:Object.keys(F),tt:S.tt,chg:S.chg||[],phone:wd&&{week:wd.week,grp:wd.grp,exm:wd.exm},sh:{rows:h.rows,grp:h.grp,keys:h.keys,vt:h.vt,px:h.px,cls:h.cls,at:h.at},raw:raw,log:log114()});}
+ACT.send115=function(){if(Drv().on){send115();return;}WAIT115=true;toast('לבחור תיקייה בדרייב, פעם אחת');NB.driveChoose();};
+var push115=drvPush;drvPush=function(){if(WAIT115&&Drv().on){WAIT115=false;send115();}return push115.apply(this,arguments);};
+var view115=view113;view113=function(){var h=view115();if(!NB||!NB.driveSave)return h;
+ return h.replace('<button class="btn s113" data-act="save113">',function(m){return '<button class="btn s113" data-act="send115"'+(BUSY115?' disabled':'')+'>'+(BUSY115?'שולח...':'לשלוח לדרייב שלי')+'</button><button class="btn ghost" data-act="save113">';});};
 var hv=(location.hash.match(/v=(\w+)/)||[])[1];if(hv&&/^(hw|focus|cal|home|src|exams|msgs)$/.test(hv))VIEW=hv;
 document.addEventListener('visibilitychange',function(){if(!document.hidden){takeNative();if(mAsk())render();}});
 if(!hv)mAsk();
