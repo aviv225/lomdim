@@ -1421,7 +1421,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='115';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='116';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -7763,6 +7763,17 @@ ACT.send115=function(){if(Drv().on){send115();return;}WAIT115=true;toast('לבח
 var push115=drvPush;drvPush=function(){if(WAIT115&&Drv().on){WAIT115=false;send115();}return push115.apply(this,arguments);};
 var view115=view113;view113=function(){var h=view115();if(!NB||!NB.driveSave)return h;
  return h.replace('<button class="btn s113" data-act="save113">',function(m){return '<button class="btn s113" data-act="send115"'+(BUSY115?' disabled':'')+'>'+(BUSY115?'שולח...':'לשלוח לדרייב שלי')+'</button><button class="btn ghost" data-act="save113">';});};
+/* ---------- v116: an exam written on the changes board follows the same rules and marks as the exam board ---------- */
+function bio116(s){return kg111(String(s||'').replace(/תהליכים ביוטכנולוגי\S*/g,'ביוטכנולוגיה'));}
+/* null = the line is not an exam of a group, or nothing is known about it */
+function exLine116(d,x){var m=String(x||'').match(/מבחן\s+(.+?)\s+לקבוצה של\s+(.+?)(?=\s+(?:חדר|לחדר|ביטול|בוטל)|$)/);if(!m)return null;var t=bio116(m[1]),w=kg111(m[2]);
+ var it=((S.sh.px||{}).items||[]).filter(function(q){return q.x==='exam'&&q.d===d&&kg111(String(q.who).split(',')[0])===w&&bio116(q.t)===t;})[0];if(it)return cls111(it);
+ var sub=m[1].replace(/\s*(מועד|השלמ).*$/,'').trim();if(!/\d$/.test(sub)||!(groups111()[base111(sub)]||[]).length)return null;
+ var c=cls111({x:'exam',d:d,s:'',t:m[1],who:m[2]+', '+sub,all:false});return c.v==='no'?c:null;}
+var shChg116=shChg;shChg=function(){return shChg116.apply(this,arguments).filter(function(c){if(!/מבחן/.test(c.x))return true;var r=exLine116(c.d,c.x);return !r||r.v==='me';});};
+/* the filter check tells the real reason */
+var lines116=lines113;lines113=function(){return lines116().map(function(x){if(x.id.charAt(0)==='m')return x;var r=exLine116(x.d,x.x);
+ if(r)x.w=r.w;else if(x.v==='out')x.w=/לכיתות/.test(x.x)?'לכל הכיתה, מופיע באירועים':shLineMine(x.x)?'המורה שלך, אבל לא בשעה שלך':'לא מורה שלך';return x;});};
 var hv=(location.hash.match(/v=(\w+)/)||[])[1];if(hv&&/^(hw|focus|cal|home|src|exams|msgs)$/.test(hv))VIEW=hv;
 document.addEventListener('visibilitychange',function(){if(!document.hidden){takeNative();if(mAsk())render();}});
 if(!hv)mAsk();
