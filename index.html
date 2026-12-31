@@ -1421,7 +1421,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='116';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='117';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -7774,6 +7774,20 @@ var shChg116=shChg;shChg=function(){return shChg116.apply(this,arguments).filter
 /* the filter check tells the real reason */
 var lines116=lines113;lines113=function(){return lines116().map(function(x){if(x.id.charAt(0)==='m')return x;var r=exLine116(x.d,x.x);
  if(r)x.w=r.w;else if(x.v==='out')x.w=/לכיתות/.test(x.x)?'לכל הכיתה, מופיע באירועים':shLineMine(x.x)?'המורה שלך, אבל לא בשעה שלך':'לא מורה שלך';return x;});};
+/* ---------- v117: type how much a work is worth; arrows point the way they go ---------- */
+ACT.g6g=function(i,el){g6g101(i,el);var o=document.querySelector('.pksheet.g6sh:last-of-type'),g=S.grades.filter(function(x){return x.id===el.dataset.id;})[0];if(!o||!g)return;
+ var w=document.createElement('form');w.className='w117';w.noValidate=true;
+ w.innerHTML='<label for="w117">כמה אחוז זה שווה מהציון?</label><div><span><input id="w117" type="text" inputmode="decimal" autocomplete="off" maxlength="5" placeholder="למשל 35" value="'+(g.wt||'')+'"><i>%</i></span><button class="btn">שמירה</button></div><p role="alert" hidden>צריך מספר בין 1 ל-100</p>';
+ w.addEventListener('click',function(e){e.stopPropagation();});
+ var q=w.querySelector('input'),er=w.querySelector('p');q.addEventListener('input',function(){er.hidden=true;});
+ q.addEventListener('focus',function(){q.select();setTimeout(function(){w.scrollIntoView({block:'nearest'});},300);});
+ w.addEventListener('submit',function(e){e.preventDefault();e.stopPropagation();var t=q.value.replace(',','.').replace(/[%\s]/g,''),v=+t;if(t&&!(v>=1&&v<=100)){er.hidden=false;q.focus();return;}
+  S.gwt=S.gwt||{};if(t){v=Math.round(v*10)/10;S.gwt[g.id]=g.wt=v;}else{delete S.gwt[g.id];g.wt=0;}save();o.remove();redraw();toast(t?'נשמר, והממוצע עודכן':'האחוז הוסר');});
+ o.firstElementChild.appendChild(w);};
+(function(){var s=document.createElement('style');s.textContent=
+ /* ‹ and › are mirrored by the browser in Hebrew text; ltr keeps them as written */
+ '.nvv button,.wkn button,.wk .ar,.l111 u,.d111 u{direction:ltr}'+
+ '.w117{margin:14px 0 4px;text-align:start}.w117 label{display:block;font-weight:800;font-size:16px;margin-bottom:8px;color:#0f2447}.w117>div{display:flex;gap:10px}.w117 span{flex:1;min-width:0;display:flex;align-items:center;background:#f1f5fd;border-radius:14px;box-shadow:inset 0 0 0 1.5px #cfdcf2;padding:0 14px}.w117 span:focus-within{box-shadow:inset 0 0 0 2px #2563eb}.w117 input{flex:1;min-width:0;width:100%;height:52px;border:0!important;background:none!important;box-shadow:none!important;outline:0;font:inherit;font-weight:800;font-size:20px;color:#0f2447;padding:0!important;margin:0}.w117 input::placeholder{font-weight:500;font-size:16px;color:#64748b}.w117 i{font-style:normal;font-weight:800;font-size:19px;color:#52627d}.w117 .btn{flex:none;width:auto;min-height:52px;margin:0;padding:0 22px}.w117 p{margin:8px 2px 0;color:#b3261e;font-weight:700;font-size:14.5px}';document.head.appendChild(s);})();
 var hv=(location.hash.match(/v=(\w+)/)||[])[1];if(hv&&/^(hw|focus|cal|home|src|exams|msgs)$/.test(hv))VIEW=hv;
 document.addEventListener('visibilitychange',function(){if(!document.hidden){takeNative();if(mAsk())render();}});
 if(!hv)mAsk();
