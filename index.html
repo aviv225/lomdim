@@ -1421,7 +1421,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 /* ---------- storage ---------- */
 var KEY='biolab-v2';try{localStorage.removeItem('biolab-v1');}catch(e){}
 var S={xp:0,streak:0,last:'',days:{},q:{},stars:{},sound:true};
-var NB=window.Android||null,APPV='118';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+var NB=window.Android||null,APPV='119';try{var raw=localStorage.getItem(KEY);if(!raw&&NB&&NB.getState)raw=NB.getState()||null;if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
 function fixS(){S.grades=S.grades||[];S.hw=S.hw||[];S.inbox=S.inbox||[];S.rset=S.rset||{on:true,eve:'19:30',morn:'07:00'};S.ics=S.ics||{url:'',seen:{},last:0};S.gcs=S.gcs||{};S.cal=S.cal||{};S.sh=S.sh||{rows:[],keys:'',cls:'',at:0};S.tends=S.tends||[];S.events=S.events||[];S.custom=S.custom||[];S.lessons=S.lessons||0;S.course=S.course||'biotech';S.spent=S.spent||0;S.own=S.own||{w0:1,f0:1};S.room=S.room||{wall:'w0',floor:'f0'};S.fset=S.fset||{focus:25,short:5,long:15};S.fdone=S.fdone||{};S.fmin=S.fmin||{};}fixS();
 (function(){var n={};for(var k in S.stars){n[k.indexOf(':')<0?'biotech:'+k:k]=S.stars[k];}S.stars=n;})();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushNative();}
@@ -7850,6 +7850,17 @@ var viewExam118=viewExam;viewExam=function(){var h=viewExam118(),e=allEvents().f
  '.p118{background:#fff;border-radius:20px;box-shadow:0 0 0 1px #e1e9f6;padding:8px 4px;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;overflow:visible!important}.p118 .rec{width:auto!important;min-width:0!important;border:0!important;box-shadow:none!important;background:none!important;padding:8px 2px!important}.p118 .medal{width:76px!important;height:auto!important}.p118 .rec b{font-size:15px}.p118 .rec small{font-size:13px;color:#52627d}'+
  '.atop{justify-content:flex-start;gap:12px;border-bottom:0;padding-bottom:0;margin:0 0 12px;min-height:52px}.atop .back{position:static}.atop b{font-size:24px;color:#0f2447}'+
  '.v118>div{padding-top:22px!important}.v118 h3{margin:0 0 10px;font-size:20px}.y118{display:flex;align-items:center;gap:14px;text-align:start;padding:12px 2px;border-top:1px solid #edf2fa}.y118 strong{flex:none;min-width:52px;font-size:20px;font-weight:900;color:#1d4ed8}.y118 b{display:block;font-size:16px}.y118 small{font-size:14px;color:#52627d}.v118 .btn{width:100%;margin-top:10px}.w118 p{margin:4px 0 0;font-size:18px;font-weight:800;color:#0f2447}';document.head.appendChild(s);})();
+/* ---------- v119: a 0 shows in the graph, earned records are in colour, rings fill from the right to the left ---------- */
+/* a fresh 0 is drawn as a hollow point and still stays out of the average */
+g102real=function(L){return L.filter(function(g){return g.score!==''&&!isNaN(+g.score);});};
+var g102svg119=g102svg;g102svg=function(L){var P=L.slice().sort(function(a,b){return g6at(a)-g6at(b);}).slice(-5),i=0;
+ return g102svg119.apply(this,arguments).replace(/<circle /g,function(m){var g=P[i++];return g&&g6pend(g)?m+'class="w119" ':m;});};
+var g103row119=g103row;g103row=function(k,L){var h=g103row119(k,L),R=g102real(L).slice().sort(function(a,b){return g6at(b)-g6at(a);}),z=R.filter(g6pend).length;if(!z)return h;
+ h=h.replace(/(<span class="g103n"><b>[^<]*<\/b><small>)[^<]*/,function(m,a){return a+(z===1?'0 ב'+g104kind(R.filter(g6pend)[0]):z+' ציוני 0')+' · עוד לא נספר בממוצע';});
+ return z===R.length?h.replace(/<strong[^>]*>[^<]*<\/strong>/,'<strong>—</strong>'):h;};
+/* the character on a record is grey only until the record is reached */
+var medal119=medal;medal=function(x){var h=medal119(x);return x.lv?h.replace(/class="tone"/g,'class="c119"'):h;};
+(function(){var s=document.createElement('style');s.textContent='.g104s circle.w119{fill:#fff;stroke:#52627d;stroke-width:3;stroke-dasharray:3 2.5}.r118>svg{transform:rotate(-90deg) scaleY(-1)!important}';document.head.appendChild(s);})();
 var hv=(location.hash.match(/v=(\w+)/)||[])[1];if(hv&&/^(hw|focus|cal|home|src|exams|msgs)$/.test(hv))VIEW=hv;
 document.addEventListener('visibilitychange',function(){if(!document.hidden){takeNative();if(mAsk())render();}});
 if(!hv)mAsk();
